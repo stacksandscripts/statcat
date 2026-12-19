@@ -20,6 +20,12 @@ export function isFigureColumn(name: string): boolean {
       'expected_quantity',
       'actual_quantity',
       'size_amount',
+      // A stocktake's line, and what sales from a count found gone (0049).
+      'expected_amount',
+      'counted_amount',
+      'sold_amount',
+      'given_amount',
+      'damaged_amount',
     ].includes(name)
   );
 }
