@@ -5,9 +5,9 @@ import { noticeFrom, runningVersion } from '@/lib/release/notice';
 import { listTags, loginFrom } from '../../scripts/release/latest-tag.ts';
 
 /**
- * The weekly "Update available" check.
+ * The daily "Update available" check.
  *
- * The install machine asks the registry for the newest release once a week
+ * The install machine asks the registry for the newest release once a day
  * (ops/update-check) and records it; Settings compares it with the version the
  * app image was built as. It only informs the owner. These tests keep "newer"
  * meaning numeric order, keep a failed or stopped check visible, let an
@@ -53,11 +53,11 @@ describe('the notice', () => {
     expect(notice.checks).toBe('failing');
   });
 
-  it('notices when the weekly check has stopped, or never ran', () => {
-    expect(noticeFrom('v1.2.0', check(16, 'v1.2.0'), check(16, 'v1.2.0'), now).checks).toBe(
-      'stale',
-    );
-    expect(noticeFrom('v1.2.0', check(6, 'v1.2.0'), check(6, 'v1.2.0'), now).checks).toBe('ok');
+  it('notices when the daily check has stopped, or never ran', () => {
+    // Three missed days in a row means the timer has stopped, not a machine
+    // that was off for a weekend (Persistent=true catches up on start).
+    expect(noticeFrom('v1.2.0', check(4, 'v1.2.0'), check(4, 'v1.2.0'), now).checks).toBe('stale');
+    expect(noticeFrom('v1.2.0', check(2, 'v1.2.0'), check(2, 'v1.2.0'), now).checks).toBe('ok');
     expect(noticeFrom('v1.2.0', null, null, now).checks).toBe('never');
   });
 
@@ -156,9 +156,9 @@ describe('ops/update-check and its timer', () => {
     expect(inserts[1]).not.toContain('$detail');
   });
 
-  it('runs weekly once the install enables it', () => {
+  it('runs daily once the install enables it', () => {
     const timer = readFileSync('ops/systemd/statcat-update-check.timer', 'utf8');
-    expect(timer).toMatch(/OnCalendar=Thu/);
+    expect(timer).toMatch(/^OnCalendar=\*-\*-\* 04:00:00$/m);
     expect(timer).toMatch(/Persistent=true/);
     const service = readFileSync('ops/systemd/statcat-update-check.service', 'utf8');
     expect(service).toMatch(/ExecStart=\/opt\/statcat\/ops\/update-check/);

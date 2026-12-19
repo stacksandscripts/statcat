@@ -365,7 +365,7 @@ build` into the untracked .bridge folder as statcat-bridge.mjs and the
   the runbook) to GitHub's registry (`ghcr.io/stacksandscripts/statcat-*`),
   with the run's own token. Install machines never build; they pull the
   public images with no login and check signatures with
-  `ops/verify-release`. `ops/update-check` (weekly timer) asks the registry
+  `ops/verify-release`. `ops/update-check` (daily timer) asks the registry
   for the newest release tag, sending nothing about the install, and records
   it in `release_checks` for Settings. Base images are pinned by digest.
 - **Production** runs an unpacked release bundle's `compose.prod.yaml` from

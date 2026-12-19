@@ -1,4 +1,4 @@
-# Weekly look for a newer Statcat release. It only records what it finds and
+# Daily look for a newer Statcat release. It only records what it finds and
 # emails the owner about a new one; ops/update applies it, by hand.
 
 [Unit]

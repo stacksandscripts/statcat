@@ -145,16 +145,18 @@ test('a lost answer is not recorded twice when the page is redrawn before saving
   // The page is drawn again before the second try, as it is when the day
   // turns over or another save on the page is answered. Each drawing hands
   // the form a new key; the one the lost save went out under must be kept.
-  const redrawn = page.waitForResponse(
-    (response) =>
-      response.request().method() === 'GET' &&
-      response.request().headers()['rsc'] === '1' &&
-      !response.request().headers()['next-router-prefetch'] &&
-      new URL(response.url()).pathname === `/days/${day}`,
-  );
+  //
+  // The redraw is known to have landed when another form on the page shows a
+  // new key. Waiting for the redraw's request to finish instead hung in CI:
+  // there the browser reports every streamed page update as aborted once the
+  // app has read it, so the request never "finishes".
+  const revenueKey = page
+    .getByRole('form', { name: 'Record counter revenue' })
+    .locator('input[name="idempotencyKey"]');
+  const keyBefore = await revenueKey.inputValue();
   await page.clock.setSystemTime(Date.now() + 26 * 60 * 60 * 1000);
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await (await redrawn).finished();
+  await expect(revenueKey).not.toHaveValue(keyBefore);
   await expect(expense.getByLabel('Notes')).toHaveValue(note);
 
   await expense.getByRole('button', { name: /^Record expense/ }).click();

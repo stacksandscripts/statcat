@@ -30,7 +30,7 @@ export function UpdateAvailable({ notice }: { notice: UpdateNotice }) {
   );
 }
 
-/** Which release this is, and what the weekly check last found. */
+/** Which release this is, and what the daily check last found. */
 export function VersionPanel({ notice, timeZone }: { notice: UpdateNotice; timeZone: string }) {
   let summary: string;
   if (notice.running === null) summary = 'A development build, not a published release.';
@@ -44,7 +44,7 @@ export function VersionPanel({ notice, timeZone }: { notice: UpdateNotice; timeZ
         <div>
           <h2 id="settings-version">Statcat version</h2>
           <p className="muted small">
-            The install checks for a newer release once a week. It never updates itself.
+            The install checks for a newer release once a day. It never updates itself.
           </p>
         </div>
       </header>
