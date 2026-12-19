@@ -55,6 +55,12 @@ export interface WelcomeInput {
    * the business pays nobody. An expense in it names the person paid.
    */
   readonly payCategory: string | null;
+  /**
+   * The categories stock bought is filed under, each one of `categories` and
+   * none the pay category: profit and loss counts their expenses in the cost
+   * of goods sold (migration 0031) rather than as running costs.
+   */
+  readonly stockCategories: readonly string[];
 }
 
 export type WelcomeParse =
@@ -213,6 +219,28 @@ export function parseWelcome(form: FormData, reserved: readonly string[] = []): 
   } else if (payTaken) {
     errors.payCategory = `“${payCategory}” is a category the install already keeps for itself. Choose another name.`;
   }
+  // Stock bought is filed under categories of its own, one per row. Naming one
+  // not in the box above adds it, as the pay category does.
+  const stockCategories = rowsOf(text('stockCategories'));
+  for (const name of stockCategories) {
+    if (!categories.some((each) => normalizeKey(each) === normalizeKey(name))) {
+      categories.push(name);
+    }
+  }
+  const stockIsPay =
+    payCategory !== null &&
+    stockCategories.find((name) => normalizeKey(name) === normalizeKey(payCategory));
+  const stockTaken = stockCategories.find((name) =>
+    reserved.some((other) => normalizeKey(other) === normalizeKey(name)),
+  );
+  const stockRepeat = firstRepeat(stockCategories);
+  if (stockIsPay) {
+    errors.stockCategories = `“${stockIsPay}” is where staff pay goes, so it cannot also be stock bought.`;
+  } else if (stockTaken) {
+    errors.stockCategories = `“${stockTaken}” is a category the install already keeps for itself. Choose another name.`;
+  } else if (stockRepeat) {
+    errors.stockCategories = `“${stockRepeat}” is listed twice.`;
+  }
   const longCategory = categories.find((name) => name.length > CATEGORY_NAME_MAX);
   const repeatCategory = firstRepeat(categories);
   const taken = categories.find((name) =>
@@ -258,6 +286,7 @@ export function parseWelcome(form: FormData, reserved: readonly string[] = []): 
       features,
       categories,
       payCategory,
+      stockCategories,
     },
   };
 }

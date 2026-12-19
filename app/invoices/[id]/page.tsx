@@ -350,7 +350,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
               <Stat
                 label={invoiceTaxLabel(invoice)}
                 cents={invoice.taxCents}
-                note={`on ${money(invoice.subtotalCents)} of goods`}
+                note={`on ${money(invoice.taxedCents)} taxed`}
               />
             ) : null}
             {credit ? <Stat label="Paid" cents={invoice.paidCents} /> : null}

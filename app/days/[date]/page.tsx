@@ -516,6 +516,10 @@ export default async function DayPage({
                       {sale.variantLabel ? (
                         <span className="muted"> · {sale.variantLabel}</span>
                       ) : null}
+                      {/* Goods let go for nothing (a comp, or given away at a count). */}
+                      {!sale.chargeLabel && sale.lineTotalCents === 0 ? (
+                        <span className="muted small"> · given away</span>
+                      ) : null}
                       {sale.invoiceId && sale.invoiceNumber ? (
                         <span className="muted small">
                           {' · '}
@@ -585,7 +589,9 @@ export default async function DayPage({
                           saleKind: 'bulk',
                           saleId: sale.id,
                           saleDate: date,
-                          goods: sale.chargeLabel ?? `${sale.varietyName} (${sale.sizeLabel})`,
+                          goods:
+                            sale.chargeLabel ??
+                            `${sale.varietyName}${sale.variantLabel ? ` · ${sale.variantLabel}` : ''} (${sale.sizeLabel})`,
                           quantity: sale.quantity,
                           totalCents: sale.lineTotalCents,
                           taxCents: sale.taxCents,

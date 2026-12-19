@@ -57,6 +57,9 @@ describe('starter category sets', () => {
       expect(result.ok && result.input.categories).toEqual(set.categories);
       // Staff pay goes under one of the set's own categories.
       expect(set.categories).toContain(set.payCategory);
+      // Stock bought goes under the set's own categories, never the pay one.
+      for (const name of set.stockCategories) expect(set.categories).toContain(name);
+      expect(set.stockCategories).not.toContain(set.payCategory);
     },
   );
 });

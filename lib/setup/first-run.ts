@@ -154,11 +154,20 @@ export async function completeFirstRun(
     // every expense (migration 0022 lets the owner, who is this transaction's
     // actor, say which one it is).
     const payKey = input.payCategory === null ? null : normalizeKey(input.payCategory);
+    // Stock bought counts in profit and loss's cost of goods (migration 0031),
+    // so a first week's margin is not read off stock that was never costed.
+    const stockKeys = new Set(input.stockCategories.map(normalizeKey));
     for (const [index, name] of input.categories.entries()) {
       await client.query(
-        `INSERT INTO expense_categories (name, normalized_key, sort_order, pays_staff)
-         VALUES ($1, $2, $3, $4)`,
-        [name, normalizeKey(name), (index + 1) * 10, normalizeKey(name) === payKey],
+        `INSERT INTO expense_categories (name, normalized_key, sort_order, pays_staff, buys_stock)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [
+          name,
+          normalizeKey(name),
+          (index + 1) * 10,
+          normalizeKey(name) === payKey,
+          stockKeys.has(normalizeKey(name)),
+        ],
       );
     }
 

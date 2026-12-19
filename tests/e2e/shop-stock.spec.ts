@@ -58,7 +58,7 @@ test('stock received at one shop is moved to another, and each counts its own', 
   await receive.getByLabel('Date received').fill(date);
   await receive.getByLabel('Units received').fill('5');
   await receive.getByRole('button', { name: /^Receive stock/ }).click();
-  await expect(receive.getByRole('status')).toContainText(`Received 5 units of ${label}`);
+  await expect(receive.getByRole('status')).toContainText(`Receipt of 5 units of ${label}`);
   await page.reload();
 
   const row = page

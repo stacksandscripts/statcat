@@ -42,7 +42,10 @@ through these steps:
    changed later in Settings.
 6. **Spending.** The starting expense categories. Pick a starter set (General
    retail, Food & drink or Services) to fill the box, edit it, or start empty.
-   Choose which category staff pay is filed under, if any.
+   Choose which category staff pay is filed under, if any, and which
+   categories stock bought is filed under. Profit and loss counts what is
+   spent in those as the cost of the goods sold, not as a running cost. The
+   General retail and Food & drink sets fill both in.
 
 Everything is saved together at the end, and the owner is signed in. Nothing
 is saved if a step is abandoned, so it is safe to go back and change an answer.

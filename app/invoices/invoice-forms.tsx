@@ -647,7 +647,7 @@ export function InvoiceForm({
             {editing
               ? 'A draft takes no number and no stock until it is issued.'
               : onCredit
-                ? 'Issuing records a debt, not revenue: revenue is counted when payment arrives. A draft takes no number and no stock.'
+                ? 'Issuing records what the buyer owes. Profit and loss counts it on the invoice’s date; takings count each payment as it arrives. A draft takes no number and no stock.'
                 : 'Issuing records each line as a product sale, which leaves stock. A draft takes no number and no stock.'}
           </span>
         </div>

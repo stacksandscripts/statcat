@@ -48,6 +48,7 @@ describe('parseWelcome', () => {
         features: { packs: true, stock: true, credit: true, loans: true },
         categories: ['Rent', 'Supplies'],
         payCategory: null,
+        stockCategories: [],
       },
     });
   });
@@ -63,6 +64,23 @@ describe('parseWelcome', () => {
 
     expect(refused(form({ payCategory: 'Bad debt' }), ['Bad debt']).fieldErrors).toHaveProperty(
       'payCategory',
+    );
+  });
+
+  it('reads the categories stock bought is filed under, adding any not listed', () => {
+    const listed = parseWelcome(
+      form({ categories: 'Rent\nIngredients', stockCategories: 'Ingredients\n Drinks ' }),
+    );
+    expect(listed.ok && listed.input.categories).toEqual(['Rent', 'Ingredients', 'Drinks']);
+    expect(listed.ok && listed.input.stockCategories).toEqual(['Ingredients', 'Drinks']);
+
+    // Staff pay is not stock, and neither is a category the install keeps.
+    expect(
+      refused(form({ categories: 'Wages', payCategory: 'Wages', stockCategories: 'wages' }))
+        .fieldErrors,
+    ).toHaveProperty('stockCategories');
+    expect(refused(form({ stockCategories: 'Bad debt' }), ['Bad debt']).fieldErrors).toHaveProperty(
+      'stockCategories',
     );
   });
 

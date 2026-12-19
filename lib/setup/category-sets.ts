@@ -15,6 +15,8 @@ export interface CategorySet {
   readonly categories: readonly string[];
   /** The one of `categories` that staff pay is filed under. */
   readonly payCategory: string;
+  /** Those of `categories` that stock bought is filed under: none for a set with no stock. */
+  readonly stockCategories: readonly string[];
 }
 
 export const CATEGORY_SETS: readonly CategorySet[] = [
@@ -34,6 +36,7 @@ export const CATEGORY_SETS: readonly CategorySet[] = [
       'Transport',
     ],
     payCategory: 'Wages',
+    stockCategories: ['Stock purchases'],
   },
   {
     key: 'food',
@@ -51,6 +54,7 @@ export const CATEGORY_SETS: readonly CategorySet[] = [
       'Card and bank fees',
     ],
     payCategory: 'Wages',
+    stockCategories: ['Ingredients', 'Drinks'],
   },
   {
     key: 'services',
@@ -68,5 +72,6 @@ export const CATEGORY_SETS: readonly CategorySet[] = [
       'Card and bank fees',
     ],
     payCategory: 'Wages',
+    stockCategories: [],
   },
 ];

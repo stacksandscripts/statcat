@@ -212,6 +212,8 @@ describe('a charge on a cash invoice', () => {
     );
     const invoice = (await getInvoice(shopId, id))!;
     expect(invoice).toMatchObject({ subtotalCents: 40_50, taxCents: 3_80, totalCents: 44_30 });
+    // The tax is on the taxed lines only, not on the untaxed fee.
+    expect(invoice.taxedCents).toBe(38_00);
     expect(invoice.lines.map((each) => each.chargeLabel ?? null)).toEqual([
       null,
       'Delivery',

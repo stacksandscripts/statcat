@@ -83,7 +83,7 @@ test('stock is received a pound at a time, and a sale takes it out', async ({ pa
   await expect(receive.getByLabel('Grams received')).toHaveValue('672');
   await receive.getByRole('button', { name: /^Receive stock/ }).click();
   await expect(receive.getByRole('status')).toContainText(
-    `Received 672 g of Inline Supply · ${strain}`,
+    `Receipt of 672 g of Inline Supply · ${strain}`,
   );
   await expect(receive.getByLabel('Cost per pound')).toHaveCount(0);
   await page
@@ -366,7 +366,7 @@ test('a type sold by count is added, and its product is costed and sold each', a
   await receive.getByLabel('Units received').fill('5');
   await receive.getByRole('button', { name: /^Receive stock/ }).click();
   await expect(receive.getByRole('status')).toContainText(
-    `Received 5 units of Killco · ${name} (${typeName})`,
+    `Receipt of 5 units of Killco · ${name} (${typeName})`,
   );
   await page
     .getByRole('dialog', { name: 'Receive stock', exact: true })
@@ -460,7 +460,7 @@ test('a type sold by count gets a case of 12, received and sold a case at a time
   await expect(receive.getByLabel('Units received')).toHaveValue('36');
   await receive.getByRole('button', { name: /^Receive stock/ }).click();
   await expect(receive.getByRole('status')).toContainText(
-    `Received 36 units of Hillside Farm · ${name} (${typeName})`,
+    `Receipt of 36 units of Hillside Farm · ${name} (${typeName})`,
   );
   await page
     .getByRole('dialog', { name: 'Receive stock', exact: true })
@@ -534,7 +534,7 @@ test('a type sold by the kilogram is received, shown and costed in kilograms', a
   await receive.getByLabel('Kilograms received').fill('2500.5');
   await receive.getByRole('button', { name: /^Receive stock/ }).click();
   await expect(receive.getByRole('status')).toContainText(
-    `Received 2500.5 kg of Valley Farm · ${name} (${typeName})`,
+    `Receipt of 2500.5 kg of Valley Farm · ${name} (${typeName})`,
   );
   await page
     .getByRole('dialog', { name: 'Receive stock', exact: true })
@@ -598,7 +598,7 @@ test('a bird is sold by its weight on the scale, rounded half up to the cent', a
   await receive.getByLabel('Date received').fill(date);
   await receive.getByLabel('Kilograms received').fill('50');
   await receive.getByRole('button', { name: /^Receive stock/ }).click();
-  await expect(receive.getByRole('status')).toContainText('Received 50 kg');
+  await expect(receive.getByRole('status')).toContainText('Receipt of 50 kg');
 
   await page.goto(`/days/${date}`);
   await openFinancialForm(page, 'Add a product sale');
