@@ -12,7 +12,7 @@ What is here now:
 | [statcat-tool](statcat-tool)             | Runs one command (e.g. migrations) in a container on prod's DB network. |
 | [verify-release](verify-release)         | Checks a release's signatures before anything on the machine uses it.   |
 | [update](update)                         | Updates the install to a release: verify, back up, migrate, restart.    |
-| [update-check](update-check)             | The weekly look for a newer release. It records; it never updates.      |
+| [update-check](update-check)             | The daily look for a newer release. It records; it never updates.       |
 | [../docs/RUNBOOK.md](../docs/RUNBOOK.md) | New install, deploying a release, a new machine, backups.               |
 | `backup/`                                | `backup.sh`, `restore-test.sh`, and the alert hook systemd calls.       |
 | `pgbackrest/`                            | Repository configuration, and examples for the two secret files.        |
