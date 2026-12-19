@@ -348,16 +348,24 @@ release:
    empty machine", "Update an install, with rollback" and the release dry
    run's images. A required check appears in the list only after it has run
    once on the repository.
-2. Actions: allowed for the organisation and the repository, with workflow
-   permissions that let a run's token write packages (the Release workflow
-   asks for `packages: write` and `id-token: write` itself).
+2. Actions: allowed for the organisation (Organisation settings, Actions,
+   General, "Allow all actions") and for the repository (Settings, Actions,
+   General), with workflow permissions set to "Read and write" so a run's
+   token can write packages (the Release workflow asks for `packages: write`
+   and `id-token: write` itself). Pushes made while Actions was off never
+   run afterwards: the first runs come from the next push or pull request.
 3. Packages: the organisation must allow public packages. After the first
    release, make the four packages public as in step 2 above; they appear
    under the organisation's Packages, not a personal account's.
 4. Security: turn on private vulnerability reporting (Settings, Security), which
    [SECURITY.md](../SECURITY.md) tells reporters to use.
 5. Pages: once the repository is public, Settings, Pages, Source, "GitHub
-   Actions". The site is then at <https://stacksandscripts.github.io/statcat/>.
+   Actions". The "Documentation site" workflow then publishes the site from
+   `main` whenever a merge into `main` changes the docs, or straight away
+   from the Actions tab (open "Documentation site", then "Run workflow" on
+   `main`; the GitHub mobile app does not offer this, so use a browser). The
+   site is then at <https://stacksandscripts.github.io/statcat/>, and the
+   run's "Publish to GitHub Pages" job links to it.
 6. Your own clones: point them at the new home with
    `git remote set-url origin https://github.com/stacksandscripts/statcat.git`.
 
