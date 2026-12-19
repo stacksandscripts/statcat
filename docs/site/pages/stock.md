@@ -24,7 +24,7 @@ which tax a type's sales charge: **Manage type**, then **Sales tax**, then
 **Save tax**. Every product sale of that type off an invoice then carries it.
 Invoices keep their own tax.
 
-Settings → Sales tax → **Product prices** says how a price is read:
+Settings → Sales tax → **Prices** says how a price is read:
 
 - **Have the tax added on top** (as with US sales tax): a $10.00 sale at 8%
   is $10.00 of revenue and $0.80 of tax.

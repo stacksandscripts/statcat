@@ -1946,6 +1946,13 @@ export const bulkSales = pgTable(
     taxPercent: numeric('tax_percent', { precision: 6, scale: 3 }).notNull().default('0'),
     taxName: text('tax_name'),
     taxIncluded: boolean('tax_included').notNull().default(false),
+    /**
+     * The tax a charge off an invoice was rung up with (migration 0051): a
+     * service or an item kept out of stock, sold on the day's page. Chosen
+     * on the form, as a charge has no product type; its name and percent are
+     * stamped from it when the charge is written, and kept.
+     */
+    taxRateId: bigint('tax_rate_id', { mode: 'number' }).references(() => taxRates.id),
     taxCents: bigint('tax_cents', { mode: 'number' }).generatedAlwaysAs(
       sql`CASE WHEN tax_included THEN round((quantity::numeric * unit_price_cents - discount_cents) * tax_percent / (100 + tax_percent))::bigint ELSE round((quantity::numeric * unit_price_cents - discount_cents) * tax_percent / 100)::bigint END`,
     ),
@@ -1982,8 +1989,14 @@ export const bulkSales = pgTable(
       sql`${table.chargeLabel} is not null or ((${table.sizeId} is not null and ${table.priceUnit} is null and ${table.pricePerUnitCents} is null) or (${table.sizeId} is null and ${table.quantity} = 1 and ${table.priceUnit} is not null and ${table.priceUnit} in ('g', 'kg', 'oz', 'lb') and ${table.pricePerUnitCents} is not null and ${table.pricePerUnitCents} >= 0))`,
     ),
     check(
+      // A charge was only ever on an invoice until migration 0051 let one be
+      // sold on the day's page.
       'bulk_sales_charge',
-      sql`(${table.chargeLabel} is null and ${table.productId} is not null and ${table.brandId} is not null and ${table.varietyId} is not null and ${table.sizeLabel} is not null and ${table.sizeAmount} is not null) or (${table.chargeLabel} is not null and ${table.chargeLabel} = btrim(${table.chargeLabel}) and length(${table.chargeLabel}) between 1 and 80 and ${table.invoiceId} is not null and ${table.productId} is null and ${table.brandId} is null and ${table.varietyId} is null and ${table.variantId} is null and ${table.sizeId} is null and ${table.sizeLabel} is null and ${table.sizeAmount} is null and ${table.priceUnit} is null and ${table.pricePerUnitCents} is null and ${table.unitCostCents} is null)`,
+      sql`(${table.chargeLabel} is null and ${table.productId} is not null and ${table.brandId} is not null and ${table.varietyId} is not null and ${table.sizeLabel} is not null and ${table.sizeAmount} is not null) or (${table.chargeLabel} is not null and ${table.chargeLabel} = btrim(${table.chargeLabel}) and length(${table.chargeLabel}) between 1 and 80 and ${table.productId} is null and ${table.brandId} is null and ${table.varietyId} is null and ${table.variantId} is null and ${table.sizeId} is null and ${table.sizeLabel} is null and ${table.sizeAmount} is null and ${table.priceUnit} is null and ${table.pricePerUnitCents} is null and ${table.unitCostCents} is null)`,
+    ),
+    check(
+      'bulk_sales_tax_rate',
+      sql`${table.taxRateId} is null or (${table.chargeLabel} is not null and ${table.invoiceId} is null)`,
     ),
     foreignKey({
       name: 'bulk_sales_variant_fk',

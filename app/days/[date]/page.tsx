@@ -7,7 +7,13 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireCapability } from '@/lib/auth/current';
 import { can } from '@/lib/auth/authorize';
-import { getDay, getDayHistory, listExpenseCategories } from '@/lib/revenue/queries';
+import {
+  getDay,
+  getDayHistory,
+  listExpenseCategories,
+  listPastChargeLabels,
+} from '@/lib/revenue/queries';
+import { listTaxRates } from '@/lib/settings/tax-rates';
 import { describeAmount, describeChange } from '@/lib/revenue/history';
 import { listStaff } from '@/lib/revenue/staff';
 import { listPayees } from '@/lib/revenue/payees';
@@ -19,7 +25,7 @@ import { Stat } from '@/components/stat';
 import { DataTable, isCapped, RowsMore, type Column } from '@/components/data-table';
 import { DayPicker } from '@/components/day-picker';
 import { FinancialAction } from '@/components/financial-action';
-import { CounterRevenueForm, ExpenseForm, BulkSaleForm } from './day-forms';
+import { BulkSaleForm, ChargeSaleForm, CounterRevenueForm, ExpenseForm } from './day-forms';
 import { TillCheckForm, VoidTillCheckForm } from './till-check-form';
 import { tillVerdictText } from '@/lib/revenue/till-verdict';
 import { getTillCheck, lastCountedBefore } from '@/lib/revenue/till-check';
@@ -40,6 +46,18 @@ const SALE_COLUMNS: Column[] = [
   { key: 'name', header: 'Name', slip: 'plain' },
   { key: 'type', header: 'Type', slip: 'plain' },
   { key: 'size', header: 'Size', slip: 'plain' },
+  { key: 'qty', header: 'Qty', numeric: true },
+  { key: 'price', header: 'Unit price', numeric: true },
+  { key: 'total', header: 'Line total', numeric: true, slip: 'figure' },
+  { key: 'actions', header: '' },
+];
+
+/**
+ * Sales without stock only (migration 0051), with Products & stock switched
+ * off: what was sold, how many and for what, with no brand, type or size.
+ */
+const CHARGE_COLUMNS: Column[] = [
+  { key: 'name', header: 'Sold', lead: true },
   { key: 'qty', header: 'Qty', numeric: true },
   { key: 'price', header: 'Unit price', numeric: true },
   { key: 'total', header: 'Line total', numeric: true, slip: 'figure' },
@@ -131,6 +149,8 @@ export default async function DayPage({
     types,
     till,
     tillStartCents,
+    taxRates,
+    pastLabels,
   ] = await Promise.all([
     getDay(shopId, date),
     listExpenseCategories(),
@@ -144,11 +164,18 @@ export default async function DayPage({
     listProductTypes(),
     getTillCheck(shopId, date),
     lastCountedBefore(shopId, date),
+    listTaxRates(),
+    listPastChargeLabels(shopId),
   ]);
   // A feature switched off in Settings takes no new entries, but a day that
   // recorded some before it was switched off still shows them.
   const { features } = business;
-  const showBulk = features.stock || day.bulkSales.length > 0;
+  // Sales are always shown: a sale without stock (migration 0051) is taken
+  // with Products & stock switched off, and the section is then just "Sales".
+  const showBulk = true;
+  const salesTitle = features.stock ? 'Product sales' : 'Sales';
+  const chargesOnly = !features.stock && day.bulkSales.every((sale) => sale.chargeLabel);
+  const chargeRates = taxRates.filter((rate) => rate.isActive);
   const showCredit = features.credit || day.deferredPayments.length > 0;
   const catalog = {
     products,
@@ -187,6 +214,7 @@ export default async function DayPage({
     counter: randomUUID(),
     expense: randomUUID(),
     sale: randomUUID(),
+    charge: randomUUID(),
     till: randomUUID(),
   };
 
@@ -239,7 +267,7 @@ export default async function DayPage({
       ? [
           {
             key: 'bulk',
-            label: 'Product sales',
+            label: salesTitle,
             cents: day.bulkRevenueCents,
             ...(saleNote ? { note: saleNote } : {}),
           },
@@ -389,7 +417,7 @@ export default async function DayPage({
       <a href="#till-check">Till check</a>
       {showBulk ? (
         <a href="#bulk-sales">
-          Product sales <span className="numeric">{day.bulkSales.length}</span>
+          {salesTitle} <span className="numeric">{day.bulkSales.length}</span>
         </a>
       ) : null}
       <a href="#day-expenses">
@@ -494,37 +522,57 @@ export default async function DayPage({
         {showBulk ? (
           <section>
             <DataTable
-              title="Product sales"
+              title={salesTitle}
               noun="sales"
               headingId="bulk-sales"
               action={
-                locked || !features.stock ? null : (
+                locked ? null : (
                   <div className="head-actions">
                     {/* Counting what is left instead (migration 0049), for a
                         shop that does not enter each sale as it happens. */}
-                    <Link href={`/stock/count/sales?on=${date}`} className="button secondary">
-                      From a count
-                    </Link>
+                    {features.stock ? (
+                      <Link href={`/stock/count/sales?on=${date}`} className="button secondary">
+                        From a count
+                      </Link>
+                    ) : null}
+                    {/* A service, or an item not kept in stock (migration 0051). */}
                     <FinancialAction
-                      key={date}
-                      trigger="Record sale"
-                      title="Add a product sale"
-                      description={`Sale for ${formatDay(date)}. The quantity sold comes out of stock.${saleTaxHint}`}
+                      key={`charge-${date}`}
+                      trigger={features.stock ? 'Other sale' : 'Record sale'}
+                      title="Add a sale without stock"
+                      description={`Sale for ${formatDay(date)}. A service, or an item not kept in stock: nothing comes out of stock.`}
                     >
-                      <BulkSaleForm
+                      <ChargeSaleForm
                         businessDate={date}
-                        submissionKey={keys.sale}
+                        submissionKey={keys.charge}
                         disabled={locked}
-                        catalog={catalog}
+                        taxRates={chargeRates}
+                        pricesIncludeTax={business.pricesIncludeTax}
+                        pastLabels={pastLabels}
                       />
                     </FinancialAction>
+                    {features.stock ? (
+                      <FinancialAction
+                        key={date}
+                        trigger="Record sale"
+                        title="Add a product sale"
+                        description={`Sale for ${formatDay(date)}. The quantity sold comes out of stock.${saleTaxHint}`}
+                      >
+                        <BulkSaleForm
+                          businessDate={date}
+                          submissionKey={keys.sale}
+                          disabled={locked}
+                          catalog={catalog}
+                        />
+                      </FinancialAction>
+                    ) : null}
                   </div>
                 )
               }
-              caption={`Product sales recorded for ${formatDay(date)}`}
-              columns={seesCost ? OWNER_SALE_COLUMNS : SALE_COLUMNS}
-              cardsUntil={seesCost ? 'tablet' : undefined}
-              empty="No product sales recorded for this day."
+              caption={`${salesTitle} recorded for ${formatDay(date)}`}
+              columns={chargesOnly ? CHARGE_COLUMNS : seesCost ? OWNER_SALE_COLUMNS : SALE_COLUMNS}
+              cardsUntil={seesCost && !chargesOnly ? 'tablet' : undefined}
+              empty={`No ${salesTitle.toLowerCase()} recorded for this day.`}
               rows={day.bulkSales.map((sale) => ({
                 key: String(sale.id),
                 cells: {
@@ -627,7 +675,10 @@ export default async function DayPage({
                           returned: returned.get(`bulk:${sale.id}`) ?? NO_RETURNS,
                         }}
                       />
-                      {sale.chargeLabel ? null : correctLink('bulk-sale', sale.id)}
+                      {/* A charge on an invoice is changed with its invoice. */}
+                      {sale.chargeLabel && sale.invoiceId
+                        ? null
+                        : correctLink('bulk-sale', sale.id)}
                     </div>
                   ),
                 },

@@ -44,6 +44,8 @@ export interface CorrectableEntry {
   readonly voidEffect: string;
   /** Why it cannot be changed, if it cannot: already voided or written off. */
   readonly closedBecause: string | null;
+  /** A charge sold off an invoice (migration 0051), corrected as a charge. */
+  readonly charge?: true;
 }
 
 const money = (cents: number) => (cents / 100).toFixed(2);
@@ -329,8 +331,10 @@ export const IN_CLOSED_PERIOD =
   'This entry is dated in a closed period, so it cannot be changed or voided. Reopen the period under Periods first.';
 
 /**
- * A charge on an invoice (migration 0017): it is the invoice's, so it is
- * changed by voiding the invoice, never on its own. Null for a line of goods.
+ * A charge (migration 0017). On an invoice it is the invoice's, so it is
+ * changed by voiding the invoice, never on its own. Sold on the day's page
+ * (migration 0051) it is corrected here: what it comes to, as its label and
+ * tax stay as rung up. Null for a line of goods.
  */
 async function chargeEntry(
   shopId: number,
@@ -344,25 +348,68 @@ async function chargeEntry(
     charge_label: string;
     total: number;
     number: string | null;
+    invoice_id: number | null;
+    quantity: number;
+    unit_price_cents: number;
+    discount_percent: string | null;
+    discount_cents: number;
+    voided_at: Date | null;
   }>(
     `SELECT s.version, s.business_date::text, s.charge_label,
-            (s.quantity * s.unit_price_cents - s.discount_cents)::float8 AS total, i.number
+            (s.quantity * s.unit_price_cents - s.discount_cents)::float8 AS total, i.number,
+            s.invoice_id::int, s.quantity, s.unit_price_cents::float8 AS unit_price_cents,
+            s.discount_percent::text, s.discount_cents::int, s.voided_at
        FROM ${kind === 'bulk-sale' ? 'bulk_sales' : 'deferred_sales'} s
-       JOIN invoices i ON i.id = s.invoice_id
+       LEFT JOIN invoices i ON i.id = s.invoice_id
       WHERE s.id = $1 AND s.shop_id = $2 AND s.charge_label IS NOT NULL`,
     [id, shopId],
   );
   const row = rows[0];
   if (!row) return null;
+  const title = `Charge · ${row.charge_label} · ${formatCents(row.total, business)}`;
+  if (row.invoice_id !== null) {
+    return {
+      kind,
+      id,
+      version: row.version,
+      businessDate: row.business_date,
+      title,
+      fields: [],
+      voidEffect: '',
+      closedBecause: `This is a charge on invoice ${row.number ?? ''}. Void the invoice to change it.`,
+    };
+  }
   return {
     kind,
     id,
     version: row.version,
     businessDate: row.business_date,
-    title: `Charge · ${row.charge_label} · ${formatCents(row.total, business)}`,
-    fields: [],
-    voidEffect: '',
-    closedBecause: `This is a charge on invoice ${row.number ?? ''}. Void the invoice to change it.`,
+    title,
+    charge: true,
+    fields: [
+      {
+        name: 'quantity',
+        label: 'Quantity',
+        type: 'integer',
+        value: String(row.quantity),
+        required: true,
+      },
+      {
+        name: 'unitPrice',
+        label: 'Unit price',
+        type: 'money',
+        value: money(row.unit_price_cents),
+        required: true,
+      },
+      {
+        name: 'discount',
+        label: 'Discount (amount or %)',
+        type: 'text',
+        value: discountText(row.discount_percent, row.discount_cents),
+      },
+    ],
+    voidEffect: `Removes the ${formatCents(row.total, business)} charge from ${formatDay(row.business_date)}'s sales.`,
+    closedBecause: closedBecause(row),
   };
 }
 

@@ -412,3 +412,22 @@ export async function listExpenseCategories(): Promise<ExpenseCategoryOption[]> 
   );
   return rows;
 }
+
+/**
+ * What a shop has sold without stock before (migration 0051), most used
+ * first, for the sale form to offer as it is typed: the same service named
+ * the same way keeps the sales by name readable.
+ */
+export async function listPastChargeLabels(shopId: number, limit = 40): Promise<string[]> {
+  const { rows } = await getPool().query<{ label: string }>(
+    `SELECT charge_label AS label
+       FROM bulk_sales
+      WHERE shop_id = $1 AND charge_label IS NOT NULL AND invoice_id IS NULL
+        AND voided_at IS NULL
+      GROUP BY charge_label
+      ORDER BY count(*) DESC, lower(charge_label)
+      LIMIT $2`,
+    [shopId, limit],
+  );
+  return rows.map((row) => row.label);
+}
