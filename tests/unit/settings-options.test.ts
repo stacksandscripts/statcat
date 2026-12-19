@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   ACCENTS,
   CURRENCIES,
+  DAY_END_HOURS,
+  dayEndLabel,
   defaultSettings,
   GRAMS_PER_OUNCE_OPTIONS,
   LOCALES,
@@ -54,6 +56,16 @@ describe('the settings lists and the database agree', () => {
     expect(GRAMS_PER_OUNCE_OPTIONS.map((each) => each.value)).toEqual([28, 28.35]);
   });
 
+  it('on the hours the day can end (migration 0048)', () => {
+    const line = migrations
+      .split('\n')
+      .find((each) => each.includes('CONSTRAINT "business_settings_day_ends_hour" CHECK'));
+    expect(line).toContain('between 0 and 11');
+    expect(DAY_END_HOURS).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(dayEndLabel(0)).toBe('Midnight');
+    expect(dayEndLabel(6)).toBe('6:00 am');
+  });
+
   it('on what a locale looks like', () => {
     const pattern = /^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$/;
     expect(constraintLine('business_settings_locale')).toContain(`'${pattern.source}'`);
@@ -102,6 +114,7 @@ describe('before the owner names the business', () => {
       locale: 'en-US',
       gramsPerOunce: 28,
       timezone: 'America/New_York',
+      dayEndsHour: 0,
       version: 0,
     });
     expect(businessName(defaults)).toBe('Statcat');

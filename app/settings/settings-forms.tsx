@@ -17,6 +17,8 @@ import {
   ACCENTS,
   CURRENCIES,
   FEATURES,
+  DAY_END_HOURS,
+  dayEndLabel,
   GRAMS_PER_OUNCE_OPTIONS,
   LOCALES,
   NAME_MAX,
@@ -184,6 +186,27 @@ export function SettingsForm({
               Decides which day “today” is, and the times shown beside entries.
             </p>
             <SettingsFieldError state={state} name="timezone" />
+          </div>
+          <div className="field">
+            <label htmlFor="settings-day-ends">The day ends at</label>
+            <select
+              id="settings-day-ends"
+              name="dayEndsHour"
+              defaultValue={String(settings.dayEndsHour)}
+              disabled={pending}
+              aria-describedby="settings-day-ends-help"
+            >
+              {DAY_END_HOURS.map((hour) => (
+                <option key={hour} value={String(hour)}>
+                  {dayEndLabel(hour)}
+                </option>
+              ))}
+            </select>
+            <p id="settings-day-ends-help" className="muted small">
+              For a business open past midnight. At 6:00 am, a sale entered at 4 am still belongs to
+              the night before.
+            </p>
+            <SettingsFieldError state={state} name="dayEndsHour" />
           </div>
         </div>
       </fieldset>

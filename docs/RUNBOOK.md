@@ -985,6 +985,15 @@ no migration; `--from-dir` takes a release already checked with
 
 Extra checks for releases that carry a migration go here, newest first.
 
+### 0048 day ends at
+
+Lets the owner say what hour the business's day ends (Settings, "The day ends
+at"), for a business open past midnight. Every install starts at Midnight, so
+nothing changes until the owner picks a later hour. The latest date an entry
+can take, a product's cost history and the assistant's drafts now read
+"today" from the database function `business_today()`. The migration changes
+no business record and needs no step of its own.
+
 ### 0047 till check
 
 Adds the optional daily till check (table `till_checks`): the cash a till

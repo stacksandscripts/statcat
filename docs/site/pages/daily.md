@@ -11,7 +11,9 @@ credit payments.
   it.
 
 "Today" follows the business's timezone, set in Settings, not the clock of the
-device you are holding.
+device you are holding. A business open past midnight can also say when its
+day ends ([Settings](settings.html#a-day-that-ends-after-midnight)): at 6:00
+am, a sale entered at 4am still goes on the night before.
 
 ## Counter revenue
 

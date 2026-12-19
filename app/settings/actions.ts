@@ -19,6 +19,7 @@ import {
   FEATURES,
   featuresProblem,
   isAccent,
+  isDayEndsHour,
   isCurrency,
   isLocale,
   LOGO_MAX_BYTES,
@@ -77,6 +78,14 @@ const settingsInput = z.object({
         return false;
       }
     }, 'Choose a timezone from the list.'),
+  dayEndsHour: z.string().transform((value, context) => {
+    const hour = /^[0-9]{1,2}$/.test(value) ? Number(value) : NaN;
+    if (!isDayEndsHour(hour)) {
+      context.addIssue({ code: 'custom', message: 'Choose when the day ends from the list.' });
+      return z.NEVER;
+    }
+    return hour;
+  }),
   gramsPerOunce: z.string().transform((value, context) => {
     const ounce = asGramsPerOunce(value);
     if (ounce === null) {
@@ -121,6 +130,7 @@ export async function saveSettingsAction(
     currency: formData.get('currency') ?? '',
     locale: formData.get('locale') ?? '',
     timezone: formData.get('timezone') ?? '',
+    dayEndsHour: formData.get('dayEndsHour') ?? '',
     gramsPerOunce: formData.get('gramsPerOunce') ?? '',
     accent: formData.get('accent') ?? '',
   });

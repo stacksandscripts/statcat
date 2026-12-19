@@ -465,6 +465,9 @@ describe('schema objects', () => {
         'block_auth_event_mutation',
         'block_hard_delete',
         'bump_row_version',
+        // Migration 0048: the business's day, which may end after midnight.
+        'business_day_at',
+        'business_today',
         // Migration 0035: bank balances, the owner's alone.
         'bank_link_access',
         'block_bank_balance_change',

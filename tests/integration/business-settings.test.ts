@@ -88,6 +88,8 @@ const INPUT: SettingsInput = {
   currency: 'EUR',
   locale: 'en-IE',
   timezone: 'Europe/Dublin',
+  // A day that ends after midnight (migration 0048), saved and read back.
+  dayEndsHour: 6,
   gramsPerOunce: 28.35,
   accent: 'teal',
 };
@@ -150,6 +152,7 @@ describe('before the owner saves', () => {
       locale: 'en-US',
       gramsPerOunce: 28,
       timezone: 'America/Chicago',
+      dayEndsHour: 0,
       accent: 'sage',
       logoId: null,
       features: { packs: true, stock: true, credit: true, loans: true },

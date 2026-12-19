@@ -196,6 +196,8 @@ export interface BusinessSettings extends BusinessFormat {
   /** Null when the owner has not set one; shortNameOf() falls back to name. */
   readonly shortName: string | null;
   readonly timezone: string;
+  /** The hour, in the timezone, the business's day ends (migration 0048): 0 is midnight. */
+  readonly dayEndsHour: DayEndsHour;
   readonly accent: Accent;
   readonly logoId: number | null;
   /** Which features the business uses. */
@@ -223,6 +225,22 @@ export function clientBusiness(settings: BusinessSettings): ClientBusiness {
   };
 }
 
+/**
+ * When the business's day can end (migration 0048): midnight, or an hour of
+ * the morning for a business open past midnight. The database allows 0 to 11.
+ */
+export const DAY_END_HOURS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const;
+export type DayEndsHour = (typeof DAY_END_HOURS)[number];
+
+export function isDayEndsHour(value: number): value is DayEndsHour {
+  return (DAY_END_HOURS as readonly number[]).includes(value);
+}
+
+/** An hour the day can end, as a clock reads it: "Midnight", "6:00 am". */
+export function dayEndLabel(hour: DayEndsHour): string {
+  return hour === 0 ? 'Midnight' : `${hour}:00 am`;
+}
+
 /** The product's name, shown until the owner names the business. */
 export const PRODUCT_NAME = 'Statcat';
 
@@ -246,6 +264,7 @@ export function defaultSettings(timezone: string): BusinessSettings {
     locale: 'en-US',
     gramsPerOunce: 28,
     timezone,
+    dayEndsHour: 0,
     accent: 'sage',
     logoId: null,
     features: ALL_FEATURES,
