@@ -209,6 +209,11 @@ export interface BusinessSettings extends BusinessFormat {
   readonly invoiceDetails: InvoiceDetails;
   /** The sales tax a new invoice starts with (migration 0016), or null for none. */
   readonly defaultTaxRateId: number | null;
+  /**
+   * A product's price already has its sales tax in it (VAT, GST) rather than
+   * the tax being added on top (migration 0050).
+   */
+  readonly pricesIncludeTax: boolean;
   /** 0 until the owner first saves: there is no row yet. */
   readonly version: number;
 }
@@ -272,6 +277,7 @@ export function defaultSettings(timezone: string): BusinessSettings {
     invoiceStart: 1001,
     invoiceDetails: NO_INVOICE_DETAILS,
     defaultTaxRateId: null,
+    pricesIncludeTax: false,
     version: 0,
   };
 }

@@ -5455,7 +5455,10 @@ button,
   min-width: 0;
 }
 
-.size-row > form {
+/* A retire control is a form, or a confirm button in a wrapper; neither may
+   squeeze the label beside it to one letter a line on a phone. */
+.size-row > form,
+.size-row > .inline-form {
   flex: none;
   width: auto;
 }
@@ -5968,7 +5971,9 @@ button,
   flex-wrap: nowrap;
 }
 
-.shop-line-tax {
+/* A counter line's tax on Shops, and a product type's on Stock (0050). */
+.shop-line-tax,
+.type-tax-row {
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -5976,11 +5981,13 @@ button,
   gap: 0.5rem;
 }
 
-.shop-line-tax label {
+.shop-line-tax label,
+.type-tax-row label {
   white-space: nowrap;
 }
 
-.shop-line-tax select {
+.shop-line-tax select,
+.type-tax-row select {
   width: 100%;
   min-width: 0;
 }

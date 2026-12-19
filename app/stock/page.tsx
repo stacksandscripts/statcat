@@ -2,6 +2,7 @@ import { countOf } from '@/lib/count';
 import { getFeatures, requireFeature } from '@/lib/features';
 import { randomUUID } from 'node:crypto';
 import { getBusinessSettings } from '@/lib/settings/business';
+import { listTaxRates } from '@/lib/settings/tax-rates';
 import Link from 'next/link';
 import { Day } from '@/components/day';
 import { CorrectionNotice } from '@/components/correction-notice';
@@ -43,7 +44,12 @@ import {
   TransferStockForm,
   VariantsPanel,
 } from './stock-forms';
-import { AddProductSizeForm, AddProductTypeForm, CatalogRowActiveForm } from './type-forms';
+import {
+  AddProductSizeForm,
+  AddProductTypeForm,
+  CatalogRowActiveForm,
+  ProductTypeTaxForm,
+} from './type-forms';
 
 export const dynamic = 'force-dynamic';
 
@@ -186,6 +192,15 @@ export default async function StockPage({
   const mayCorrect = can(user, 'revenue:correct');
   const mayRetire = can(user, 'reference:edit');
   const mayPrice = can(user, 'prices:edit');
+  // Sales tax on a type is the owner's choice, as every tax choice is.
+  const mayTax = can(user, 'settings:edit');
+  const taxRates = await listTaxRates();
+
+  /** The tax a type's sales charge off an invoice, said after how it is sold. */
+  function taxOf(type: { taxRateId: number | null }): string {
+    const rate = taxRates.find((r) => r.id === type.taxRateId);
+    return rate ? ` · ${rate.name} ${rate.percent}%` : '';
+  }
 
   return (
     <AppShell user={user}>
@@ -471,7 +486,7 @@ export default async function StockPage({
                       {type.name} <span className="badge">Retired</span>
                     </>
                   ),
-                  unit: type.unitKind === 'weight' ? `By weight · ${typeUnits(type)}` : 'By count',
+                  unit: `${type.unitKind === 'weight' ? `By weight · ${typeUnits(type)}` : 'By count'}${taxOf(type)}`,
                   sizes:
                     type.sizes.length === 0 ? (
                       <span className="muted">None yet</span>
@@ -524,6 +539,16 @@ export default async function StockPage({
                             measure={type}
                           />
                         </section>
+                        {mayTax && taxRates.length > 0 ? (
+                          <ProductTypeTaxForm
+                            typeId={type.id}
+                            typeName={type.name}
+                            version={type.version}
+                            taxRateId={type.taxRateId}
+                            rates={taxRates}
+                            pricesIncludeTax={business.pricesIncludeTax}
+                          />
+                        ) : null}
                         <div className="size-row size-row-type">
                           <span className="muted small">
                             {type.isActive

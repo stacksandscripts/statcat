@@ -17,6 +17,25 @@ Start by adding a **product type**, then its sizes, then products of that
 type. Whether a type is sold by weight or by count, and its unit, are fixed
 once a product uses it.
 
+### Sales tax on a product type
+
+If the business charges sales tax (Settings → Sales tax), the owner can say
+which tax a type's sales charge: **Manage type**, then **Sales tax**, then
+**Save tax**. Every product sale of that type off an invoice then carries it.
+Invoices keep their own tax.
+
+Settings → Sales tax → **Product prices** says how a price is read:
+
+- **Have the tax added on top** (as with US sales tax): a $10.00 sale at 8%
+  is $10.00 of revenue and $0.80 of tax.
+- **Already include the tax** (as with VAT or GST): a $10.80 sale at 8% is
+  $10.00 of revenue and $0.80 of tax.
+
+Each sale keeps the tax it was made under, so changing the type's tax, the
+rate, or how prices are read changes only the sales recorded after it. The tax
+is shown in the report's **Sales tax collected**, and a cash refund takes its
+share back off.
+
 Brand is required on every product. Brands and product names are kept on the
 Lists page, so the same spelling is used everywhere.
 

@@ -375,8 +375,9 @@ export async function getBulkSalesByProduct(
 /**
  * Sales tax collected in a period, by the name and percent it was charged
  * under: a cash invoice's tax on its date, a credit invoice's as each
- * payment brings it in (deferred_payment_revenue), and the tax in counter
- * takings on their day (migration 0046). It is held for the tax
+ * payment brings it in (deferred_payment_revenue), a product sale's off an
+ * invoice on its day (migration 0050), and the tax in counter takings on
+ * their day (migration 0046). It is held for the tax
  * authority, so it is not revenue.
  */
 export async function getTaxCollected(
@@ -398,6 +399,19 @@ export async function getTaxCollected(
           WHERE r.shop_id = $1 AND r.tax_cents <> 0 AND r.business_date BETWEEN $2 AND $3
        ) x
        JOIN invoices i ON i.id = x.invoice_id
+        UNION ALL
+        -- Product sales off an invoice, at the rate each sale was made under
+        -- (migration 0050), less the tax paid back with their cash refunds.
+        SELECT b.tax_name, b.tax_percent, b.tax_cents
+          FROM bulk_sales b
+         WHERE b.shop_id = $1 AND b.invoice_id IS NULL AND b.voided_at IS NULL
+           AND b.tax_cents <> 0 AND b.business_date BETWEEN $2 AND $3
+        UNION ALL
+        SELECT b.tax_name, b.tax_percent, -c.tax_cents
+          FROM cash_refunds c
+          JOIN bulk_sales b ON b.id = c.bulk_sale_id
+         WHERE c.shop_id = $1 AND b.invoice_id IS NULL AND c.tax_cents <> 0
+           AND c.business_date BETWEEN $2 AND $3
         UNION ALL
         -- The tax in counter takings, at the rate each entry was taken under.
         SELECT l.tax_name, l.tax_percent, l.tax_cents

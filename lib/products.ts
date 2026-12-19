@@ -184,6 +184,11 @@ export interface ProductType {
   /** For a weight type: the unit amounts are shown in, and the one cost is per. */
   readonly measureUnit: WeightUnit | null;
   readonly costUnit: WeightUnit | null;
+  /**
+   * The sales tax a sale of this type charges off an invoice (migration
+   * 0050), or null for none. Each sale keeps the rate it was made under.
+   */
+  readonly taxRateId: number | null;
   readonly isActive: boolean;
   readonly version: number;
   /** In the order the forms offer them. */

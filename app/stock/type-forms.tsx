@@ -11,12 +11,18 @@ import {
   type UnitKind,
 } from '@/lib/products';
 import type { FormState } from '@/app/days/actions';
-import { saveCatalogRowActive, saveProductSize, saveProductType } from './actions';
+import {
+  saveCatalogRowActive,
+  saveProductSize,
+  saveProductType,
+  saveProductTypeTax,
+} from './actions';
 import { ConfirmAction } from '@/components/confirm-action';
 import { LIST_NAME_MAX } from '@/lib/text-limits';
 import { FieldError } from '@/components/field-error';
 
 const EMPTY: FormState = {};
+const EMPTY_NOTICE: FormState & { readonly notice?: string } = {};
 
 /**
  * Adds a product type: its name, whether its products are sold by weight or
@@ -179,6 +185,90 @@ export function AddProductSizeForm({
       {state.error || state.fieldErrors ? (
         <p className="error" role="alert">
           {state.error ?? Object.values(state.fieldErrors ?? {})[0]}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
+/** A sales tax rate a product type can charge. */
+export interface TypeTaxRate {
+  readonly id: number;
+  readonly name: string;
+  readonly percent: number;
+  readonly isActive: boolean;
+}
+
+/**
+ * The sales tax a sale of a type charges off an invoice, or none (migration
+ * 0050). Invoices keep their own tax. The rates charged now are offered, and
+ * the type's own even if it no longer is, so saving unchanged changes nothing.
+ */
+export function ProductTypeTaxForm({
+  typeId,
+  typeName,
+  version,
+  taxRateId,
+  rates,
+  pricesIncludeTax,
+}: {
+  typeId: number;
+  typeName: string;
+  version: number;
+  taxRateId: number | null;
+  rates: readonly TypeTaxRate[];
+  pricesIncludeTax: boolean;
+}) {
+  const { state, pending, form } = useKeptForm(saveProductTypeTax, EMPTY_NOTICE);
+  const offered = rates.filter((rate) => rate.isActive || rate.id === taxRateId);
+  const id = `type-tax-${typeId}`;
+  return (
+    <form
+      key={version}
+      {...form}
+      className="stack"
+      aria-busy={pending}
+      aria-label={`Sales tax on ${typeName}`}
+    >
+      <ShopField />
+      <input type="hidden" name="id" value={typeId} />
+      <input type="hidden" name="version" value={version} />
+      <div className="type-tax-row">
+        <label htmlFor={id} className="muted small">
+          Sales tax<span className="visually-hidden"> on {typeName}</span>
+        </label>
+        <select
+          id={id}
+          name="taxRateId"
+          defaultValue={taxRateId ?? ''}
+          disabled={pending}
+          aria-describedby={`${id}-help`}
+        >
+          <option value="">None</option>
+          {offered.map((rate) => (
+            <option key={rate.id} value={rate.id}>
+              {rate.name} ({rate.percent}%){rate.isActive ? '' : ' · no longer charged'}
+            </option>
+          ))}
+        </select>
+        <button type="submit" className="secondary small" disabled={pending}>
+          {pending ? 'Saving…' : 'Save tax'}
+        </button>
+      </div>
+      <p id={`${id}-help`} className="muted small">
+        On sales off an invoice.{' '}
+        {pricesIncludeTax
+          ? 'Prices already include it, so it is taken out of each sale.'
+          : 'It is added on top of each price.'}{' '}
+        Change that under Settings → Sales tax.
+      </p>
+      {state.error ? (
+        <p className="error" role="alert">
+          {state.error}
+        </p>
+      ) : state.ok ? (
+        <p className="success" role="status">
+          {state.notice}
         </p>
       ) : null}
     </form>

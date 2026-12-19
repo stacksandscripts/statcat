@@ -57,6 +57,7 @@ interface SettingsRow {
   payment_instructions: string | null;
   invoice_footer: string | null;
   default_tax_rate_id: number | null;
+  prices_include_tax: boolean;
   version: number;
 }
 
@@ -64,7 +65,8 @@ const SELECT_SETTINGS = `SELECT name, short_name, currency, locale, timezone, da
          grams_per_ounce::text AS grams_per_ounce, accent, logo_id::int AS logo_id,
          feature_packs, feature_stock, feature_credit, feature_loans, invoice_prefix,
          invoice_start, legal_name, address, phone, email, tax_number, payment_instructions,
-         invoice_footer, default_tax_rate_id::int AS default_tax_rate_id, version
+         invoice_footer, default_tax_rate_id::int AS default_tax_rate_id, prices_include_tax,
+         version
     FROM business_settings WHERE id = 1`;
 
 /**
@@ -111,6 +113,7 @@ function fromRow(row: SettingsRow): BusinessSettings {
       invoiceFooter: row.invoice_footer,
     },
     defaultTaxRateId: row.default_tax_rate_id,
+    pricesIncludeTax: row.prices_include_tax,
     version: row.version,
   };
 }
@@ -247,20 +250,24 @@ export async function saveInvoiceDetails(
 }
 
 /**
- * Chooses the sales tax a new invoice starts with, or none (migration 0016).
- * Owner only (SC023); the settings must have been saved once.
+ * Chooses the sales tax a new invoice starts with, or none (migration 0016),
+ * and whether a product's price already has its tax in it (migration 0050).
+ * The second changes sales written from now on: each sale keeps how it was
+ * taxed. Owner only (SC023); the settings must have been saved once.
  */
 export async function saveDefaultTaxRate(
   principal: Principal,
   taxRateId: number | null,
+  pricesIncludeTax: boolean,
   version: number,
 ): Promise<BusinessSettings> {
   if (version === 0) throw new SettingsRefusedError('not_saved');
   return translated(() =>
     withActor(principal, async (client) => {
       const updated = await client.query(
-        'UPDATE business_settings SET default_tax_rate_id = $1 WHERE id = 1 AND version = $2',
-        [taxRateId, version],
+        `UPDATE business_settings SET default_tax_rate_id = $1, prices_include_tax = $2
+          WHERE id = 1 AND version = $3`,
+        [taxRateId, pricesIncludeTax, version],
       );
       if (updated.rowCount !== 1) throw new SettingsRefusedError('stale');
       return readBusinessSettings(client);

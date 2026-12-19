@@ -60,7 +60,8 @@ export async function listProductTypes({ active = true }: { active?: boolean } =
   const [types, sizes] = await Promise.all([
     pool.query<Omit<ProductType, 'sizes'>>(
       `SELECT id::int, name, unit_kind AS "unitKind", measure_unit AS "measureUnit",
-              cost_unit AS "costUnit", is_active AS "isActive", version
+              cost_unit AS "costUnit", tax_rate_id::int AS "taxRateId",
+              is_active AS "isActive", version
          FROM product_types
         WHERE is_active OR NOT $1
         ORDER BY lower(name)`,
@@ -353,6 +354,41 @@ export async function setCatalogRowActive(
     const { rowCount } = await client.query(
       `UPDATE ${table} SET is_active = $3, updated_by = $4 WHERE id = $1 AND version = $2`,
       [id, version, active, principal.id],
+    );
+    if (rowCount === 0) throw new ConcurrentEditError();
+  });
+}
+
+/**
+ * Says what sales tax a sale of a product type charges off an invoice, or
+ * that there is none (migration 0050). Each sale keeps the rate it was
+ * written under, so this changes the sales recorded from now on and none
+ * before. Whether a price has the tax in it is a business setting. Owner
+ * only, like every tax choice; a rate no longer charged cannot be chosen,
+ * unless it is the type's own already.
+ */
+export async function setProductTypeTax(
+  principal: Principal,
+  id: number,
+  version: number,
+  taxRateId: number | null,
+): Promise<void> {
+  require_(principal, 'settings:edit');
+  await withActor(principal, async (client) => {
+    if (taxRateId !== null) {
+      const rate = await client.query(
+        `SELECT 1 FROM tax_rates t
+          WHERE t.id = $1
+            AND (t.is_active OR EXISTS (
+                  SELECT 1 FROM product_types y WHERE y.id = $2 AND y.tax_rate_id = t.id))`,
+        [taxRateId, id],
+      );
+      if (!rate.rowCount) throw new LedgerRefusalError('tax_rate_unknown');
+    }
+    const { rowCount } = await client.query(
+      `UPDATE product_types SET tax_rate_id = $3, updated_by = $4
+        WHERE id = $1 AND version = $2`,
+      [id, version, taxRateId, principal.id],
     );
     if (rowCount === 0) throw new ConcurrentEditError();
   });

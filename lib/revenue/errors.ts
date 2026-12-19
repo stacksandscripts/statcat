@@ -113,6 +113,7 @@ export type LedgerRefusal =
   | 'product_unknown'
   | 'product_type_unknown'
   | 'product_type_retired'
+  | 'tax_rate_unknown'
   | 'size_not_of_type'
   | 'size_retired'
   | 'unit_fixed'
@@ -219,6 +220,8 @@ export const LEDGER_MESSAGES: Record<LedgerRefusal, string> = {
     'That product type is not in the catalog. Reload the page and choose it again.',
   product_type_retired:
     'That product type has been retired, so no new product can be added to it. Reactivate it under Stock → Product types first.',
+  tax_rate_unknown:
+    'That sales tax is not charged any more, or is not on the list. Reload the page and choose another.',
   size_not_of_type:
     "That size is not one of this product's type. Reload the page and choose the size again.",
   size_retired:

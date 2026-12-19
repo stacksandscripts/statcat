@@ -351,6 +351,13 @@
       "when": 1797690609683,
       "tag": "0049_sales_from_count",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797710911184,
+      "tag": "0050_product_sale_tax",
+      "breakpoints": true
     }
   ]
 }
