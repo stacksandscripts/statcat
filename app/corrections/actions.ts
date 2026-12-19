@@ -21,6 +21,7 @@ import {
   correctPackReceipt,
   correctStockMovement,
   correctBulkSale,
+  correctChargeSale,
   voidRow,
 } from '@/lib/revenue/mutations';
 import {
@@ -186,6 +187,9 @@ export async function correctEntryAction(
         break;
       case 'bulk-sale':
         await correctBulkSale(auth.principal, shopId, parsed.data, date, reason.data);
+        break;
+      case 'charge-sale':
+        await correctChargeSale(auth.principal, shopId, parsed.data, date, reason.data);
         break;
       case 'credit-sale':
         await correctDeferredSale(auth.principal, shopId, parsed.data, reason.data);

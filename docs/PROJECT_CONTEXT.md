@@ -498,7 +498,13 @@ On the development machine, on `development`, before merging it into `main`:
   `stamp_product_sale_tax` trigger copies the name, percent and inclusion
   onto each sale when it is written and keeps them, and the generated
   `line_total_cents` stays revenue before tax (a price with tax in it has
-  it taken out) with `tax_cents` beside it. An invoice may also bill
+  it taken out) with `tax_cents` beside it. A charge may also be sold on
+  the day's page with no invoice (`drizzle/0051_day_charges.sql`): a
+  service or an item not kept in stock, taken with Products & stock
+  switched off, with the tax chosen on the form (`bulk_sales.tax_rate_id`,
+  stamped like a product's, SC093 for a rate no longer charged); it is
+  corrected as a charge (quantity, price, discount) and its label stays
+  fixed. An invoice may also bill
   charges that are not stock (`drizzle/0017_charge_lines.sql`: delivery, a
   service, a fee): a line with a label in place of a product, taxed, owed
   and counted as revenue like goods, taking no stock. A product may keep a

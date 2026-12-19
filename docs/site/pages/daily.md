@@ -90,6 +90,24 @@ on the day's page with **Record sale**.
 Several products for one buyer, or a sale that needs a document, is better
 recorded as an [invoice](invoices.html).
 
+## Sales without stock
+
+A service, such as a haircut or a repair, or an item the shop does not keep
+in stock, is recorded on the day's page with **Other sale** (or **Record
+sale** when Products & stock is switched off, where the section is just
+**Sales**).
+
+- Say what was sold, how many, and the price of one. What you have sold
+  before is offered as you type, so the same service keeps the same name.
+- A line can take a **discount**, as an amount or a percent.
+- If the business charges sales tax, choose the tax the sale carries, or
+  none. It is added on top of the price, or taken out of it when your prices
+  include tax (Settings → Sales tax). The tax is not revenue.
+- Nothing comes out of stock, and it counts in the day's sales.
+- **Correct or void** changes how many, the price and the discount. What was
+  sold and its tax stay as recorded: void the sale and record it again to
+  change them.
+
 ## Returns
 
 Goods brought back are recorded with **Return** beside the original sale

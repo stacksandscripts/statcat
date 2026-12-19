@@ -449,6 +449,93 @@ export const bulkSaleInput = z
     }),
   );
 
+/**
+ * What a charge sold on the day's page comes to (migration 0051): a
+ * quantity and a price as on any charge, and a discount as on goods.
+ */
+function chargePrice(
+  value: { quantity: string | null; unitPriceCents: string | null; discount: string | null },
+  ctx: IssueSink,
+): { quantity: number; unitPriceCents: number; discount: Discount | null } {
+  const parsedDiscount = parseDiscount(value.discount);
+  if (!parsedDiscount.ok) {
+    ctx.addIssue({ code: 'custom', message: parsedDiscount.message, path: ['discount'] });
+  }
+  const quantity = saleQuantity.safeParse(value.quantity ?? '');
+  if (!quantity.success) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Quantity must be a whole number above zero.',
+      path: ['quantity'],
+    });
+  }
+  const price = moneyCents
+    .refine((cents) => cents >= 0, 'Price cannot be negative.')
+    .safeParse(value.unitPriceCents ?? '');
+  if (!price.success) {
+    ctx.addIssue({
+      code: 'custom',
+      message:
+        value.unitPriceCents === null
+          ? 'Enter the price.'
+          : (price.error.issues[0]?.message ?? 'Enter the price.'),
+      path: ['unitPriceCents'],
+    });
+  }
+  if (!quantity.success || !price.success || !parsedDiscount.ok) return z.NEVER;
+  if (quantity.data * price.data > MAX_MONEY_CENTS) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'That quantity at that price comes to more than can be recorded on one line.',
+      path: ['quantity'],
+    });
+    return z.NEVER;
+  }
+  const tooMuch = discountProblem(quantity.data * price.data, parsedDiscount.discount, false);
+  if (tooMuch !== null) {
+    ctx.addIssue({ code: 'custom', message: tooMuch, path: ['discount'] });
+    return z.NEVER;
+  }
+  return { quantity: quantity.data, unitPriceCents: price.data, discount: parsedDiscount.discount };
+}
+
+const chargePriceFields = {
+  quantity: typedOrBlank,
+  unitPriceCents: typedOrBlank,
+  discount: typedOrBlank,
+};
+
+/**
+ * A charge sold on the day's page, off an invoice (migration 0051): a
+ * service, or an item the shop does not keep in stock. Its label, what it
+ * comes to, and the sales tax it is rung up with, or none. It takes no
+ * stock.
+ */
+export const chargeSaleInput = z
+  .object({
+    businessDate,
+    charge: typedOrBlank,
+    ...chargePriceFields,
+    taxRateId: optionalId('Choose the sales tax, or none.'),
+    idempotencyKey,
+  })
+  .transform(({ charge, quantity, unitPriceCents, discount, ...rest }, ctx) => {
+    const label = (charge ?? '').trim();
+    if (label === '') {
+      ctx.addIssue({ code: 'custom', message: 'Say what was sold.', path: ['charge'] });
+    } else if (hasControlCharacter(label)) {
+      ctx.addIssue({ code: 'custom', message: NO_CONTROL_MESSAGE, path: ['charge'] });
+    } else if (label.length > MAX_CHARGE_LABEL) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `Keep it to ${MAX_CHARGE_LABEL} characters or fewer.`,
+        path: ['charge'],
+      });
+    }
+    const priced = chargePrice({ quantity, unitPriceCents, discount }, ctx);
+    return { ...rest, label, ...priced };
+  });
+
 /** Blank is "not given": an empty input submits "", not nothing. */
 const optionalMoney = z
   .union([z.string(), z.null()])
@@ -777,6 +864,18 @@ export const correctBulkSaleInput = correctionInput
       ),
     }),
   );
+
+/**
+ * A charge off an invoice, corrected: what it comes to. Its label is fixed
+ * (a charge is voided and sold again under another), and its tax stays as
+ * it was rung up.
+ */
+export const correctChargeSaleInput = correctionInput
+  .extend(chargePriceFields)
+  .transform(({ quantity, unitPriceCents, discount, ...rest }, ctx) => ({
+    ...rest,
+    ...chargePrice({ quantity, unitPriceCents, discount }, ctx),
+  }));
 
 /** The stock movement's amount and notes; product and kind stay as recorded. */
 export const correctStockMovementInput = correctionInput.extend({
@@ -1274,6 +1373,8 @@ export type CounterRevenueInput = z.infer<typeof counterRevenueInput>;
 export type ExpenseInput = z.infer<typeof expenseInput>;
 export type PayInput = z.infer<typeof payInput>;
 export type BulkSaleInput = z.infer<typeof bulkSaleInput>;
+export type ChargeSaleInput = z.infer<typeof chargeSaleInput>;
+export type CorrectChargeSaleInput = z.infer<typeof correctChargeSaleInput>;
 export type PackReceiptInput = z.infer<typeof packReceiptInput>;
 export type DeferredSaleInput = z.infer<typeof deferredSaleInput>;
 export type DeferredPaymentInput = z.infer<typeof deferredPaymentInput>;

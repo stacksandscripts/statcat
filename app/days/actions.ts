@@ -7,6 +7,7 @@ import { assertSameOrigin, authorize } from '@/lib/auth/current';
 import {
   addExpense,
   addBulkSale,
+  addChargeSale,
   closePeriod,
   recordCounterRevenue,
   reopenPeriod,
@@ -27,6 +28,7 @@ import {
   counterRevenueInput,
   expenseInput,
   bulkSaleInput,
+  chargeSaleInput,
   tillCheckInput,
   voidInput,
 } from '@/lib/revenue/schemas';
@@ -241,6 +243,40 @@ export async function saveBulkSale(_prev: FormState, formData: FormData): Promis
   revalidatePath(`/days/${parsed.data.businessDate}`);
   revalidatePath('/');
   revalidatePath('/stock');
+  return { ok: true };
+}
+
+/**
+ * A charge sold on the day's page (migration 0051): a service, or an item
+ * not kept in stock. It takes no stock, so it is taken with Products & stock
+ * switched off.
+ */
+export async function saveChargeSale(_prev: FormState, formData: FormData): Promise<FormState> {
+  await assertSameOrigin();
+  const auth = await authorize('revenue:write');
+  if (!auth.ok) return { error: refusal(auth, 'revenue:write', 'record sales') };
+  const inShop = await shopForForm(formData);
+  if (!inShop.ok) return { error: inShop.error };
+
+  const parsed = chargeSaleInput.safeParse({
+    businessDate: formData.get('businessDate'),
+    charge: formData.get('charge'),
+    quantity: formData.get('quantity'),
+    unitPriceCents: formData.get('unitPrice'),
+    discount: formData.get('discount'),
+    taxRateId: formData.get('taxRateId'),
+    idempotencyKey: formData.get('idempotencyKey'),
+  });
+  if (!parsed.success) return fieldErrorsFrom(parsed.error);
+
+  try {
+    await addChargeSale(auth.principal, inShop.shop.id, parsed.data);
+  } catch (error) {
+    return explain(error);
+  }
+
+  revalidatePath(`/days/${parsed.data.businessDate}`);
+  revalidatePath('/');
   return { ok: true };
 }
 

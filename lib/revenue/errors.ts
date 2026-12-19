@@ -402,6 +402,7 @@ const LEDGER_CODES: Record<string, LedgerRefusal> = {
   SC090: 'money_in_rules',
   SC091: 'till_check_rules',
   SC092: 'count_sales_rules',
+  SC093: 'tax_rate_unknown',
 };
 
 /** The checks that keep a discount within its line (migration 0027). */

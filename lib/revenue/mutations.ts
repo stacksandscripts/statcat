@@ -28,7 +28,10 @@ import type {
   ExpenseInput,
   PackReceiptInput,
   BulkSaleInput,
+  ChargeSaleInput,
+  CorrectChargeSaleInput,
 } from './schemas';
+import { discountCents, type Discount } from '@/lib/discount';
 import { normalizeKey } from '@/lib/normalize';
 import { buyerNameFor } from './buyers';
 import {
@@ -581,6 +584,66 @@ export async function addBulkSale(
   });
 }
 
+/** A charge's discount as it is written: a percent is also worked out here. */
+function chargeDiscount(
+  quantity: number,
+  unitPriceCents: number,
+  discount: Discount | null,
+): { percent: string | null; cents: number } {
+  return {
+    percent: discount !== null && 'percent' in discount ? discount.percent : null,
+    cents: discountCents(quantity * unitPriceCents, discount),
+  };
+}
+
+/**
+ * Records a charge sold on the day's page, off an invoice (migration 0051):
+ * a service, or an item the shop does not keep in stock. It takes no stock
+ * and needs no product, so it is taken with Products & stock switched off.
+ * Its tax is the rate chosen, stamped by the database, which refuses one no
+ * longer charged (SC093).
+ */
+export async function addChargeSale(
+  principal: Principal,
+  shopId: number,
+  input: ChargeSaleInput,
+): Promise<number> {
+  return withActor(principal, async (client) => {
+    try {
+      const discount = chargeDiscount(input.quantity, input.unitPriceCents, input.discount);
+      const { rows } = await client.query<{ id: number }>(
+        `INSERT INTO bulk_sales
+           (shop_id, business_date, charge_label, quantity, unit_price_cents, discount_percent,
+            discount_cents, tax_rate_id, created_by, updated_by, idempotency_key)
+         VALUES ($1, $2, $3, $4, $5, $6::numeric, $7, $8, $9, $9, $10)
+         ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
+         RETURNING id::int`,
+        [
+          shopId,
+          input.businessDate,
+          input.label,
+          input.quantity,
+          input.unitPriceCents,
+          discount.percent,
+          discount.cents,
+          input.taxRateId,
+          principal.id,
+          input.idempotencyKey,
+        ],
+      );
+      if (rows[0]) return rows[0].id;
+      const existing = await client.query<{ id: number }>(
+        'SELECT id::int FROM bulk_sales WHERE idempotency_key = $1 AND shop_id = $2',
+        [input.idempotencyKey, shopId],
+      );
+      if (!existing.rows[0]) throw new EntryNotFoundAfterRetryError('sale');
+      return existing.rows[0].id;
+    } catch (error) {
+      translateDatabaseError(error, input.businessDate);
+    }
+  });
+}
+
 /** Resolves a brand the same way names are: it accrues as product arrives. */
 export async function resolveBrandId(client: PoolClient, name: string): Promise<number> {
   const key = normalizeKey(name);
@@ -974,6 +1037,56 @@ export async function correctBulkSale(
         if (rowCount === 0) throw new ConcurrentEditError();
         // A line of an invoice agrees with it (SC042), checked now rather than
         // at commit so the refusal is explained.
+        await client.query('SET CONSTRAINTS ALL IMMEDIATE');
+      } catch (error) {
+        if (error instanceof ConcurrentEditError || error instanceof CorrectionRefusedError) {
+          throw error;
+        }
+        translateDatabaseError(error, businessDate);
+      }
+    },
+    { reason: why },
+  );
+}
+
+/**
+ * Corrects a charge sold off an invoice (migration 0051): its quantity,
+ * price and discount. Its label is fixed (SC036) and its tax stays the one
+ * it was rung up with, kept by the database. A charge on an invoice is
+ * changed with its invoice.
+ */
+export async function correctChargeSale(
+  principal: Principal,
+  shopId: number,
+  input: CorrectChargeSaleInput,
+  businessDate: string,
+  reason: string,
+): Promise<void> {
+  const why = correctionReason(principal, 'revenue:correct', reason);
+  return withActor(
+    principal,
+    async (client) => {
+      try {
+        await assertInShop(client, 'bulk_sales', input.id, shopId);
+        const discount = chargeDiscount(input.quantity, input.unitPriceCents, input.discount);
+        const { rowCount } = await client.query(
+          `UPDATE bulk_sales
+              SET quantity = $3, unit_price_cents = $4,
+                  discount_percent = $5::numeric, discount_cents = $6, updated_by = $7
+            WHERE id = $1 AND version = $2 AND voided_at IS NULL AND shop_id = $8
+              AND charge_label IS NOT NULL AND invoice_id IS NULL`,
+          [
+            input.id,
+            input.version,
+            input.quantity,
+            input.unitPriceCents,
+            discount.percent,
+            discount.cents,
+            principal.id,
+            shopId,
+          ],
+        );
+        if (rowCount === 0) throw new ConcurrentEditError();
         await client.query('SET CONSTRAINTS ALL IMMEDIATE');
       } catch (error) {
         if (error instanceof ConcurrentEditError || error instanceof CorrectionRefusedError) {

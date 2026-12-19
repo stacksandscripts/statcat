@@ -593,7 +593,7 @@ export function TaxRatesForm({
               </select>
             </div>
             <div className="field">
-              <label htmlFor="settings-prices-include-tax">Product prices</label>
+              <label htmlFor="settings-prices-include-tax">Prices</label>
               <select
                 id="settings-prices-include-tax"
                 name="pricesIncludeTax"
@@ -605,8 +605,8 @@ export function TaxRatesForm({
                 <option value="included">Already include the tax</option>
               </select>
               <p id="settings-prices-include-tax-help" className="muted small">
-                For product sales off an invoice, in a product type that charges a tax. Sales
-                already recorded keep the tax they had.
+                For sales off an invoice that charge a tax: products whose type charges one, and
+                sales without stock. Sales already recorded keep the tax they had.
               </p>
             </div>
           </div>

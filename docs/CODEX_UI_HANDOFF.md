@@ -1472,12 +1472,21 @@ The catalog is general:
   select `taxRateId` labelled "Sales tax", "None" first, button "Save tax",
   `saveProductTypeTax`, owner only), shown only when a rate exists; the
   type's row says the tax after how it is sold. Settings → Sales tax's form
-  is now "Sales tax choices" (button "Save tax choices") with a "Product
-  prices" select (`pricesIncludeTax`: "added" or "included";
+  is now "Sales tax choices" (button "Save tax choices") with a "Prices"
+  select (`pricesIncludeTax`: "added" or "included";
   `BusinessSettings.pricesIncludeTax`). A day's `BulkSaleRow` has `taxName`,
   `taxPercent` and `taxIncluded`; `lineTotalCents` is before tax either way,
   and the line shows "+ <tax> <name>". `tests/e2e/product-sale-tax.spec.ts`
   uses these names.
+- **Sales without stock** (migration 0051). A day's sales section has an
+  "Other sale" button (or "Record sale" with Products & stock off, when the
+  section is titled "Sales") opening `ChargeSaleForm`: form "Add a sale
+  without stock" with "What was sold" (`charge`, a datalist of past labels
+  from `listPastChargeLabels`), "Quantity", "Unit price", "Discount (amount
+  or %)" and, when a rate exists, "Sales tax" (`taxRateId`); action
+  `saveChargeSale`. A charge with no invoice gets "Correct or void"; its
+  correction entry has `charge: true` and fields `quantity`, `unitPrice`,
+  `discount`. `tests/e2e/day-charges.spec.ts` uses these names.
 - **Charge lines** (migration 0017). An invoice line may be a charge that
   is not stock: delivery, a service, a fee. `InvoiceForm` has an "Add a
   charge" button beside "Add a line"; a charge line (`ChargeFields`) has
