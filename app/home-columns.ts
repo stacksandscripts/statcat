@@ -5,7 +5,7 @@ import type { CounterColumn } from '@/lib/reporting/counter-columns';
 type DayFigures = {
   bulkRevenueCents: number;
   deferredRevenueCents: number;
-  interestRevenueCents: number;
+  otherIncomeCents: number;
 };
 
 /**
@@ -19,8 +19,7 @@ type DayFigures = {
  */
 export function homeColumns(counter: CounterColumn[], days: readonly DayFigures[]): Column[] {
   const any = (figure: keyof DayFigures) => days.some((day) => day[figure] !== 0);
-  const others =
-    any('bulkRevenueCents') || any('deferredRevenueCents') || any('interestRevenueCents');
+  const others = any('bulkRevenueCents') || any('deferredRevenueCents') || any('otherIncomeCents');
   // One counter figure and no other kind of revenue: Revenue is that figure,
   // so the same column twice would say nothing.
   const counted = counter.length === 1 && !others ? [] : counter;
@@ -29,8 +28,8 @@ export function homeColumns(counter: CounterColumn[], days: readonly DayFigures[
     ...counted.map((column) => ({ key: column.key, header: column.header, numeric: true })),
     ...(any('bulkRevenueCents') ? [{ key: 'weight', header: 'Product sales', numeric: true }] : []),
     ...(any('deferredRevenueCents') ? [{ key: 'credit', header: 'Credit', numeric: true }] : []),
-    ...(any('interestRevenueCents')
-      ? [{ key: 'interest', header: 'Loan interest', numeric: true }]
+    ...(any('otherIncomeCents')
+      ? [{ key: 'interest', header: 'Other income', numeric: true }]
       : []),
     { key: 'revenue', header: 'Revenue', numeric: true },
     { key: 'expenses', header: 'Expenses', numeric: true },

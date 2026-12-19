@@ -21,19 +21,24 @@ downloads the entries.
 
 ## Other money in
 
-Some money that comes in is not a sale. Recording it as revenue would
-overstate what the shop took, so an administrator or the owner records it on
+Some money that comes in is not a sale. An administrator or the owner records it on
 the **Other money in** page, under Admin in the menu, with **Record money in**: the date, the amount,
 the kind, and a note.
 
-| Kind                   | For                                                          | In profit and loss                     |
-| ---------------------- | ------------------------------------------------------------ | -------------------------------------- |
-| Put in by the owner    | The owner's own money paid into the business.                | Listed under net profit, in no figure. |
-| Borrowed               | A loan the business received. Repaying it is an expense.     | Listed under net profit, in no figure. |
-| Refund from a supplier | Money a supplier gave back. Names the supplier and category. | Taken off that category's cost.        |
-| Other money in         | Anything else that is not a sale. Say what in the note.      | Listed under net profit, in no figure. |
+| Kind                   | For                                                                 | In profit and loss                     |
+| ---------------------- | ------------------------------------------------------------------- | -------------------------------------- |
+| Put in by the owner    | The owner's own money paid into the business.                       | Listed under net profit, in no figure. |
+| Borrowed               | A loan the business received. Repaying it is an expense.            | Listed under net profit, in no figure. |
+| Refund from a supplier | Money a supplier gave back. Names the supplier and category.        | Taken off that category's cost.        |
+| Other income           | Earned, though not from a sale: rent received, a fee, a commission. | Revenue, as **Other income**.          |
+| Other money in         | Anything else that is not a sale or income. Say what in the note.   | Listed under net profit, in no figure. |
 
-None of it is revenue, on the day's page, in Reports or anywhere else. A
+Only **Other income** is revenue. It counts on the day's page, in Reports and
+in profit and loss as **Other income**, together with any interest earned on
+cash loans. Use it for money the business earned without selling anything,
+such as rent from a flat or a chair it lets, a booking fee or a commission.
+None of the other kinds is revenue: recording the owner's money or a loan as
+revenue would overstate what the business took. A
 repayment of a loan the business received is an expense: give it a category
 marked **Not a business cost** so it does not count against the profit (see
 [Reports and profit](reports.html#profit-and-loss)).

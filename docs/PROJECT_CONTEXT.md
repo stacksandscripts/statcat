@@ -584,7 +584,11 @@ On the development machine, on `development`, before merging it into `main`:
   `drizzle/0044_money_in.sql`, SC090, `lib/revenue/money-in.ts`,
   `/money-in`, `money-in:write` for an administrator and the owner: put in
   by the owner, borrowed, a supplier's refund, other) is never revenue; an
-  entry is fixed once recorded and only voided. A refund names its supplier
+  entry is fixed once recorded and only voided. Its kind `income`
+  (`drizzle/0054_other_income.sql`: rent received, fees, commissions) is the
+  exception: the `other_income` view (loan interest received plus those
+  entries) is the "Other income" line of revenue on the day, Reports and
+  profit and loss. A refund names its supplier
   and category and profit and loss takes it off that category's cost; the
   other kinds are in no figure and are listed under net profit (`paidIn`).
   The business's day may end after midnight (`business_settings.day_ends_hour`,

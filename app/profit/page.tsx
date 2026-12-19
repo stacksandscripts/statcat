@@ -84,7 +84,9 @@ export default async function ProfitPage({
     ['Counter sales', pl.counterCents],
     ['Product sales', pl.productSalesCents],
     [CREDIT_SALES_LABEL, pl.creditCents],
-    ...(pl.interestCents !== 0 ? [['Loan interest', pl.interestCents] as [string, number]] : []),
+    ...(pl.otherIncomeCents !== 0
+      ? [['Other income', pl.otherIncomeCents] as [string, number]]
+      : []),
   ];
   const lines = (rows: readonly ExpenseLine[]) =>
     rows.map((row) => (

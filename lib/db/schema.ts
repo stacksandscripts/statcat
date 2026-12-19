@@ -1232,7 +1232,10 @@ export const moneyIn = pgTable(
     ...voiding,
   },
   (table) => [
-    check('money_in_kind', sql`${table.kind} in ('capital', 'borrowed', 'refund', 'other')`),
+    check(
+      'money_in_kind',
+      sql`${table.kind} in ('capital', 'borrowed', 'refund', 'other', 'income')`,
+    ),
     check(
       'money_in_amount',
       sql`${table.amountCents} > 0 and ${table.amountCents} <= 100000000000`,

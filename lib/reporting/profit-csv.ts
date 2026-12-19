@@ -51,7 +51,7 @@ export function buildProfitCsv(pl: ProfitAndLoss, context: ProfitCsvContext): st
     row('Revenue', 'Counter revenue', pl.counterCents),
     row('Revenue', 'Product sales', pl.productSalesCents),
     row('Revenue', CREDIT_SALES_LABEL, pl.creditCents),
-    row('Revenue', 'Loan interest', pl.interestCents),
+    row('Revenue', 'Other income', pl.otherIncomeCents),
     row('Revenue', 'Total revenue', pl.revenueCents),
     row('Cost of goods sold', 'Stock at cost at the start', pl.openingStock.cents),
     ...pl.purchases.map((line) => row('Cost of goods sold', line.categoryName, line.amountCents)),

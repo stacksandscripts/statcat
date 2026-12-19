@@ -655,7 +655,7 @@ describe('GET /api/profit/csv', () => {
     expect(text).toContain('Revenue,Counter revenue,1234.56');
     expect(text).toContain('Revenue,Product sales,19.00');
     expect(text).toContain('Revenue,Credit sales,40.00');
-    expect(text).toContain('Revenue,Loan interest,4.00');
+    expect(text).toContain('Revenue,Other income,4.00');
     expect(text).toContain('Revenue,Total revenue,1297.56');
     // Five moved in and three out, at 1.50, are neither bought nor sold.
     expect(text).toContain('Cost of goods sold,"Stock moved in from other shops, at cost",7.50');

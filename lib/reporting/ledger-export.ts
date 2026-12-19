@@ -134,7 +134,7 @@ export const LISTINGS: Record<LedgerKind, Listing> = {
   },
   'money-in': {
     title: 'Other money in',
-    note: 'One row per amount that came in and is not a sale: put in by the owner, borrowed, refunded by a supplier, or other. None of it is revenue. A refund names the supplier and the expense category it comes off.',
+    note: 'One row per amount that came in and is not a sale: put in by the owner, borrowed, refunded by a supplier, other income, or other. Only other income, such as rent received, is revenue. A refund names the supplier and the expense category it comes off.',
     columns: [
       { header: 'Date', key: 'date' },
       { header: 'Kind', key: 'kind' },
@@ -147,7 +147,8 @@ export const LISTINGS: Record<LedgerKind, Listing> = {
     sql: `SELECT m.business_date::text AS date,
                  CASE m.kind WHEN 'capital' THEN 'Put in by the owner' WHEN 'borrowed' THEN 'Borrowed'
                              WHEN 'refund' THEN 'Refund from a supplier'
-                             WHEN 'other' THEN 'Other money in' ELSE m.kind END AS kind,
+                             WHEN 'other' THEN 'Other money in'
+                             WHEN 'income' THEN 'Other income' ELSE m.kind END AS kind,
                  m.amount_cents AS amount, p.name AS supplier, c.name AS category, m.notes,
                  ${RECORDED_BY} AS by
             FROM money_in m

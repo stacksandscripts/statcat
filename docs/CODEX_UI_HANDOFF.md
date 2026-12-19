@@ -134,7 +134,8 @@ Every colour, radius and shadow is a custom property at the top of
   - Neutral fills, for buttons: `--action`, `--action-hover`, `--action-ink`
 - **Chart series:**
   - `--series-1` slate, `--series-2` plum, `--series-3` sage.
-  - `--series-4` ochre, used only for loan interest.
+  - `--series-4` ochre, used only for other income (loan interest and money
+    in recorded as other income).
   - Each colour was checked for colour-blind separation. Don't change one, or
     add a fifth, without re-checking it on both light and dark surfaces.
 - **Status:** `--good`, `--warn`, `--critical` and their `-wash` versions. These
@@ -1345,7 +1346,7 @@ The catalog is general:
   the 403 page). `MoneyInForm` and `VoidMoneyInForm` are in
   `app/money-in/money-in-forms.tsx`, saved by `saveMoneyIn` and
   `voidMoneyInAction`. The form's Kind select (`capital`, `borrowed`,
-  `refund`, `other`) starts unchosen; only a refund shows
+  `refund`, `income`, `other`) starts unchosen; only a refund shows
   `ExpenseCategoryFields` (category and supplier, both required then), and
   the other kinds send neither. Entries are never edited: the row's only
   action is Void, with a reason, and a voided row stays listed (`quiet`,
@@ -1359,6 +1360,17 @@ The catalog is general:
   the PDF and the CSV, shown only when there are some (`PAID_IN`,
   `PAID_IN_NOTE`, `REFUND_NOTE`). The accountant's files gain "Other money
   in" (`money-in`).
+- **Other income** (migration 0054): money in of kind `income` ("Other
+  income": rent received, a fee, a commission) is revenue. The `other_income`
+  view is loan interest received plus standing `income` entries, and replaces
+  `loan_interest_received` in every revenue figure. The field once named
+  `interestRevenueCents` (day, `getRecentDays`, Reports periods and totals,
+  `getRangeBreakdown`) is now `otherIncomeCents`, and profit and loss's
+  `interestCents` is `otherIncomeCents`. Every label that said "Loan
+  interest" for that figure says "Other income" (day breakdown, home column,
+  Reports column, chart series, report CSV and PDF, profit and loss). The
+  money-in page shows an "Other income" stat, "counted as revenue", only when
+  there is some. `income` is not in `ProfitAndLoss.paidIn`.
 - **Supplier bills** (migration 0032, `/bills`, `/bills/[id]`, under Trade
   for everyone). `BillForm`, `PayBillForm`, `PaySupplierForm` and `VoidBillForm` are in
   `app/bills/bill-forms.tsx`; the bill form reuses `ExpenseCategoryFields`
