@@ -299,7 +299,9 @@ export async function nextInvoiceNumber(): Promise<string> {
 
 /** Today in the business's timezone, for a caller that did not say. */
 async function todayOr(today: string | undefined): Promise<string> {
-  return today ?? todayIn((await readBusinessSettings()).timezone);
+  if (today) return today;
+  const { timezone, dayEndsHour } = await readBusinessSettings();
+  return todayIn(timezone, new Date(), dayEndsHour);
 }
 
 export interface InvoiceFilter {

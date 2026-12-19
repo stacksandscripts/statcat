@@ -556,6 +556,11 @@ On the development machine, on `development`, before merging it into `main`:
   entry is fixed once recorded and only voided. A refund names its supplier
   and category and profit and loss takes it off that category's cost; the
   other kinds are in no figure and are listed under net profit (`paidIn`).
+  The business's day may end after midnight (`business_settings.day_ends_hour`,
+  0 to 11, `drizzle/0048_day_ends_at.sql`): "today" is the local date less
+  one day before that hour, reckoned alike by `business_today()` /
+  `business_day_at()` in the database and `todayIn` in
+  `lib/reporting/today-in.ts`. Only today moves; a stored business date never.
   A day's till check (`till_checks`, `drizzle/0047_till_check.sql`, SC091,
   `lib/revenue/till-check.ts`, on the day's page) holds the cash the till
   started with, took, paid out and was counted with; the database works out

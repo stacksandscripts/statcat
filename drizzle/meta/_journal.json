@@ -337,6 +337,13 @@
       "when": 1797606730095,
       "tag": "0047_till_check",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797688859484,
+      "tag": "0048_day_ends_at",
+      "breakpoints": true
     }
   ]
 }

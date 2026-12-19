@@ -87,8 +87,11 @@ must be pure JavaScript, because the image is cross-built for ARM64.
   Never do arithmetic on a formatted string, and never use floats.
 - **The business's name, clock and ounce come from settings too.** Name:
   `businessName(business)` and `shortNameOf(business)` from `lib/branding`.
-  Today: `await businessToday()`; a stored time: `shopTime(at,
-business.timezone)`. Weights: pass `business.gramsPerOunce` (see §8).
+  Today: `await businessToday()`, never a date of your own: the business's
+  day may end after midnight (`business.dayEndsHour`, migration 0048; the
+  Settings field "The day ends at"), and a client component reckons it with
+  `todayIn(business.timezone, now, business.dayEndsHour)`. A stored time:
+  `shopTime(at, business.timezone)`. Weights: pass `business.gramsPerOunce` (see §8).
 - **`exactOptionalPropertyTypes` is on.** An optional prop that may be passed as
   `undefined` must say `| undefined` in its type.
 - **Accessible names are a contract.** The Playwright suite finds elements by

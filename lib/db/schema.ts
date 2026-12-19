@@ -239,6 +239,11 @@ export const businessSettings = pgTable(
     defaultTaxRateId: bigint('default_tax_rate_id', { mode: 'number' }).references(
       (): AnyPgColumn => taxRates.id,
     ),
+    /**
+     * The hour the business's day ends (migration 0048): 0 is midnight. A
+     * club open until 4am sets 6, so a night's takings stay on one day.
+     */
+    dayEndsHour: smallint('day_ends_hour').default(0).notNull(),
     ...version,
     ...timestamps,
     ...actors,
@@ -262,6 +267,7 @@ export const businessSettings = pgTable(
       sql`${table.locale} ~ '^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$'`,
     ),
     check('business_settings_grams_per_ounce', sql`${table.gramsPerOunce} in (28, 28.35)`),
+    check('business_settings_day_ends_hour', sql`${table.dayEndsHour} between 0 and 11`),
     check(
       'business_settings_invoice_prefix',
       sql`${table.invoicePrefix} = btrim(${table.invoicePrefix}) and char_length(${table.invoicePrefix}) <= 12`,

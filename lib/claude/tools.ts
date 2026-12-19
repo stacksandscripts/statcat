@@ -224,7 +224,7 @@ export function buildClaudeServer(ctx: ClaudeContext): McpServer {
     { name: 'statcat', version: '1.0.0' },
     { instructions: SERVICE_INSTRUCTIONS },
   );
-  const today = todayIn(ctx.settings.timezone);
+  const today = todayIn(ctx.settings.timezone, new Date(), ctx.settings.dayEndsHour);
   const seesPay = ctx.grant.scopes.includes('pay');
   const format = { locale: ctx.settings.locale, gramsPerOunce: ctx.settings.gramsPerOunce };
 

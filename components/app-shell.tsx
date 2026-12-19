@@ -246,7 +246,7 @@ export async function AppShell({ user, children }: { user: Principal; children: 
         {/* A thin line in the shop's colour along the top of the screen, for
             narrow screens, where the navigation and the shop scroll away. */}
         {tone ? <div className="shop-stripe" data-tone={tone} aria-hidden="true" /> : null}
-        <DayWatcher timeZone={business.timezone} />
+        <DayWatcher timeZone={business.timezone} dayEndsHour={business.dayEndsHour} />
         <BusinessFormatProvider business={clientBusiness(business)}>
           {shop ? (
             <ShopProvider shopId={shop.id} shopName={named ? shop.name : null}>

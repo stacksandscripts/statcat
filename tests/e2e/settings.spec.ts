@@ -176,3 +176,81 @@ test('the owner renames the business, and every page and file follows', async ({
   }
   await expect(page.locator('.rail .brand')).toContainText('Statcat');
 });
+
+/** The date and hour where a timezone's clock is now: "2031-06-19", 3. */
+function clockIn(zone: string, now = new Date()): { date: string; hour: number } {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: zone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now);
+  const part = (type: string) => parts.find((each) => each.type === type)!.value;
+  return { date: `${part('year')}-${part('month')}-${part('day')}`, hour: Number(part('hour')) };
+}
+
+function dayBefore(date: string): string {
+  const [year, month, day] = date.split('-').map(Number) as [number, number, number];
+  return new Date(Date.UTC(year, month - 1, day - 1)).toISOString().slice(0, 10);
+}
+
+test('a day that ends after midnight keeps the small hours on the night before', async ({
+  page,
+}) => {
+  await signIn(page, OWNER_EMAIL);
+  await page.goto('/settings');
+  const form = page.getByRole('form', { name: 'Business settings' });
+  const timezone = form.getByLabel('Timezone');
+  const dayEnds = form.getByLabel('The day ends at');
+  const before = await timezone.inputValue();
+  await expect(dayEnds).toHaveValue('0');
+
+  // A timezone offered where it is now between 2am and 8am, so a day that
+  // ends at 11am is still last night's, however long the suite takes.
+  const zones = await timezone
+    .locator('option')
+    .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
+  const zone = zones.find((each) => {
+    const { hour } = clockIn(each);
+    return hour >= 2 && hour <= 8;
+  });
+  expect(zone, 'a timezone in the small hours').toBeDefined();
+  const calendar = clockIn(zone!).date;
+  const menuToday = () =>
+    page.getByRole('link', { name: 'Record today' }).first().getAttribute('href');
+
+  try {
+    // Ending at midnight, "today" is the calendar day there.
+    await timezone.selectOption(zone!);
+    await form.getByRole('button', { name: 'Save settings' }).click();
+    await expect(form.getByRole('status')).toHaveText('Settings saved.');
+    expect(await menuToday()).toBe(`/days/${calendar}`);
+
+    // Ending at 11am, it is still the night before.
+    await page
+      .getByRole('form', { name: 'Business settings' })
+      .getByLabel('The day ends at')
+      .selectOption({ label: '11:00 am' });
+    await page
+      .getByRole('form', { name: 'Business settings' })
+      .getByRole('button', { name: 'Save settings' })
+      .click();
+    await expect(
+      page.getByRole('form', { name: 'Business settings' }).getByRole('status'),
+    ).toHaveText('Settings saved.');
+    await page.reload();
+    await expect(
+      page.getByRole('form', { name: 'Business settings' }).getByLabel('The day ends at'),
+    ).toHaveValue('11');
+    expect(await menuToday()).toBe(`/days/${dayBefore(calendar)}`);
+  } finally {
+    await page.goto('/settings');
+    const reset = page.getByRole('form', { name: 'Business settings' });
+    await reset.getByLabel('Timezone').selectOption(before);
+    await reset.getByLabel('The day ends at').selectOption('0');
+    await reset.getByRole('button', { name: 'Save settings' }).click();
+    await expect(reset.getByRole('status')).toHaveText('Settings saved.');
+  }
+});

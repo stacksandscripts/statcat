@@ -23,9 +23,18 @@ up. Each person sees only the ones their role can open.
 | Currency          | The money the books count in. Fixed once any money is recorded.                      |
 | Locale            | Where the currency sign goes and how thousands are grouped.                          |
 | Timezone          | Decides which day "today" is, and the times shown beside entries.                    |
+| The day ends at   | Midnight, or an hour of the morning for a business open past midnight.               |
 | Grams in an ounce | 28 or 28.35. Fixed once a weight is recorded.                                        |
 | Accent colour     | The colour of links and highlights.                                                  |
 | Logo              | PNG, JPEG or WebP up to 512 KB, shown beside the name and at the top of every PDF.   |
+
+### A day that ends after midnight
+
+A bar or club that trades until 4am wants the night's sales on one day. Set
+**The day ends at** to an hour after closing, such as 6:00 am. Until then,
+"today" is still the day the night began: **Record today** opens it, new
+entries start on it, and the latest date an entry can take counts from it.
+Most shops leave it at Midnight. Changing it moves no entry already recorded.
 
 Branding comes from here. The business's name and logo appear throughout the
 app and on every document; Statcat's own name appears only as a small
