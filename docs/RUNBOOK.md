@@ -985,6 +985,18 @@ no migration; `--from-dir` takes a release already checked with
 
 Extra checks for releases that carry a migration go here, newest first.
 
+### 0049 sales from a count
+
+Adds "Sales from a count" (Products & stock, and "From a count" on a day's
+product sales): for a shop that writes nothing down while it trades, the
+count of what is left at the end records the rest as product sales at the
+price typed or saved, with what was given away as $0 sales and what was
+damaged as a "Damaged" adjustment. Adds `stocktakes.kind` ('count' or
+'sales', every existing count stays 'count'), the sold, given and damaged
+amounts on `stocktake_lines`, and `bulk_sales.stocktake_id`. The database
+refuses a count whose entries do not bring the books to it (SC092). The
+migration changes no business record and needs no step of its own.
+
 ### 0048 day ends at
 
 Lets the owner say what hour the business's day ends (Settings, "The day ends

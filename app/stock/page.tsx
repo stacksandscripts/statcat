@@ -232,6 +232,9 @@ export default async function StockPage({
             <Link href="/stock/count" className="button secondary">
               Count stock
             </Link>
+            <Link href="/stock/count/sales" className="button secondary">
+              Sales from a count
+            </Link>
             <FinancialAction
               trigger="Adjust count"
               title="Adjust a count"

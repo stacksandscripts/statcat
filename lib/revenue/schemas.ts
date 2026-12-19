@@ -1377,6 +1377,59 @@ export const stocktakeInput = z.object({
 });
 export type StocktakeInput = z.infer<typeof stocktakeInput>;
 
+/** An amount counted on the shelf, in the product type's unit, as typed. */
+const shelfAmount = (message: string) =>
+  z
+    .string({ error: message })
+    .trim()
+    .regex(/^\d{1,8}(\.\d{1,3})?$/, message);
+
+/** Blank is none: a column left empty counts nothing given away or damaged. */
+const shelfAmountOrNone = (message: string) =>
+  z.preprocess(
+    (value) => (value === undefined || value === null || String(value).trim() === '' ? '0' : value),
+    shelfAmount(message),
+  );
+
+/**
+ * Sales from a count (migration 0049): what is left of each product at the
+ * end of the day, what of it was given away or damaged, and the price what
+ * sold went at. What is gone since the books, less what was given away or
+ * damaged, was sold.
+ */
+export const countSalesInput = z.object({
+  businessDate,
+  notes: notes.optional().default(null),
+  lines: z
+    .array(
+      z.object({
+        productId,
+        variantId,
+        left: shelfAmount('Enter what is left as a number, with at most three decimals.'),
+        given: shelfAmountOrNone('Enter what was given away as a number.'),
+        damaged: shelfAmountOrNone('Enter what was damaged as a number.'),
+        /** The price of one, or per unit of weight; blank when nothing sold. */
+        priceCents: z.preprocess(
+          (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
+          moneyCents
+            .refine((cents) => cents >= 0, 'A price cannot be negative.')
+            .nullable()
+            .default(null),
+        ),
+      }),
+    )
+    .min(1, 'Count at least one product.')
+    .max(5000, 'Count at most 5,000 products at a time.')
+    .refine(
+      (lines) =>
+        new Set(lines.map((line) => `${line.productId}:${line.variantId ?? ''}`)).size ===
+        lines.length,
+      'A product is counted twice. Reload the page and enter each product once.',
+    ),
+  idempotencyKey,
+});
+export type CountSalesInput = z.infer<typeof countSalesInput>;
+
 /**
  * A bill from a supplier (migration 0032): who sent it, under which expense
  * category its payments are filed, its amount, the day on it and when it is

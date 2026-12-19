@@ -143,6 +143,42 @@ export interface SaleLine {
   readonly discountCents: number;
 }
 
+/**
+ * Goods sold by their actual weight, a weight in grams at a price per the
+ * type's unit, priced as the database prices it: rounded half up to the cent.
+ */
+export function weighedLine(
+  product: ProductForSale,
+  grams: string,
+  goods: {
+    readonly pricePerUnitCents: number;
+    readonly variantId?: number | null | undefined;
+    readonly discount?: Discount | null;
+  },
+  gramsPerOunce: GramsPerOunce,
+): SaleLine {
+  const priceUnit = priceUnitOf(product);
+  const weighed = weighedPrice(grams, goods.pricePerUnitCents, priceUnit, gramsPerOunce).cents;
+  // A weight at a price is the one figure no form field states, so its
+  // limit is kept here rather than in the form's checks.
+  if (weighed > MAX_MONEY_CENTS) throw new LedgerRefusalError('line_too_large');
+  return {
+    ...lineDiscount(weighed, goods.discount),
+    variantId: goods.variantId ?? null,
+    sizeId: null,
+    sizeLabel: BY_WEIGHT_LABEL,
+    sizeAmount: grams,
+    quantity: 1,
+    unitPriceCents: weighed,
+    priceUnit,
+    pricePerUnitCents: goods.pricePerUnitCents,
+    unitCostCents:
+      product.costCents === null
+        ? null
+        : unitCostCents(product.costCents, product, grams, gramsPerOunce),
+  };
+}
+
 /** A line's discount as it is written, checked against what the line comes to. */
 function lineDiscount(
   grossCents: number,
@@ -174,26 +210,7 @@ export async function saleLine(
   if (goods.sizeId === null) {
     if (product.unitKind !== 'weight') throw new LedgerRefusalError('not_by_weight');
     const grams = await baseAmount(client, goods.weight, product);
-    const priceUnit = priceUnitOf(product);
-    const weighed = weighedPrice(grams, goods.pricePerUnitCents, priceUnit, gramsPerOunce).cents;
-    // A weight at a price is the one figure no form field states, so its
-    // limit is kept here rather than in the form's checks.
-    if (weighed > MAX_MONEY_CENTS) throw new LedgerRefusalError('line_too_large');
-    return {
-      ...lineDiscount(weighed, goods.discount),
-      variantId: goods.variantId ?? null,
-      sizeId: null,
-      sizeLabel: BY_WEIGHT_LABEL,
-      sizeAmount: grams,
-      quantity: 1,
-      unitPriceCents: weighed,
-      priceUnit,
-      pricePerUnitCents: goods.pricePerUnitCents,
-      unitCostCents:
-        product.costCents === null
-          ? null
-          : unitCostCents(product.costCents, product, grams, gramsPerOunce),
-    };
+    return weighedLine(product, grams, goods, gramsPerOunce);
   }
   const size = await sizeForSale(client, product, goods.sizeId, {
     allowRetired: allowRetiredSize,

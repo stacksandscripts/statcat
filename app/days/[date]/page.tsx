@@ -479,19 +479,26 @@ export default async function DayPage({
               headingId="bulk-sales"
               action={
                 locked || !features.stock ? null : (
-                  <FinancialAction
-                    key={date}
-                    trigger="Record sale"
-                    title="Add a product sale"
-                    description={`Sale for ${formatDay(date)}. The quantity sold comes out of stock.`}
-                  >
-                    <BulkSaleForm
-                      businessDate={date}
-                      submissionKey={keys.sale}
-                      disabled={locked}
-                      catalog={catalog}
-                    />
-                  </FinancialAction>
+                  <div className="head-actions">
+                    {/* Counting what is left instead (migration 0049), for a
+                        shop that does not enter each sale as it happens. */}
+                    <Link href={`/stock/count/sales?on=${date}`} className="button secondary">
+                      From a count
+                    </Link>
+                    <FinancialAction
+                      key={date}
+                      trigger="Record sale"
+                      title="Add a product sale"
+                      description={`Sale for ${formatDay(date)}. The quantity sold comes out of stock.`}
+                    >
+                      <BulkSaleForm
+                        businessDate={date}
+                        submissionKey={keys.sale}
+                        disabled={locked}
+                        catalog={catalog}
+                      />
+                    </FinancialAction>
+                  </div>
                 )
               }
               caption={`Product sales recorded for ${formatDay(date)}`}

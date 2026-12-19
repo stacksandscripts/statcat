@@ -531,7 +531,13 @@ On the development machine, on `development`, before merging it into `main`:
   line is saved the database keeps what the books expected on the count's
   date (from `dated_stock_effects`, so a backdated count is compared with
   that day's stock), under the product's lock, and writes the adjustment that brings the books to the
-  count with the reason 'count'. A stocktake and its lines are fixed
+  count with the reason 'count'. Sales from a count (`/stock/count/sales`,
+  `lib/revenue/count-sales.ts`, `drizzle/0049_sales_from_count.sql`, SC092)
+  is a stocktake of kind 'sales': what is gone, less what was given away or
+  damaged, is written as product sales (`bulk_sales.stocktake_id`) at the
+  price typed, given away as $0 sales and damaged as a 'damaged' adjustment
+  naming the count, and its line is saved only when those entries bring the
+  books to the count; it writes no recount adjustment. A stocktake and its lines are fixed
   (SC068); a wrong count is put right by correcting or voiding its
   adjustment. Profit and loss (`/profit`, `lib/reporting/profit.ts`, the
   owner's) works out cost of goods sold from stock, because counter takings

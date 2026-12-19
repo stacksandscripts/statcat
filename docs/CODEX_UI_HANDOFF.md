@@ -395,6 +395,10 @@ management specs. No migration.
   toolbar of their own above it.
 - Count stock on a phone is a slip per product: name across the top, by the
   books and the count beside it.
+- Sales from a count on a phone is a slip per product too (`.count-sales-table`):
+  name, by the books, then Left and Price, Given away and Damaged two by two
+  with their names drawn above them (`.count-sales-field`, `data-label`), and
+  what sold across the bottom.
 - Shops: each counter line is one row at desk width (name and Rename, tax and
   Save tax, days used, order, Retire), and on a phone name, then tax, then
   the rest.
@@ -1240,6 +1244,18 @@ The catalog is general:
   counted up or down" by reason, valued at cost for the owner. A count's
   "books say" is the stock at the end of its date (migration 0041). Refusals:
   `adjustment_reason`, `stocktake_fixed`.
+  `/stock/count/sales` is Sales from a count (migration 0049):
+  `CountSalesForm` in `app/stock/count/sales/count-sales-form.tsx`, for
+  `revenue:write`. Each row has Left, Given away, Damaged and Price (prefilled
+  from the saved price), and shows what sold and its takings as it is typed;
+  a row's problem ("Enter the price", "More than the books hold", "Whole units
+  only", "No “Each” size to sell by") keeps Record sales disabled. The draft
+  is kept in the browser (`lib/count-sales-draft.ts`). Saving leads to
+  `/stock/count/[id]`, which for a count of kind 'sales' shows sold, given
+  away and damaged instead of differences. A day's Product sales has a
+  "From a count" link to `/stock/count/sales?on=<date>`. Refusals:
+  `count_sales_rules`, `count_more_than_books`, `count_needs_price`,
+  `count_no_each`.
 - **Profit and loss** (migration 0031, `/profit`, owner only: `cost:read`).
   `app/profit/page.tsx` reads `getProfitAndLoss` (`lib/reporting/profit.ts`)
   and lays it out as a two-column statement (`.statement` in
