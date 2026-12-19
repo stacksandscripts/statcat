@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 import { CHOOSE_SHOP_PATH, sessionShops } from '@/lib/shops/current';
 import { otherShops } from '@/lib/shops/shops';
 import { businessToday } from '@/lib/reporting/today';
+import { addDays } from '@/lib/reporting/range';
 import { NavLink } from './nav-link';
 import { ShopProvider } from './shop-field';
 import { RailGroup } from './rail-group';
@@ -22,9 +23,9 @@ import {
   countBillsDue,
   countOpenDrafts,
   countOverdueInvoices,
-  getTodayGlance,
+  getDayGlance,
 } from '@/lib/reporting/rail';
-import { RailToday } from './rail-today';
+import { RailDay } from './rail-day';
 
 /**
  * The frame every signed-in page sits in.
@@ -135,7 +136,8 @@ export async function AppShell({ user, children }: { user: Principal; children: 
     reads ? countBillsDue(shop.id, today) : 0,
     reads && features.stock ? countOverdueInvoices(shop.id, today) : 0,
     admin.includes('/ai') ? countOpenDrafts() : 0,
-    reads ? getTodayGlance(shop.id, today) : null,
+    // Yesterday: the last day that is over, and so the last one with its figures in.
+    reads ? getDayGlance(shop.id, addDays(today, -1)) : null,
   ]);
   const adminCounts: Record<string, { n: number; says: string } | undefined> = {
     '/ai': {
@@ -200,7 +202,7 @@ export async function AppShell({ user, children }: { user: Principal; children: 
         </div>
 
         <RailMenu>
-          {glance ? <RailToday glance={glance} format={business} /> : null}
+          {glance ? <RailDay glance={glance} format={business} /> : null}
 
           <nav className="nav" aria-label="Main">
             <span className="rail-section">Daily</span>
@@ -283,11 +285,11 @@ export async function AppShell({ user, children }: { user: Principal; children: 
               </span>
             </div>
             <form action={logoutAction}>
-              <button type="submit" className="ghost rail-sign-out" title="Sign out">
+              <button type="submit" className="ghost rail-sign-out">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4 M10 16l-4-4 4-4 M6 12h10" />
                 </svg>
-                <span className="visually-hidden">Sign out</span>
+                Sign out
               </button>
             </form>
             <PoweredBy />

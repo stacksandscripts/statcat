@@ -81,35 +81,39 @@ export async function countOpenDrafts(): Promise<number> {
   return rows[0]!.n;
 }
 
-export interface TodayGlance {
-  readonly today: string;
-  /** Money in today so far: counter, product sales, credit paid, interest. */
+export interface DayGlance {
+  readonly day: string;
+  /** Money in that day: counter, product sales, credit paid, interest. */
   readonly takingsCents: number;
   /** The same day of the week before, for comparison. */
-  readonly lastWeek: string;
-  readonly lastWeekCents: number;
-  /** Whether today's till has a standing check. */
+  readonly weekBefore: string;
+  readonly weekBeforeCents: number;
+  /** Whether that day's till has a standing check. */
   readonly tillChecked: boolean;
 }
 
-/** Today at a glance for one shop: the menu's Today card. */
-export async function getTodayGlance(shopId: number, today: string): Promise<TodayGlance> {
-  const lastWeek = addDays(today, -7);
-  const [now, before, till] = await Promise.all([
-    getTotals(shopId, today, today),
-    getTotals(shopId, lastWeek, lastWeek),
+/**
+ * One day at a glance for one shop: the menu's card, which shows yesterday.
+ * Yesterday rather than today, because a shop that records once at closing
+ * has nothing for today until the day is over.
+ */
+export async function getDayGlance(shopId: number, day: string): Promise<DayGlance> {
+  const weekBefore = addDays(day, -7);
+  const [then, before, till] = await Promise.all([
+    getTotals(shopId, day, day),
+    getTotals(shopId, weekBefore, weekBefore),
     getPool().query<{ checked: boolean }>(
       `SELECT EXISTS (SELECT 1 FROM till_checks
                        WHERE shop_id = $1 AND business_date = $2 AND voided_at IS NULL)
               AS checked`,
-      [shopId, today],
+      [shopId, day],
     ),
   ]);
   return {
-    today,
-    takingsCents: Number(now.totalRevenueCents),
-    lastWeek,
-    lastWeekCents: Number(before.totalRevenueCents),
+    day,
+    takingsCents: Number(then.totalRevenueCents),
+    weekBefore,
+    weekBeforeCents: Number(before.totalRevenueCents),
     tillChecked: till.rows[0]!.checked,
   };
 }

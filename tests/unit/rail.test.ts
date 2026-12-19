@@ -9,10 +9,10 @@ vi.mock('next/link', async (actual) => ({
 }));
 
 const { NavLink } = await import('@/components/nav-link');
-const { RailToday } = await import('@/components/rail-today');
+const { RailDay } = await import('@/components/rail-day');
 
 /**
- * The menu's counts and its Today card (the side-menu redesign, 2026-12-19).
+ * The menu's counts and its card for yesterday (the side-menu redesign, 2026-12-19).
  * The counts themselves are worked out in tests/integration/rail-summary.test.ts
  * and invoices.test.ts; here, how they are drawn and read out.
  */
@@ -61,44 +61,43 @@ describe('a count beside a link', () => {
   });
 });
 
-describe('the Today card', () => {
+describe("the menu's card", () => {
   const glance = {
-    today: '2026-12-19',
-    lastWeek: '2026-12-12',
+    day: '2026-12-18',
+    weekBefore: '2026-12-11',
     takingsCents: 148250,
-    lastWeekCents: 126400,
+    weekBeforeCents: 126400,
     tillChecked: false,
   };
+  const card = (over: Partial<typeof glance> = {}) =>
+    renderToStaticMarkup(createElement(RailDay, { glance: { ...glance, ...over }, format: USD }));
 
-  it("names the day, today's takings and the same weekday last week, with the change", () => {
-    const html = renderToStaticMarkup(createElement(RailToday, { glance, format: USD }));
-    expect(html).toContain('Sat 19 Dec');
+  it('shows yesterday: its takings and the same weekday the week before, with the change', () => {
+    const html = card();
+    expect(html).toContain('Yesterday');
+    expect(html).toContain('Fri 18 Dec');
     expect(html).toContain('$1,482.50');
-    expect(html).toContain('$1,264.00 last Sat');
-    expect(html).toContain('17% up against last Sat');
-    expect(html).toContain('href="/days/2026-12-19"');
+    expect(html).toContain('$1,264.00 the Fri before');
+    expect(html).toContain('17% up against the Fri before');
+    expect(html).toContain('href="/days/2026-12-18"');
   });
 
-  it('says plainly when nothing is recorded yet, with no change to compare', () => {
-    const html = renderToStaticMarkup(
-      createElement(RailToday, {
-        glance: { ...glance, takingsCents: 0, lastWeekCents: 0 },
-        format: USD,
-      }),
-    );
-    expect(html).toContain('Nothing yet');
-    expect(html).toContain('Nothing taken last Sat');
+  it('says plainly when nothing was recorded, with no change to compare', () => {
+    const html = card({ takingsCents: 0, weekBeforeCents: 0 });
+    expect(html).toContain('Nothing recorded');
+    expect(html).toContain('Nothing taken the Fri before');
     expect(html).not.toContain('class="delta');
   });
 
-  it("goes to today's till check, and says whether it is done", () => {
-    const open = renderToStaticMarkup(createElement(RailToday, { glance, format: USD }));
-    expect(open).toContain('href="/days/2026-12-19#till-check"');
-    expect(open).toContain('Till not checked yet');
-    const done = renderToStaticMarkup(
-      createElement(RailToday, { glance: { ...glance, tillChecked: true }, format: USD }),
-    );
-    expect(done).toContain('data-checked="true"');
+  it("goes to that day's till check, and asks for it only once there are takings", () => {
+    expect(card()).toContain('href="/days/2026-12-18#till-check"');
+    // Takings in and no check: it is due.
+    expect(card()).toContain('data-till="due"');
+    expect(card()).toContain('Till not checked');
+    // Nothing recorded: there, and quiet.
+    expect(card({ takingsCents: 0 })).toContain('data-till="idle"');
+    const done = card({ tillChecked: true });
+    expect(done).toContain('data-till="checked"');
     expect(done).toContain('Till checked');
   });
 });

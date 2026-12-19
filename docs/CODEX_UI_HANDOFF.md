@@ -372,7 +372,7 @@ for anything newer than this list.
 
 ### The side menu, redrawn (2026-12-19)
 
-`components/app-shell.tsx`, `components/rail-today.tsx`, `components/nav-link.tsx`,
+`components/app-shell.tsx`, `components/rail-day.tsx`, `components/nav-link.tsx`,
 `components/rail-group.tsx`, and the last section of `app/globals.css` ("The menu,
 redrawn"). Tests: `tests/e2e/side-menu.spec.ts`, `tests/unit/rail.test.ts`,
 `tests/integration/rail-summary.test.ts`. No migration.
@@ -384,10 +384,14 @@ redrawn"). Tests: `tests/e2e/side-menu.spec.ts`, `tests/unit/rail.test.ts`,
   the name, the shop and the Menu button share the one-row header, so the
   shop is in view and one tap away with the menu closed. Below 40rem the Menu
   button shows only its three lines (its name stays "Menu").
-- **Today** (`RailToday`), first inside the menu, for anyone with
-  `revenue:read` in a shop: today's takings (`getTotals` money in, one tap to
-  today's page), the same weekday last week with a `Delta`, and the till line
-  (to `#till-check`). Nothing recorded reads "Nothing yet".
+- **Yesterday** (`RailDay`), first inside the menu, for anyone with
+  `revenue:read` in a shop: yesterday's takings (`getTotals` money in, one tap
+  to that day's page), the same weekday the week before with a `Delta`, and
+  the till line (to `#till-check`). Yesterday, not today (the owner's choice):
+  a shop that records at closing has nothing for today until it is over.
+  Nothing recorded reads "Nothing recorded". The till line is quiet until the
+  day has takings (`data-till`: `idle`, `due` in amber, `checked`). Never give
+  it an animation that does not end: tests wait for `document.getAnimations()`.
 - **Counts** are only for things waiting for someone (`lib/reporting/rail.ts`):
   Bills (late or due within 7 days, the Bills page's late plus due soon),
   Invoices (overdue, `invoiceStatus`'s rule; only with Products & stock on) and
@@ -402,10 +406,11 @@ redrawn"). Tests: `tests/e2e/side-menu.spec.ts`, `tests/unit/rail.test.ts`,
   same licence as Geist). Use it only for the rail's small labels, its counts
   and the shop name. Section names (`.rail-section`) are 0.625rem mono capitals.
 - **Rail tokens** added for its dark surface in both schemes: `--rail-warn`,
-  `--rail-warn-wash` (counts, "Till not checked yet"), `--rail-good`,
-  `--rail-bad` (the Today change and the till dot).
-- **The foot.** Name, then role and Sign-in security, and Sign out as a 40px
-  icon button (named "Sign out") on the right; Powered by under them.
+  `--rail-warn-wash` (counts, a till check that is due), `--rail-good`,
+  `--rail-bad` (the card's change and the till dot).
+- **The foot.** Name, then role and Sign-in security, then Sign out in words
+  with its mark: across the foot on a desk, beside the name in the phone's
+  menu; Powered by under them.
 
 ### Final UI review before launch (2026-12-19)
 
@@ -450,7 +455,7 @@ management specs. No migration.
 - Expenses with no grouping chosen groups by the range's length
   (`spendGroupingForSpan`): days up to a fortnight, weeks up to three months.
 - The rail at desk width does not scroll; its menu scrolls inside it, so the
-  name, shop, Today and who is signed in stay put.
+  name, shop, yesterday's card and who is signed in stay put.
 - A charge line (delivery, a fee) offers Refund, not Return.
 - Not allowed renders inside the app shell for a signed-in person.
 - Lists tabs are as wide as their names and never wrap at desk width; the

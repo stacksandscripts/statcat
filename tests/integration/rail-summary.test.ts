@@ -11,13 +11,13 @@ import {
   BILLS_DUE_WITHIN_DAYS,
   countBillsDue,
   countOpenDrafts,
-  getTodayGlance,
+  getDayGlance,
 } from '@/lib/reporting/rail';
 import { deleteOrphanTestAudit, deleteUnreferencedLookups } from './cleanup';
 import { testPayee } from './payees';
 
 /**
- * What the menu shows beside its links and in its Today card
+ * What the menu shows beside its links and in its card for yesterday
  * (lib/reporting/rail.ts), in a shop of its own so nothing else the suites
  * record can move a count. Every name and amount is invented.
  */
@@ -131,13 +131,13 @@ describe("the menu's count beside Bills", () => {
   });
 });
 
-describe('the Today card', () => {
-  it("gives today's takings, the same weekday last week's, and whether the till was checked", async () => {
-    expect(await getTodayGlance(shopId, TODAY)).toEqual({
-      today: TODAY,
+describe("the menu's card for a day", () => {
+  it("gives the day's takings, the same weekday the week before, and whether its till was checked", async () => {
+    expect(await getDayGlance(shopId, TODAY)).toEqual({
+      day: TODAY,
       takingsCents: 0,
-      lastWeek: LAST_WEEK,
-      lastWeekCents: 0,
+      weekBefore: LAST_WEEK,
+      weekBeforeCents: 0,
       tillChecked: false,
     });
 
@@ -145,7 +145,7 @@ describe('the Today card', () => {
       for (const [date, cents] of [
         [TODAY, 48210],
         [LAST_WEEK, 39900],
-        [addDays(TODAY, -1), 11111], // yesterday is in neither figure
+        [addDays(TODAY, -1), 11111], // the day before is in neither figure
       ] as const) {
         await client.query(
           `INSERT INTO daily_revenue (shop_id, business_date, amount_cents, created_by, updated_by)
@@ -153,16 +153,16 @@ describe('the Today card', () => {
           [shopId, date, cents, person.id],
         );
       }
-      // Yesterday's till check is not today's.
+      // The day before's till check is not this day's.
       await client.query(
         `INSERT INTO till_checks (shop_id, business_date, cash_in_cents, counted_cents, created_by)
          VALUES ($1, $2, 1000, 1000, $3)`,
         [shopId, addDays(TODAY, -1), person.id],
       );
     });
-    expect(await getTodayGlance(shopId, TODAY)).toMatchObject({
+    expect(await getDayGlance(shopId, TODAY)).toMatchObject({
       takingsCents: 48210,
-      lastWeekCents: 39900,
+      weekBeforeCents: 39900,
       tillChecked: false,
     });
 
@@ -173,7 +173,7 @@ describe('the Today card', () => {
         [shopId, TODAY, person.id],
       ),
     );
-    expect((await getTodayGlance(shopId, TODAY)).tillChecked).toBe(true);
+    expect((await getDayGlance(shopId, TODAY)).tillChecked).toBe(true);
   });
 });
 

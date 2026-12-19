@@ -5,7 +5,7 @@ import { signInShop } from './shop-choice';
 
 /**
  * The side menu, redrawn (2026-12-19): the shop beside the business's name,
- * one tap from changing it, on a phone as on a desk; a Today card; section
+ * one tap from changing it, on a phone as on a desk; a card for yesterday; section
  * names in small mono capitals; the person signed in at the foot.
  *
  * What the counts and the card add up is proved in
@@ -25,20 +25,20 @@ async function signIn(page: Page, email = OWNER_EMAIL): Promise<void> {
 
 const banner = (page: Page) => page.getByRole('banner');
 const shopTag = (page: Page) => banner(page).getByRole('region', { name: 'Current shop' });
-// Not a landmark of its own: named "Today", it answered every getByLabel('To').
-const today = (page: Page) => banner(page).locator('.rail-today');
+// Not a landmark of its own: named for a day, it answered getByLabel searches.
+const card = (page: Page) => banner(page).locator('.rail-day');
 
-test('on a desk the shop sits under the name, then Today, then the links', async ({ page }) => {
+test('on a desk the shop sits under the name, then the card, then the links', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await signIn(page);
 
   const brand = (await banner(page).locator('.brand').boundingBox())!;
   const tag = (await shopTag(page).boundingBox())!;
-  const card = (await today(page).boundingBox())!;
+  const box = (await card(page).boundingBox())!;
   const nav = (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!;
   expect(tag.y).toBeGreaterThanOrEqual(brand.y + brand.height - 1);
-  expect(card.y).toBeGreaterThan(tag.y + tag.height - 1);
-  expect(nav.y).toBeGreaterThan(card.y + card.height - 1);
+  expect(box.y).toBeGreaterThan(tag.y + tag.height - 1);
+  expect(nav.y).toBeGreaterThan(box.y + box.height - 1);
 
   // One tap from changing shop.
   await expect(shopTag(page).getByRole('link', { name: /Change shop/ })).toHaveAttribute(
@@ -59,25 +59,51 @@ test('on a desk the shop sits under the name, then Today, then the links', async
   expect((await foot.boundingBox())!.y).toBeGreaterThan(nav.y);
 });
 
-test("the Today card opens today's page and its till check", async ({ page }) => {
+test('the card shows yesterday, and opens its page and its till check', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await signIn(page);
-  await expect(today(page).getByRole('heading', { name: 'Today' })).toBeVisible();
-  // The same day the menu's Record today opens.
-  const day = await page
+  await expect(card(page).getByRole('heading', { name: 'Yesterday' })).toBeVisible();
+  // The day before the one the menu's Record today opens.
+  const today = await page
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Record today' })
     .getAttribute('href');
-  expect(day).toMatch(/^\/days\/\d{4}-\d{2}-\d{2}$/);
-  await expect(today(page).getByRole('link', { name: /^Taken today/ })).toHaveAttribute(
+  expect(today).toMatch(/^\/days\/\d{4}-\d{2}-\d{2}$/);
+  const before = new Date(`${today!.slice('/days/'.length)}T00:00:00Z`);
+  before.setUTCDate(before.getUTCDate() - 1);
+  const day = `/days/${before.toISOString().slice(0, 10)}`;
+  await expect(card(page).getByRole('link', { name: /^Taken yesterday/ })).toHaveAttribute(
     'href',
-    day!,
+    day,
   );
-  const till = today(page).getByRole('link', { name: /^Till (checked|not checked yet)$/ });
+  const till = card(page).getByRole('link', { name: /^Till (checked|not checked)$/ });
   await expect(till).toHaveAttribute('href', `${day}#till-check`);
   await till.click();
   await expect(page).toHaveURL(new RegExp(`${day}#till-check$`));
   await expect(page.getByRole('heading', { name: 'Till check' })).toBeVisible();
+});
+
+test('Sign out says so in words, on a desk and on a phone', async ({ page }) => {
+  for (const viewport of [
+    { width: 1280, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await signIn(page);
+    if (viewport.width < 960) await page.getByRole('button', { name: 'Menu' }).click();
+    const button = banner(page).getByRole('button', { name: 'Sign out' });
+    await expect(button).toBeVisible();
+    // The words are drawn, not only read out.
+    const words = await button.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return [...range.getClientRects()].some((rect) => rect.width > 30);
+    });
+    expect(words, `${viewport.width}px`).toBe(true);
+    await expect(button.locator('.visually-hidden')).toHaveCount(0);
+    await button.click();
+    await expect(page).toHaveURL(/\/login/);
+  }
 });
 
 test.describe('on a phone', () => {
@@ -99,20 +125,20 @@ test.describe('on a phone', () => {
     // Nothing runs past the screen's edge.
     expect(button.x + button.width).toBeLessThanOrEqual(390);
 
-    // Today waits in the menu, above the links.
-    await expect(today(page)).toBeHidden();
+    // The card waits in the menu, above the links.
+    await expect(card(page)).toBeHidden();
     await menu.click();
-    await expect(today(page)).toBeVisible();
-    const card = (await today(page).boundingBox())!;
+    await expect(card(page)).toBeVisible();
+    const box = (await card(page).boundingBox())!;
     const nav = (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!;
-    expect(card.y + card.height).toBeLessThanOrEqual(nav.y + 1);
+    expect(box.y + box.height).toBeLessThanOrEqual(nav.y + 1);
   });
 });
 
-test('a member sees Today but no count from the owner’s pages', async ({ page }) => {
+test('a member sees the card but no count from the owner’s pages', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await signIn(page, MEMBER_EMAIL);
-  await expect(today(page)).toBeVisible();
+  await expect(card(page)).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Main' });
   await expect(nav.getByRole('link', { name: 'AI access' })).toHaveCount(0);
   // Nor a count for them on the folded Admin line, if it has one.

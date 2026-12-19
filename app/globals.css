@@ -10971,7 +10971,7 @@ a.range-step:hover {
 
 /* --- Today ----------------------------------------------------------------- */
 
-.rail-today {
+.rail-day {
   display: grid;
   gap: 0.25rem;
   margin: 0.75rem 0 0.25rem;
@@ -10979,24 +10979,24 @@ a.range-step:hover {
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: linear-gradient(160deg, var(--accent-wash), transparent 60%), var(--rail-sunken);
-  animation: rail-today-in 420ms var(--ease-settle) both;
+  animation: rail-day-in 420ms var(--ease-settle) both;
 }
 
-@keyframes rail-today-in {
+@keyframes rail-day-in {
   from {
     opacity: 0;
   }
 }
 
-.rail-today-head {
+.rail-day-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
 }
 
-.rail-today-title,
-.rail-today-date {
+.rail-day-title,
+.rail-day-date {
   margin: 0;
   font-family: var(--font-mono);
   font-size: 0.625rem;
@@ -11006,23 +11006,14 @@ a.range-step:hover {
   color: var(--ink-muted);
 }
 
-.rail-today-title {
+.rail-day-title {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
   color: var(--ink-secondary);
 }
 
-/* A still dot, not a pulsing one: an animation that never ends would keep
-   every page from ever settling. */
-.rail-today-live {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--rail-good);
-}
-
-.rail-today-figure {
+.rail-day-figure {
   justify-self: start;
   font-size: 1.375rem;
   font-weight: 550;
@@ -11034,11 +11025,11 @@ a.range-step:hover {
   white-space: nowrap;
 }
 
-.rail-today-figure:hover {
+.rail-day-figure:hover {
   color: var(--accent);
 }
 
-.rail-today-compare {
+.rail-day-compare {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -11049,24 +11040,24 @@ a.range-step:hover {
   font-variant-numeric: tabular-nums;
 }
 
-.rail-today-compare .delta {
+.rail-day-compare .delta {
   font-family: var(--font-mono);
   font-size: 0.6875rem;
   color: var(--ink-secondary);
   background: var(--rail-line);
 }
 
-.rail-today-compare .delta.is-up {
+.rail-day-compare .delta.is-up {
   color: var(--rail-good);
   background: color-mix(in srgb, var(--rail-good) 14%, transparent);
 }
 
-.rail-today-compare .delta.is-down {
+.rail-day-compare .delta.is-down {
   color: var(--rail-bad);
   background: color-mix(in srgb, var(--rail-bad) 14%, transparent);
 }
 
-.rail-today-till {
+.rail-day-till {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -11075,26 +11066,31 @@ a.range-step:hover {
   min-height: 32px;
   border-top: 1px solid var(--line);
   font-size: 0.75rem;
-  color: var(--rail-warn);
+  color: var(--ink-muted);
   text-decoration: none;
 }
 
-.rail-today-till[data-checked] {
+/* Amber only once the day has takings to check the till against. */
+.rail-day-till[data-till='due'] {
+  color: var(--rail-warn);
+}
+
+.rail-day-till[data-till='checked'] {
   color: var(--ink-secondary);
 }
 
-.rail-today-till:hover {
+.rail-day-till:hover {
   color: var(--ink);
 }
 
-.rail-today-till-mark {
+.rail-day-till-mark {
   width: 8px;
   height: 8px;
   border-radius: 50%;
   border: 1.5px solid currentColor;
 }
 
-.rail-today-till[data-checked] .rail-today-till-mark {
+.rail-day-till[data-till='checked'] .rail-day-till-mark {
   border-color: var(--rail-good);
   background: var(--rail-good);
 }
@@ -11133,15 +11129,24 @@ a.range-step:hover {
   display: block;
 }
 
+/* Sign out in words, with its mark: across the foot on a desk, where the
+   rail is too narrow to put it beside the name. */
+.rail .rail-foot form {
+  grid-column: 1 / -1;
+}
+
 .rail .rail-foot .rail-sign-out {
-  display: grid;
-  place-items: center;
-  width: 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  width: 100%;
   min-height: 2.5rem;
-  padding: 0;
+  padding: 0 0.75rem;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   color: var(--ink-secondary);
+  font-size: 0.8125rem;
 }
 
 .rail .rail-foot .rail-sign-out:hover:not(:disabled) {
@@ -11164,7 +11169,7 @@ a.range-step:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rail-today {
+  .rail-day {
     animation: none;
   }
 }
@@ -11207,7 +11212,7 @@ a.range-step:hover {
     padding-inline-end: 0.75rem;
   }
 
-  .rail-menu .rail-today {
+  .rail-menu .rail-day {
     margin: 0;
   }
 
@@ -11225,6 +11230,15 @@ a.range-step:hover {
 
   .rail-menu .rail-foot {
     display: grid;
+  }
+
+  /* Room beside the name here, so Sign out sits on its row. */
+  .rail-menu .rail-foot form {
+    grid-column: auto;
+  }
+
+  .rail-menu .rail-foot .rail-sign-out {
+    width: auto;
   }
 }
 
