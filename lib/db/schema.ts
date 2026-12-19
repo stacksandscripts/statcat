@@ -1746,12 +1746,20 @@ export const stocktakes = pgTable(
       .references(() => shops.id),
     businessDate: date('business_date').notNull(),
     notes: text('notes'),
+    /**
+     * What the count settles a difference with (migration 0049): 'count',
+     * an adjustment with the reason "Recounted"; or 'sales', sales from a
+     * count, where what is gone was sold, given away or damaged, and those
+     * entries are written with it.
+     */
+    kind: text('kind').notNull().default('count'),
     ...version,
     ...idempotency,
     ...timestamps,
     ...actors,
   },
   (table) => [
+    check('stocktakes_kind', sql`${table.kind} in ('count', 'sales')`),
     index('stocktakes_shop_date_idx').on(table.shopId, table.businessDate),
     uniqueIndex('stocktakes_idempotency_uq')
       .on(table.idempotencyKey)
@@ -1780,11 +1788,22 @@ export const stocktakeLines = pgTable(
     countedAmount: numeric('counted_amount', { precision: 14, scale: 3 }).notNull(),
     /** The adjustment that settled the difference; null when there was none. */
     movementId: bigint('movement_id', { mode: 'number' }).references(() => stockMovements.id),
+    /**
+     * Sales from a count (migration 0049): how much of what was gone was
+     * sold, given away (sold at no price) and damaged. Zero on a stocktake.
+     */
+    soldAmount: numeric('sold_amount', { precision: 14, scale: 3 }).notNull().default('0'),
+    givenAmount: numeric('given_amount', { precision: 14, scale: 3 }).notNull().default('0'),
+    damagedAmount: numeric('damaged_amount', { precision: 14, scale: 3 }).notNull().default('0'),
     ...timestamps,
     ...actors,
   },
   (table) => [
     check('stocktake_lines_counted', sql`${table.countedAmount} >= 0`),
+    check(
+      'stocktake_lines_gone',
+      sql`${table.soldAmount} >= 0 and ${table.givenAmount} >= 0 and ${table.damagedAmount} >= 0`,
+    ),
     foreignKey({
       name: 'stocktake_lines_variant_fk',
       columns: [table.variantId, table.productId],
@@ -1892,6 +1911,10 @@ export const bulkSales = pgTable(
     discountCents: bigint('discount_cents', { mode: 'number' }).notNull().default(0),
     /** The cash invoice this is a line of, if any (migration 0008). */
     invoiceId: bigint('invoice_id', { mode: 'number' }).references(() => invoices.id),
+    /** The sales from a count this was written by, if any (migration 0049). */
+    stocktakeId: bigint('stocktake_id', { mode: 'number' }).references(
+      (): AnyPgColumn => stocktakes.id,
+    ),
     /** Generated, so an extended total can never drift from its inputs. */
     lineTotalCents: bigint('line_total_cents', { mode: 'number' }).generatedAlwaysAs(
       sql`quantity * unit_price_cents - discount_cents`,
@@ -1928,6 +1951,11 @@ export const bulkSales = pgTable(
       sql`${table.taxPercent} >= 0 and ${table.taxPercent} <= 100 and (${table.invoiceId} is not null or ${table.taxPercent} = 0)`,
     ),
     index('bulk_sales_invoice_idx').on(table.invoiceId),
+    index('bulk_sales_stocktake_idx').on(table.stocktakeId),
+    check(
+      'bulk_sales_stocktake_off_invoice',
+      sql`${table.stocktakeId} is null or ${table.invoiceId} is null`,
+    ),
     check(
       'bulk_sales_by_weight',
       sql`${table.chargeLabel} is not null or ((${table.sizeId} is not null and ${table.priceUnit} is null and ${table.pricePerUnitCents} is null) or (${table.sizeId} is null and ${table.quantity} = 1 and ${table.priceUnit} is not null and ${table.priceUnit} in ('g', 'kg', 'oz', 'lb') and ${table.pricePerUnitCents} is not null and ${table.pricePerUnitCents} >= 0))`,

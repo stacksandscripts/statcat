@@ -41,8 +41,10 @@ import {
   stockReceiptInput,
   stockTransferInput,
   stocktakeInput,
+  countSalesInput,
 } from '@/lib/revenue/schemas';
 import { recordStocktake } from '@/lib/revenue/stocktakes';
+import { recordSalesFromCount } from '@/lib/revenue/count-sales';
 import { redirect } from 'next/navigation';
 import type { FormState } from '@/app/days/actions';
 import { shopForForm } from '@/lib/shops/current';
@@ -523,6 +525,45 @@ export async function saveStocktake(_prev: FormState, formData: FormData): Promi
   let id: number;
   try {
     id = await recordStocktake(auth.principal, inShop.shop.id, parsed.data);
+  } catch (error) {
+    return explain(error);
+  }
+  revalidate();
+  redirect(`/stock/count/${id}?saved=1`);
+}
+
+/**
+ * Sales from a count (migration 0049): what is left of each product at the
+ * end of the day. What is gone since the books, less what was given away or
+ * damaged, is recorded as sold, with the count, in one go. The page then
+ * shows what was recorded.
+ */
+export async function saveSalesFromCount(_prev: FormState, formData: FormData): Promise<FormState> {
+  await assertSameOrigin();
+  const auth = await authorize('revenue:write');
+  if (!auth.ok) return { error: refusal(auth, 'revenue:write', 'record sales') };
+  const off = await featureRefusal('stock');
+  if (off) return off;
+  const inShop = await shopForForm(formData);
+  if (!inShop.ok) return { error: inShop.error };
+
+  let lines: unknown;
+  try {
+    lines = JSON.parse(String(formData.get('lines') ?? '[]'));
+  } catch {
+    return { error: 'The count could not be read. Reload the page and save it again.' };
+  }
+  const parsed = countSalesInput.safeParse({
+    businessDate: formData.get('businessDate'),
+    notes: formData.get('notes') ?? '',
+    lines,
+    idempotencyKey: formData.get('idempotencyKey'),
+  });
+  if (!parsed.success) return fieldErrorsFrom(parsed.error);
+
+  let id: number;
+  try {
+    id = await recordSalesFromCount(auth.principal, inShop.shop.id, parsed.data);
   } catch (error) {
     return explain(error);
   }

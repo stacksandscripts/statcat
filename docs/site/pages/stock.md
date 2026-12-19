@@ -78,6 +78,37 @@ day is compared with the stock at the end of that day.
 - A saved count is fixed. If a line was counted wrongly, correct or void its
   adjustment.
 
+## Sales from a count
+
+For a shop that does not write each sale down while it trades, such as a bar
+on a busy night or a market stall, **Sales from a count** records the day's
+sales from what is left at the end. It is on Products & stock, and as
+**From a count** beside a day's product sales.
+
+![Sales from a count: what is left, given away and damaged, and what sold](shots/stock-count-sales.png 'Sales from a count.')
+
+1. Choose the day the sales go on. The books are shown as they stood at its
+   end, so a delivery the next morning is not counted.
+2. Beside each product you count, type what is **Left**. Anything given away
+   free goes in **Given away**, anything broken or spoiled in **Damaged**.
+3. The **Price** starts at the product's saved price. Change it if the night's
+   price was different.
+4. Each row shows what sold and its takings as you type. **Record sales**
+   saves them.
+
+For example: 50 bottles came in that morning, and at close none are left.
+Type 0 beside them and a price of 400.00, and one product sale of 50 at
+400.00, $20,000.00, goes on that day.
+
+- What sold becomes ordinary product sales on that day's page, at cost for
+  the owner, and each can be corrected or voided there like any other sale.
+- What was given away is a sale at $0.00, so it is counted but brings in
+  nothing. What was damaged is an adjustment with the reason "Damaged".
+- Products left blank are not changed. A count more than the books hold is
+  refused: receive the missing stock first, or use **Count stock**.
+- A shop open past midnight can set **The day ends at** in Settings, so a
+  count at 4 am goes on the night before.
+
 ## Variants
 
 A product can be split into variants, such as sizes or colours, each with its

@@ -71,6 +71,9 @@ on the day's page with **Record sale**.
 - A line can take a **discount**, as an amount or a percent.
 - The quantity sold comes out of that shop's stock. A sale that would take
   stock below zero is refused.
+- A shop that does not write sales down as it goes can use **From a count**
+  instead: count what is left at the end of the day, and the rest is recorded
+  as sold. See [Sales from a count](stock.html#sales-from-a-count).
 
 Several products for one buyer, or a sale that needs a document, is better
 recorded as an [invoice](invoices.html).

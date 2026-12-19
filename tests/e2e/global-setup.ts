@@ -87,17 +87,19 @@ export default async function globalSetup(): Promise<void> {
     // effort is the point — history is not something anyone removes by
     // accident.
     // Stocktakes (migration 0030): their lines, the adjustments they wrote,
-    // then the counts.
-    for (const table of ['stocktake_lines', 'stock_movements', 'stocktakes']) {
+    // the sales a count recorded (migration 0049), then the counts.
+    const countTables = ['stocktake_lines', 'stock_movements', 'bulk_sales', 'stocktakes'];
+    for (const table of countTables) {
       await pool.query(`ALTER TABLE ${table} DISABLE TRIGGER ${table}_no_delete`);
     }
     try {
       const counts = 'SELECT id FROM stocktakes WHERE business_date >= $1';
       await pool.query(`DELETE FROM stocktake_lines WHERE stocktake_id IN (${counts})`, [CUTOFF]);
       await pool.query(`DELETE FROM stock_movements WHERE stocktake_id IN (${counts})`, [CUTOFF]);
+      await pool.query(`DELETE FROM bulk_sales WHERE stocktake_id IN (${counts})`, [CUTOFF]);
       await pool.query(`DELETE FROM stocktakes WHERE id IN (${counts})`, [CUTOFF]);
     } finally {
-      for (const table of ['stocktake_lines', 'stock_movements', 'stocktakes']) {
+      for (const table of countTables) {
         await pool.query(`ALTER TABLE ${table} ENABLE TRIGGER ${table}_no_delete`);
       }
     }

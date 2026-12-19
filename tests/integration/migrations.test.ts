@@ -220,6 +220,8 @@ describe('schema objects', () => {
           ...(table === 'bulk_sales' ? ['bulk_sales_balance'] : []),
           // Migration 0027: a percent discount is worked out in cents.
           ...(table === 'bulk_sales' ? ['bulk_sales_zz_discount'] : []),
+          // Migration 0049: a sale from a count agrees with its count.
+          ...(table === 'bulk_sales' ? ['bulk_sales_count'] : []),
           // Migration 0029: a sale keeps what came back of it.
           ...(table === 'bulk_sales' ? ['bulk_sales_returns'] : []),
           // A retired shop takes no new entries. Not on a
@@ -559,6 +561,9 @@ describe('schema objects', () => {
         'enforce_adjustment_reason',
         'stocktake_fixed',
         'count_stocktake_line',
+        // Migration 0049: sales from a count.
+        'check_count_entry',
+        'enforce_count_sale',
         // Migration 0031: which categories buy stock is the owner's.
         'enforce_category_stock',
         // Migration 0042: which categories are not a cost is the owner's.

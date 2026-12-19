@@ -10475,6 +10475,124 @@ a.range-step:hover {
   }
 }
 
+/* --- Sales from a count ------------------------------------------------------
+   The count table with three more fields: what was left, given away and
+   damaged, and the price. On a wide screen each field keeps to the width of a
+   figure, so a row stays one line. On a phone each product is a slip like a
+   count's: its name, what the books say, the four fields two by two with
+   their names drawn above them, and what sold across the bottom. */
+.count-sales-table .stocktake-input {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.375rem;
+}
+
+.count-sales-table .stocktake-input input {
+  width: 4.75rem;
+  text-align: end;
+}
+
+.count-sales-table tbody th {
+  min-width: 11rem;
+}
+
+.count-sales-table .count-sales-result {
+  white-space: nowrap;
+}
+
+@media (max-width: 39.99rem) {
+  .count-sales-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .count-sales-table,
+  .count-sales-table tbody {
+    display: block;
+  }
+
+  .count-sales-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'name name'
+      'books books'
+      'left price'
+      'given damaged'
+      'result result';
+    align-items: end;
+    gap: 0.5rem 1rem;
+    padding: 0.875rem var(--inset);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .count-sales-table tbody tr > * {
+    padding: 0;
+    border: 0;
+    text-align: start;
+    white-space: normal;
+  }
+
+  .count-sales-table tbody th {
+    grid-area: name;
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+
+  .count-sales-table tbody td:nth-child(2) {
+    grid-area: books;
+  }
+
+  .count-sales-table tbody td:nth-child(3) {
+    grid-area: left;
+  }
+
+  .count-sales-table tbody td:nth-child(4) {
+    grid-area: given;
+  }
+
+  .count-sales-table tbody td:nth-child(5) {
+    grid-area: damaged;
+  }
+
+  .count-sales-table tbody td:nth-child(6) {
+    grid-area: price;
+  }
+
+  .count-sales-table tbody td:nth-child(7) {
+    grid-area: result;
+    font-size: 0.875rem;
+  }
+
+  /* Each field's heading is hidden on a phone, so it is drawn above the field;
+     by the stylesheet, so it is not read twice: the field is named already. */
+  .count-sales-field::before {
+    content: attr(data-label);
+    content: attr(data-label) / '';
+    display: block;
+    margin-bottom: 0.25rem;
+    color: var(--ink-muted);
+    font-size: 0.8125rem;
+  }
+
+  .count-sales-table .stocktake-input {
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  .count-sales-table .stocktake-input input {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    text-align: start;
+  }
+}
+
 /* --- A row's actions: one main, the rest quiet ------------------------------
    A row of debts, loans or bills carried two or three bordered buttons each,
    so a page of rows was a wall of buttons. The first stays a button; the

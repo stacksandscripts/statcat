@@ -140,6 +140,10 @@ export type LedgerRefusal =
   | 'skip_fixed'
   | 'money_in_rules'
   | 'till_check_rules'
+  | 'count_sales_rules'
+  | 'count_more_than_books'
+  | 'count_needs_price'
+  | 'count_no_each'
   | 'schedule_admin'
   | 'schedule_fixed'
   | 'schedule_period'
@@ -268,6 +272,14 @@ export const LEDGER_MESSAGES: Record<LedgerRefusal, string> = {
     'Money in is fixed once recorded: void it, once, with a reason, and record it again if it was wrong. A refund names a supplier who is paid under its category, and the category neither pays staff nor is one the app files into.',
   till_check_rules:
     'A day’s till is checked once, and a check is fixed once recorded. To change it, an administrator or the owner voids it with a reason, and the till is counted again.',
+  count_sales_rules:
+    'Those sales did not add up to the count, so nothing was saved. Reload the page and count again.',
+  count_more_than_books:
+    'More was counted, given away or damaged than the books hold for that day, so nothing was saved. Receive the stock that came in first, or check the count.',
+  count_needs_price:
+    'Enter the price for each product that sold, so nothing was saved. A saved selling price fills it in.',
+  count_no_each:
+    'That product has no “Each” size to sell it by, so nothing was saved. Bring the size back under Stock, or count it on Count stock instead.',
   category_outside_profit:
     'Only the owner says which categories are not a cost of the business, and a category that buys stock, pays staff, or that the app files into itself, cannot be one.',
   return_fixed:
@@ -386,6 +398,7 @@ const LEDGER_CODES: Record<string, LedgerRefusal> = {
   SC089: 'schedule_fixed',
   SC090: 'money_in_rules',
   SC091: 'till_check_rules',
+  SC092: 'count_sales_rules',
 };
 
 /** The checks that keep a discount within its line (migration 0027). */

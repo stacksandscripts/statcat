@@ -82,7 +82,8 @@ export default async function CountStockPage({
             <h1>Count stock</h1>
             <p>
               Count what is on the shelf at {shop.name} and type it beside each product. Saving
-              brings the books to your count and keeps a record of what differed.
+              brings the books to your count and keeps a record of what differed. If what is gone
+              was sold, use <Link href="/stock/count/sales">Sales from a count</Link> instead.
             </p>
           </div>
         </div>
@@ -117,9 +118,14 @@ export default async function CountStockPage({
               key: String(count.id),
               cells: {
                 date: (
-                  <Link href={`/stock/count/${count.id}`}>
-                    <Day date={count.businessDate} today={today} />
-                  </Link>
+                  <>
+                    <Link href={`/stock/count/${count.id}`}>
+                      <Day date={count.businessDate} today={today} />
+                    </Link>
+                    {count.kind === 'sales' ? (
+                      <span className="muted small"> · sales from a count</span>
+                    ) : null}
+                  </>
                 ),
                 lines: count.lineCount,
                 differences: count.differences,

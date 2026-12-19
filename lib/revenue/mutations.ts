@@ -435,6 +435,8 @@ interface SaleLineWrite {
   readonly invoiceId: number | null;
   /** An invoice line's sales tax percent, or "0" (the default) for none (migration 0016). */
   readonly taxPercent?: string;
+  /** The sales from a count that wrote it (migration 0049), if any. */
+  readonly stocktakeId?: number | null;
 }
 
 /**
@@ -452,9 +454,10 @@ export async function insertBulkSaleLine(
        (shop_id, business_date, product_id, unit_cost_cents, brand_id, brand_source_text,
         variety_id, variety_source_text, size_id, size_label, size_amount, quantity,
         unit_price_cents, created_by, updated_by, idempotency_key, price_unit,
-        price_per_unit_cents, invoice_id, variant_id, tax_percent, discount_percent, discount_cents)
+        price_per_unit_cents, invoice_id, variant_id, tax_percent, discount_percent, discount_cents,
+        stocktake_id)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $14, $15, $16, $17, $18, $19,
-             $20::numeric, $21::numeric, $22)
+             $20::numeric, $21::numeric, $22, $23)
      ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
      RETURNING id`,
     [
@@ -480,6 +483,7 @@ export async function insertBulkSaleLine(
       w.taxPercent ?? '0',
       w.line.discountPercent,
       w.line.discountCents,
+      w.stocktakeId ?? null,
     ],
   );
   return rows;
