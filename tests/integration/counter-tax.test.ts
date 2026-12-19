@@ -190,8 +190,8 @@ describe('the tax in a counter line’s takings', () => {
     expect(day.counterRevenue!.amountCents).toBe(160_00);
     expect(day.counterRevenueCents).toBe(150_00);
     expect(day.counterRevenue!.lines).toEqual([
-      { lineId: taxed, amountCents: 110_00, taxCents: 10_00, taxPercent: 10 },
-      { lineId: plain, amountCents: 50_00, taxCents: 0, taxPercent: 0 },
+      { lineId: taxed, amountCents: 110_00, taxCents: 10_00, taxPercent: 10, heldCents: 0 },
+      { lineId: plain, amountCents: 50_00, taxCents: 0, taxPercent: 0, heldCents: 0 },
     ]);
 
     const totals = await getTotals(shop, date, date);
@@ -297,7 +297,9 @@ describe('the tax in a counter line’s takings', () => {
       generatedBy: 'Reviewer',
       seesCost: false,
     });
-    expect(csv).toContain('Date,Takings,Sales tax in takings,Revenue,Notes,Recorded by');
-    expect(csv).toContain(`${date},160.00,10.00,150.00,`);
+    expect(csv).toContain(
+      'Date,Takings,Sales tax in takings,Held for others,Revenue,Notes,Recorded by',
+    );
+    expect(csv).toContain(`${date},160.00,10.00,0.00,150.00,`);
   });
 });

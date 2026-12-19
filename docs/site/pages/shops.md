@@ -40,8 +40,8 @@ second till or a separate counter. This is optional.
 
 ### Sales tax in a line's takings
 
-If the prices at the counter include sales tax, choose the tax under the
-line's name (**Sales tax in its takings**) and save. The rates offered are the
+If the prices at the counter include sales tax, choose **Sales with** the tax
+under **Takings** beside the line's name, and save. The rates offered are the
 ones in **Settings → Sales tax rates**.
 
 - Staff keep typing what the line took, tax and all. Statcat works out the tax
@@ -54,6 +54,25 @@ ones in **Settings → Sales tax rates**.
   stay as they were, including every day recorded before the tax was chosen.
 - A shop that records one counter figure a day has no line to put a tax on.
   Add a line for it first.
+
+### Tips and money held for others
+
+Some of what the till takes may not be the business's: card tips for staff,
+a share collected for performers, a deposit held for someone. Give it a line
+of its own, choose **Held for others, such as tips** under **Takings**, and
+save.
+
+- Staff type what the line took, as with any line. Its takings are counted
+  in the day's total but left out of revenue: a day of 100.00 of food and
+  15.00 of tips is 100.00 of revenue.
+- A held line carries no sales tax.
+- The Reports page lists what each held line took under **Held for others**,
+  and the counter revenue download has a **Held for others** column.
+- To pay it out, record an expense in a category marked as not a cost (Lists
+  → Expense categories), such as "Tips paid out". The money leaves the books
+  without lowering profit.
+- As with tax, each day keeps what its line was when it was recorded, so
+  changing a line changes days recorded from then on.
 
 ## Who works where
 

@@ -910,10 +910,20 @@ export const revenueLines = pgTable(
      * taken under, so changing this changes later days only. Null: none.
      */
     taxRateId: bigint('tax_rate_id', { mode: 'number' }).references((): AnyPgColumn => taxRates.id),
+    /**
+     * Takings held for others, such as tips for staff (migration 0053): in
+     * the till but not the business's revenue. Each day's entry keeps what
+     * its line was when first written. Such a line carries no sales tax.
+     */
+    heldForOthers: boolean('held_for_others').notNull().default(false),
     ...version,
     ...timestamps,
   },
   (table) => [
+    check(
+      'revenue_lines_held_untaxed',
+      sql`not (${table.heldForOthers} and ${table.taxRateId} is not null)`,
+    ),
     uniqueIndex('revenue_lines_shop_key_uq').on(table.shopId, table.normalizedKey),
     // What a day's line amounts point at, so a line from another shop is refused.
     uniqueIndex('revenue_lines_shop_id_uq').on(table.shopId, table.id),
@@ -954,6 +964,18 @@ export const counterRevenueLines = pgTable(
     taxCents: bigint('tax_cents', { mode: 'number' }).generatedAlwaysAs(
       sql`round(amount_cents::numeric * tax_percent / (100 + tax_percent))::bigint`,
     ),
+    /**
+     * Held for others, such as tips (migration 0053): copied from the line
+     * when the entry was first written and kept. Held takings are not
+     * revenue; `revenue_cents` is what of the takings is.
+     */
+    held: boolean('held').notNull().default(false),
+    heldCents: bigint('held_cents', { mode: 'number' }).generatedAlwaysAs(
+      sql`CASE WHEN held THEN amount_cents ELSE 0 END`,
+    ),
+    revenueCents: bigint('revenue_cents', { mode: 'number' }).generatedAlwaysAs(
+      sql`CASE WHEN held THEN 0 ELSE amount_cents - round(amount_cents::numeric * tax_percent / (100 + tax_percent))::bigint END`,
+    ),
     ...version,
     ...timestamps,
     ...actors,
@@ -963,6 +985,10 @@ export const counterRevenueLines = pgTable(
     check(
       'counter_revenue_lines_tax',
       sql`${table.taxPercent} >= 0 and ${table.taxPercent} <= 100 and (${table.taxName} is null) = (${table.taxPercent} = 0)`,
+    ),
+    check(
+      'counter_revenue_lines_held_untaxed',
+      sql`not (${table.held} and ${table.taxPercent} <> 0)`,
     ),
     uniqueIndex('counter_revenue_lines_day_line_uq').on(table.dailyRevenueId, table.lineId),
     index('counter_revenue_lines_date_idx').on(table.businessDate),

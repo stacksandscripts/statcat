@@ -1456,16 +1456,23 @@ The catalog is general:
   `lib/revenue/invoice-text.ts`. Revenue figures exclude tax; reports have
   `Report.tax` (rows of `name`, `percent`, `cents`), shown as "Sales tax
   collected". `tests/e2e/sales-tax.spec.ts` uses these names.
-- **Sales tax in counter takings** (migration 0046). On the Shops page each
-  trading line has a form "Sales tax in the takings of <line>" (`LineItem`
-  takes `taxRates`; select `taxRateId` labelled "Sales tax in its takings",
-  "None" first, button "Save tax", `lineTaxAction`), shown only when a rate
-  exists. Amounts typed on the day form are takings with the tax in them;
+- **Sales tax in counter takings** (migration 0046) **and takings held for
+  others** (migration 0053). On the Shops page each trading line has a form
+  "What the takings of <line> are" (`LineItem` takes `taxRates`; select
+  `taxRateId` labelled "Takings of <line>": "Sales, no tax" (or "Sales" with
+  no rates) as `''`, "Sales with <tax> (<n>%)" per rate, and "Held for
+  others, such as tips" as `held`; button "Save", `lineTaxAction`).
+  `RevenueLine.held` marks a held line: the day form says "Held for others,
+  such as tips: in the till, not revenue." under it, `counterColumns` gives
+  it no column, the day's recorded figures add "Held for others" with
+  "Revenue" after, and `CounterRevenue.lines` carry `heldCents`. Reports
+  has a "Held for others" table (`Report.held`). Amounts typed on the day form are takings with the tax in them;
   `RevenueLine.tax` (`name`, `percent`) gives the hint under a taxed line's
   field. A day's `CounterRevenue.lines` carry `taxCents` and `taxPercent`,
   `counterRevenueCents` and every report figure are after tax, and
   `counterRevenue.amountCents` is still what was typed. The counter export
-  has "Takings", "Sales tax in takings" and "Revenue" columns.
+  has "Takings", "Sales tax in takings", "Held for others" and "Revenue"
+  columns.
   `tests/e2e/shop-management.spec.ts` uses these names.
 - **Sales tax on product sales** (migration 0050). In Stock → Product types,
   "Manage type" has a form "Sales tax on <type>" (`ProductTypeTaxForm`,

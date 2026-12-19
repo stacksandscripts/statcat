@@ -32,4 +32,16 @@ describe('counterColumns', () => {
     expect(windowLine!.cents({ counterRevenueCents: 0, lineCents: {} })).toBe(0);
     expect(windowLine!.cents({ counterRevenueCents: 0 })).toBe(0);
   });
+
+  it('gives a line held for others, such as tips, no revenue column (migration 0053)', () => {
+    const columns = counterColumns([
+      { id: 7, name: 'Food' },
+      { id: 9, name: 'Tips', held: true },
+    ]);
+    expect(columns.map((column) => column.header)).toEqual(['Food']);
+    // With every line held, the counter is one column, of what is revenue.
+    expect(counterColumns([{ id: 9, name: 'Tips', held: true }]).map((c) => c.header)).toEqual([
+      'Counter',
+    ]);
+  });
 });

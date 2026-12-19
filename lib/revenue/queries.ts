@@ -19,7 +19,14 @@ export interface CounterRevenue {
   notes: string | null;
   version: number;
   /** How the figure splits, for a shop that counts in lines. Empty otherwise. */
-  lines: { lineId: number; amountCents: number; taxCents: number; taxPercent: number }[];
+  lines: {
+    lineId: number;
+    amountCents: number;
+    taxCents: number;
+    taxPercent: number;
+    /** Held for others, such as tips (migration 0053): not revenue. */
+    heldCents: number;
+  }[];
   createdAt: Date;
   createdByName: string | null;
   updatedAt: Date;
@@ -134,7 +141,8 @@ export async function getDay(shopId: number, businessDate: string): Promise<DayV
               coalesce(u.display_name, u.email) AS "updatedByName",
               coalesce(
                 (SELECT json_agg(json_build_object('lineId', l.line_id, 'amountCents', l.amount_cents,
-                                                   'taxCents', l.tax_cents, 'taxPercent', l.tax_percent::float8)
+                                                   'taxCents', l.tax_cents, 'taxPercent', l.tax_percent::float8,
+                                                   'heldCents', l.held_cents)
                                  ORDER BY rl.sort_order, lower(rl.name))
                    FROM counter_revenue_lines l
                    JOIN revenue_lines rl ON rl.id = l.line_id
@@ -214,10 +222,14 @@ export async function getDay(shopId: number, businessDate: string): Promise<DayV
     ]);
 
   const counterRevenue = revenue.rows[0] ?? null;
-  // Revenue is the takings less the sales tax in them (migration 0046).
+  // Revenue is the takings less the sales tax in them (migration 0046), and
+  // less what is held for others, such as tips (migration 0053).
   const counterRevenueCents =
     (counterRevenue?.amountCents ?? 0) -
-    (counterRevenue?.lines.reduce((sum, line) => sum + Number(line.taxCents), 0) ?? 0);
+    (counterRevenue?.lines.reduce(
+      (sum, line) => sum + Number(line.taxCents) + Number(line.heldCents),
+      0,
+    ) ?? 0);
   const bulkSaleRows = bulkSales.rows.map((row) => ({
     ...row,
     sizeAmount: Number(row.sizeAmount),
@@ -305,7 +317,7 @@ export async function getRecentDays(
      SELECT spine.business_date::text AS "businessDate",
             coalesce(r.amount_cents, 0)::bigint AS "counterRevenueCents",
             coalesce(
-              (SELECT jsonb_object_agg(l.line_id, l.amount_cents - l.tax_cents)
+              (SELECT jsonb_object_agg(l.line_id, l.revenue_cents)
                  FROM counter_revenue_lines l WHERE l.daily_revenue_id = r.id),
               '{}'::jsonb
             ) AS "lineCents",

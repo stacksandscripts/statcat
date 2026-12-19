@@ -449,6 +449,30 @@ export default async function ReportsPage({
           </section>
         ) : null}
 
+        {report.held && report.held.length > 0 ? (
+          <section>
+            <DataTable
+              title="Held for others"
+              caption={`Takings held for others between ${range.from} and ${range.to}, such as tips, not counted as revenue`}
+              columns={[
+                { key: 'line', header: 'Counter line', lead: true },
+                { key: 'amount', header: 'Taken in', numeric: true },
+              ]}
+              rows={report.held.map((row) => ({
+                key: String(row.lineId),
+                cells: { line: row.name, amount: formatCents(row.cents, business) },
+              }))}
+              footer={{
+                line: 'In the till for others, apart from revenue',
+                amount: formatCents(
+                  report.held.reduce((sum, row) => sum + row.cents, 0),
+                  business,
+                ),
+              }}
+            />
+          </section>
+        ) : null}
+
         {tillChecks.length > 0 ? (
           <section>
             <DataTable

@@ -247,9 +247,18 @@ export default async function DayPage({
       .join(', ')
       .replace(/^a/, 'A') || null;
 
+  // Takings held for others, such as tips (migration 0053), are counted with
+  // the day but are not revenue, so they are said apart from it.
+  const heldLines = lines
+    .map((line) => ({
+      name: line.name,
+      cents: day.counterRevenue?.lines.find((each) => each.lineId === line.id)?.heldCents ?? 0,
+    }))
+    .filter((line) => line.cents > 0);
+  const revenueLines = lines.filter((line) => !line.held);
   const revenueSources: { key: string; label: string; cents: number; note?: string }[] = [
-    ...(lines.length > 0
-      ? lines.map((line) => {
+    ...(revenueLines.length > 0
+      ? revenueLines.map((line) => {
           // Revenue is the line's takings less the sales tax in them.
           const taken = day.counterRevenue?.lines.find((each) => each.lineId === line.id);
           const taxCents = taken?.taxCents ?? 0;
@@ -323,6 +332,15 @@ export default async function DayPage({
             </div>
           ))}
         </dl>
+        {heldLines.length > 0 ? (
+          <p className="muted small">
+            Also in the till, held for others and not revenue:{' '}
+            {heldLines
+              .map((line) => `${formatCents(line.cents, business)} ${line.name}`)
+              .join(', ')}
+            .
+          </p>
+        ) : null}
       </details>
     </section>
   );

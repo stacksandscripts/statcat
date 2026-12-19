@@ -283,6 +283,23 @@ describe('counter lines', () => {
         notice: 'Saved. Takings on this line carry no sales tax from now on.',
       });
       expect(await taxOf()).toBeNull();
+
+      // Held for others, such as tips (migration 0053): no tax, not revenue.
+      const [later] = await lines(shop);
+      expect(await set(later!.version, 'held')).toEqual({
+        notice:
+          'Saved. Days recorded from now on hold this line’s takings for others, not as revenue.',
+      });
+      const heldNow = await here.owner.query<{ held_for_others: boolean }>(
+        'SELECT held_for_others FROM revenue_lines WHERE id = $1',
+        [till!.id],
+      );
+      expect(heldNow.rows[0]!.held_for_others).toBe(true);
+      const [heldLine] = await lines(shop);
+      expect(await set(heldLine!.version, String(rate.id))).toMatchObject({
+        notice: expect.any(String),
+      });
+      expect(Number(await taxOf())).toBe(rate.id);
     } finally {
       await here.owner.query('UPDATE revenue_lines SET tax_rate_id = NULL WHERE id = $1', [
         till!.id,

@@ -34,7 +34,9 @@ when the day is counted.
    day's total is their sum. Type what was taken, tax included: where the
    owner has said a line's takings have
    [sales tax in them](shops.html#sales-tax-in-a-lines-takings), the form says
-   so under the field, and the day shows its revenue after the tax.
+   so under the field, and the day shows its revenue after the tax. A line
+   [held for others](shops.html#tips-and-money-held-for-others), such as tips,
+   says so too: it is counted with the day but is not revenue.
 3. Add a note if something about the day is worth remembering, then save.
 
 Each day holds one counter revenue entry per shop. Once it is recorded, the
