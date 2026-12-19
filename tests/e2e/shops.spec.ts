@@ -106,17 +106,24 @@ test('there is no shop switch on the page, only a link to change shop', async ({
   await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
 });
 
-test('on a phone the shop is in the menu, and its colour stays in view', async ({ page }) => {
+test('on a phone the shop is in the header beside the name, and its colour stays in view', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, SECOND_SHOP);
 
-  // The header is the name and the Menu button, on one row; the shop is not
-  // squeezed in between them.
+  // The header is one row: the name, the shop and the Menu button. The shop is
+  // in view with the menu closed, one tap from changing it (side menu, 2026-12-19).
   const name = await page.getByRole('link', { name: 'Statcat' }).boundingBox();
   const menu = page.getByRole('button', { name: 'Menu' });
   const button = await menu.boundingBox();
   expect(button!.y).toBeLessThan(name!.y + name!.height);
-  await expect(shopTag(page)).toBeHidden();
+  await expect(shopTag(page)).toBeVisible();
+  await expect(shopTag(page)).toContainText(SECOND_SHOP);
+  const tag = (await shopTag(page).boundingBox())!;
+  expect(tag.y).toBeLessThan(name!.y + name!.height);
+  expect(tag.x).toBeGreaterThan(name!.x);
+  expect(tag.x + tag.width).toBeLessThanOrEqual(button!.x);
 
   // A thin line in the shop's colour says which shop meanwhile, and stays at
   // the top while the page scrolls.
@@ -125,11 +132,7 @@ test('on a phone the shop is in the menu, and its colour stays in view', async (
   await page.mouse.wheel(0, 1500);
   await expect.poll(async () => (await stripe.boundingBox())?.y).toBe(0);
 
-  // Opening the menu shows the shop first, with the way to change it.
   await page.mouse.wheel(0, -1500);
-  await menu.click();
-  await expect(shopTag(page)).toBeVisible();
-  await expect(shopTag(page)).toContainText(SECOND_SHOP);
   await shopTag(page)
     .getByRole('link', { name: /Change shop/ })
     .click();

@@ -7,6 +7,14 @@ credit payments.
 ## Finding a day
 
 - **Record today** in the menu opens today's page for your shop.
+- The **Today** card at the top of the menu shows what the shop has taken so
+  far today against the same day last week, and whether the till has been
+  checked. Select the figure to open today's page, or the till line to go
+  straight to its till check.
+- A number beside **Bills**, **Invoices** or **AI access** in the menu counts
+  what is waiting: bills late or due within a week, invoices overdue, and
+  drafts from an assistant waiting to be confirmed. There is no number when
+  nothing waits.
 - **Days** lists every day with its revenue and expenses. Select a day to open
   it.
 
