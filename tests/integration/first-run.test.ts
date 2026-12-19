@@ -47,6 +47,7 @@ function input(code: string, overrides: Partial<WelcomeInput> = {}): WelcomeInpu
     features: { packs: true, stock: true, credit: true, loans: true },
     categories: ['Rent', 'Supplies'],
     payCategory: null,
+    stockCategories: [],
     ...overrides,
   };
 }
@@ -344,6 +345,29 @@ describe('first-run setup', () => {
       { name: 'Rent', pays_staff: false },
       { name: 'Wages', pays_staff: true },
       { name: 'Supplies', pays_staff: false },
+    ]);
+  });
+
+  it('marks the categories stock bought is filed under, so profit counts them as cost of goods', async () => {
+    const code = await issueSetupCode(owner);
+    const result = await completeFirstRun(
+      input(code, {
+        categories: ['Rent', 'Wages', 'Ingredients', 'Drinks'],
+        payCategory: 'Wages',
+        stockCategories: ['ingredients', 'Drinks'],
+      }),
+      META,
+      app,
+    );
+    expect(result.ok).toBe(true);
+    const { rows } = await owner.query(
+      'SELECT name, buys_stock FROM expense_categories WHERE system_key IS NULL ORDER BY sort_order',
+    );
+    expect(rows).toEqual([
+      { name: 'Rent', buys_stock: false },
+      { name: 'Wages', buys_stock: false },
+      { name: 'Ingredients', buys_stock: true },
+      { name: 'Drinks', buys_stock: true },
     ]);
   });
 

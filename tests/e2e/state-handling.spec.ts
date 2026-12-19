@@ -128,7 +128,7 @@ test('the stock warning on a move follows stock received after the product was c
   await receive.getByLabel('Date received').fill(date);
   await receive.getByLabel('Units received').fill('5');
   await receive.getByRole('button', { name: /^Receive stock/ }).click();
-  await expect(receive.getByRole('status')).toContainText('Received 5 units');
+  await expect(receive.getByRole('status')).toContainText('Receipt of 5 units');
   await page.reload();
 
   // The product is chosen on the move form, which is then put aside.
@@ -152,7 +152,7 @@ test('the stock warning on a move follows stock received after the product was c
   await receive.getByLabel('Date received').fill(date);
   await receive.getByLabel('Units received').fill('3');
   await receive.getByRole('button', { name: /^Receive stock/ }).click();
-  await expect(receive.getByRole('status')).toContainText('Received 3 units');
+  await expect(receive.getByRole('status')).toContainText('Receipt of 3 units');
   await page
     .getByRole('dialog', { name: 'Receive stock' })
     .getByRole('button', { name: 'Close', exact: true })
@@ -222,7 +222,7 @@ test('a cost typed before someone else changed it is refused, not saved over the
   await receive.getByLabel('Date received').fill(date);
   await receive.getByLabel('Units received').fill('2');
   await receive.getByRole('button', { name: /^Receive stock/ }).click();
-  await expect(receive.getByRole('status')).toContainText('Received 2 units');
+  await expect(receive.getByRole('status')).toContainText('Receipt of 2 units');
   await page.reload();
 
   // This person starts typing a new cost, and leaves it unsaved.
@@ -256,7 +256,7 @@ test('a cost typed before someone else changed it is refused, not saved over the
   await receive.getByLabel('Date received').fill(date);
   await receive.getByLabel('Units received').fill('1');
   await receive.getByRole('button', { name: /^Receive stock/ }).click();
-  await expect(receive.getByRole('status')).toContainText('Received 1 unit');
+  await expect(receive.getByRole('status')).toContainText('Receipt of 1 unit');
   await page
     .getByRole('dialog', { name: 'Receive stock' })
     .getByRole('button', { name: 'Close', exact: true })

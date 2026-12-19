@@ -82,7 +82,7 @@ function unitWord(measure: Measure | undefined): string {
   return measure ? amountUnitWord(measure) : 'Amount';
 }
 
-/** "Received 448 g of Brand · Name (Type)", "Adjusted -3 units of …". */
+/** "Receipt of 448 g of Brand · Name (Type)", "Adjustment of -3 units of …". */
 function describe(products: readonly ProductChoice[], data: FormData, what: string): string {
   const product = products.find((each) => each.id === Number(data.get('productId')));
   const amount = textOf(data, 'amount');
@@ -120,7 +120,7 @@ export function ReceiveStockForm({
 }) {
   const { products, seesCost } = catalog;
   const { state, pending, form, message } = useEntryForm(saveStockReceipt, EMPTY, (data) =>
-    describe(products, data, 'Received'),
+    describe(products, data, 'Receipt of'),
   );
   const shopLabel = useShopLabel();
   const { productId, chosen, choose, variantId, setVariantId, anchor } = useProductChoice(
@@ -262,7 +262,7 @@ export function AdjustStockForm({
 }) {
   const { products } = catalog;
   const { state, pending, form, message } = useEntryForm(saveStockAdjustment, EMPTY, (data) =>
-    describe(products, data, 'Adjusted'),
+    describe(products, data, 'Adjustment of'),
   );
   const shopLabel = useShopLabel();
   const { productId, chosen, choose, variantId, setVariantId, anchor } = useProductChoice(
@@ -373,7 +373,7 @@ export function TransferStockForm({
   const { products } = catalog;
   const { state, pending, form, message } = useEntryForm(saveStockTransfer, EMPTY, (data) => {
     const to = shops.find((each) => each.id === Number(data.get('toShopId')));
-    return [describe(products, data, 'Moved'), to ? `to ${to.name}` : null]
+    return [describe(products, data, 'Transfer of'), to ? `to ${to.name}` : null]
       .filter(Boolean)
       .join(' ');
   });

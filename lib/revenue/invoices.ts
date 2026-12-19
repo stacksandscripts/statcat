@@ -84,6 +84,8 @@ export interface InvoiceSummary {
   readonly totalCents: number;
   /** The lines before tax, and the tax on them (migration 0016). */
   readonly subtotalCents: number;
+  /** The part of the subtotal on lines that are taxed: what the tax is worked out on. */
+  readonly taxedCents: number;
   readonly taxCents: number;
   /** The sales tax chosen; on an issued invoice, its name and percent as issued. */
   readonly taxRateId: number | null;
@@ -212,6 +214,8 @@ const SUMMARY = `
            ::bigint::float8 AS "totalCents",
          coalesce(sum(l.total_cents) FILTER (WHERE l.voided_at IS NULL), 0)::bigint::float8
            AS "subtotalCents",
+         coalesce(sum(l.total_cents) FILTER (WHERE l.voided_at IS NULL AND l.tax_percent > 0), 0)
+           ::bigint::float8 AS "taxedCents",
          coalesce(sum(l.tax_cents) FILTER (WHERE l.voided_at IS NULL), 0)::bigint::float8
            AS "taxCents",
          i.tax_rate_id::int AS "taxRateId", i.tax_name AS "taxName",
