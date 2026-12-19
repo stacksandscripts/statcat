@@ -18,32 +18,78 @@
 
 import type { BusinessFormat, GramsPerOunce } from '@/lib/settings/options';
 
-export type UnitKind = 'weight' | 'count';
+export type UnitKind = 'weight' | 'volume' | 'count';
 
 /** The units a weight type can be shown and costed in. Stock is always grams. */
 export type WeightUnit = 'g' | 'kg' | 'oz' | 'lb';
 
-export const WEIGHT_UNITS: readonly {
-  value: WeightUnit;
+/**
+ * The units a volume type can be shown and costed in (migration 0052). Stock
+ * is always millilitres, kept to the microlitre as grams are to the milligram.
+ */
+export type VolumeUnit = 'ml' | 'l' | 'floz';
+
+/** Any unit a measured (weight or volume) type is shown, costed or priced in. */
+export type MeasureUnit = WeightUnit | VolumeUnit;
+
+export interface MeasureUnitInfo {
+  readonly value: MeasureUnit;
   /** "Kilograms", for a field's label. */
-  plural: string;
+  readonly plural: string;
   /** "kilogram", after "per". */
-  singular: string;
-  /** Decimals an amount typed in this unit may have, so it is whole milligrams. */
-  decimals: number;
-}[] = [
-  { value: 'g', plural: 'Grams', singular: 'gram', decimals: 3 },
-  { value: 'kg', plural: 'Kilograms', singular: 'kilogram', decimals: 3 },
-  { value: 'oz', plural: 'Ounces', singular: 'ounce', decimals: 1 },
-  { value: 'lb', plural: 'Pounds', singular: 'pound', decimals: 2 },
+  readonly singular: string;
+  /** "kg", "L", "fl oz": how an amount in it is written. */
+  readonly symbol: string;
+  /** Decimals an amount typed in this unit may have, so it is whole thousandths. */
+  readonly decimals: number;
+}
+
+export const WEIGHT_UNITS: readonly MeasureUnitInfo[] = [
+  { value: 'g', plural: 'Grams', singular: 'gram', symbol: 'g', decimals: 3 },
+  { value: 'kg', plural: 'Kilograms', singular: 'kilogram', symbol: 'kg', decimals: 3 },
+  { value: 'oz', plural: 'Ounces', singular: 'ounce', symbol: 'oz', decimals: 1 },
+  { value: 'lb', plural: 'Pounds', singular: 'pound', symbol: 'lb', decimals: 2 },
 ];
+
+/**
+ * A fluid ounce is the US one to the hundredth of a millilitre, 29.57 ml
+ * (29.5735 exactly), so a tenth of one is a whole number of microlitres and
+ * 1.5 fl oz can be typed. The difference is under a millilitre in 70 fl oz.
+ */
+export const VOLUME_UNITS: readonly MeasureUnitInfo[] = [
+  { value: 'ml', plural: 'Millilitres', singular: 'millilitre', symbol: 'ml', decimals: 3 },
+  { value: 'l', plural: 'Litres', singular: 'litre', symbol: 'L', decimals: 3 },
+  { value: 'floz', plural: 'Fluid ounces', singular: 'fluid ounce', symbol: 'fl oz', decimals: 1 },
+];
+
+const MEASURE_UNITS: readonly MeasureUnitInfo[] = [...WEIGHT_UNITS, ...VOLUME_UNITS];
 
 export function isWeightUnit(value: unknown): value is WeightUnit {
   return WEIGHT_UNITS.some((unit) => unit.value === value);
 }
 
-function weightUnit(unit: WeightUnit) {
-  return WEIGHT_UNITS.find((each) => each.value === unit)!;
+/** Whether a type is measured (by weight or volume) rather than counted. */
+export function isMeasured(kind: UnitKind): kind is 'weight' | 'volume' {
+  return kind !== 'count';
+}
+
+/** The units a type of this kind may be shown and costed in; none for a count type. */
+export function unitsOf(kind: UnitKind): readonly MeasureUnitInfo[] {
+  return kind === 'weight' ? WEIGHT_UNITS : kind === 'volume' ? VOLUME_UNITS : [];
+}
+
+/** The unit a measured type's stock is kept in: grams or millilitres. */
+export function baseUnitOf(kind: UnitKind): 'g' | 'ml' {
+  return kind === 'volume' ? 'ml' : 'g';
+}
+
+function unitInfo(unit: MeasureUnit) {
+  return MEASURE_UNITS.find((each) => each.value === unit)!;
+}
+
+/** "kg", "L", "fl oz": how an amount in a unit is written. */
+export function unitSymbol(unit: MeasureUnit): string {
+  return unitInfo(unit).symbol;
 }
 
 /**
@@ -53,8 +99,8 @@ function weightUnit(unit: WeightUnit) {
  */
 export interface Measure {
   readonly unitKind: UnitKind;
-  readonly measureUnit?: WeightUnit | null;
-  readonly costUnit?: WeightUnit | null;
+  readonly measureUnit?: MeasureUnit | null;
+  readonly costUnit?: MeasureUnit | null;
 }
 
 /** Anything that says how it is measured: a type, a product, or a bare kind. */
@@ -62,19 +108,26 @@ export type MeasureLike = UnitKind | Measure;
 
 function measureOf(measure: MeasureLike): {
   unitKind: UnitKind;
-  measureUnit: WeightUnit;
-  costUnit: WeightUnit;
+  measureUnit: MeasureUnit;
+  costUnit: MeasureUnit;
 } {
   const m = typeof measure === 'string' ? { unitKind: measure } : measure;
+  // A volume type with no units given is millilitres costed per litre, as
+  // the database fills them (migration 0052).
+  const volume = m.unitKind === 'volume';
   return {
     unitKind: m.unitKind,
-    measureUnit: m.measureUnit ?? 'g',
-    costUnit: m.costUnit ?? 'lb',
+    measureUnit: m.measureUnit ?? (volume ? 'ml' : 'g'),
+    costUnit: m.costUnit ?? (volume ? 'l' : 'lb'),
   };
 }
 
-/** Milligrams in one of a unit, at the business's ounce. Whole, so sums are exact. */
-export function milligramsPer(unit: WeightUnit, gramsPerOunce: GramsPerOunce): number {
+/**
+ * Thousandths of the base unit in one of a unit: milligrams in a weight unit,
+ * at the business's ounce, or microlitres in a volume unit. Whole, so sums
+ * are exact.
+ */
+export function milligramsPer(unit: MeasureUnit, gramsPerOunce: GramsPerOunce): number {
   const ounceMg = Math.round(gramsPerOunce * 1000);
   switch (unit) {
     case 'g':
@@ -85,19 +138,31 @@ export function milligramsPer(unit: WeightUnit, gramsPerOunce: GramsPerOunce): n
       return ounceMg;
     case 'lb':
       return 16 * ounceMg;
+    case 'ml':
+      return 1000;
+    case 'l':
+      return 1_000_000;
+    case 'floz':
+      return 29_570;
   }
 }
 
 /** "Kilograms", "Grams" or "Units": what an amount field of this type is in. */
 export function amountUnitWord(measure: MeasureLike): string {
   const m = measureOf(measure);
-  return m.unitKind === 'count' ? 'Units' : weightUnit(m.measureUnit).plural;
+  return m.unitKind === 'count' ? 'Units' : unitInfo(m.measureUnit).plural;
 }
 
 /** The symbol an amount of this type is written with: "kg", "g", or "units". */
 export function amountUnitSymbol(measure: MeasureLike): string {
   const m = measureOf(measure);
-  return m.unitKind === 'count' ? 'units' : m.measureUnit;
+  return m.unitKind === 'count' ? 'units' : unitSymbol(m.measureUnit);
+}
+
+/** The symbol a type's cost is per: "lb", "L", or "unit". */
+export function costUnitSymbol(measure: MeasureLike): string {
+  const m = measureOf(measure);
+  return m.unitKind === 'count' ? 'unit' : unitSymbol(m.costUnit);
 }
 
 /**
@@ -115,7 +180,7 @@ export function toBaseAmount(
   const m = measureOf(measure);
   const value = typed.trim();
   if (m.unitKind === 'count') return value;
-  const unit = weightUnit(m.measureUnit);
+  const unit = unitInfo(m.measureUnit);
   const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(value);
   if (!match) return null;
   const [, sign, whole, fraction = ''] = match;
@@ -153,6 +218,7 @@ export function fromBaseAmount(
 
 export const UNIT_KINDS: readonly { value: UnitKind; label: string }[] = [
   { value: 'weight', label: 'By weight' },
+  { value: 'volume', label: 'By volume (ml, L, fl oz)' },
   { value: 'count', label: 'By count (units)' },
 ];
 
@@ -181,9 +247,9 @@ export interface ProductType {
   readonly id: number;
   readonly name: string;
   readonly unitKind: UnitKind;
-  /** For a weight type: the unit amounts are shown in, and the one cost is per. */
-  readonly measureUnit: WeightUnit | null;
-  readonly costUnit: WeightUnit | null;
+  /** For a weight or volume type: the unit amounts are shown in, and the one cost is per. */
+  readonly measureUnit: MeasureUnit | null;
+  readonly costUnit: MeasureUnit | null;
   /**
    * The sales tax a sale of this type charges off an invoice (migration
    * 0050), or null for none. Each sale keeps the rate it was made under.
@@ -200,8 +266,8 @@ export interface Product {
   readonly typeId: number;
   readonly typeName: string;
   readonly unitKind: UnitKind;
-  readonly measureUnit: WeightUnit | null;
-  readonly costUnit: WeightUnit | null;
+  readonly measureUnit: MeasureUnit | null;
+  readonly costUnit: MeasureUnit | null;
   readonly brandName: string;
   readonly varietyName: string;
   /**
@@ -287,7 +353,7 @@ export function goodsLabel(line: {
 /** What a product's cost is per: "kilogram", "pound", "gram", "ounce" or "unit". */
 export function costPer(measure: MeasureLike): string {
   const m = measureOf(measure);
-  return m.unitKind === 'count' ? 'unit' : weightUnit(m.costUnit).singular;
+  return m.unitKind === 'count' ? 'unit' : unitInfo(m.costUnit).singular;
 }
 
 /** How many base units the cost is for: the grams in the cost unit, or one unit. */
@@ -340,15 +406,16 @@ export function amountText(amount: number, measure: MeasureLike, format: UnitFor
     return `${quantity(amount, format.locale)} ${amount === 1 ? 'unit' : 'units'}`;
   }
   const amountMg = Math.round(amount * 1000);
-  if (m.measureUnit !== 'g') {
+  const base = baseUnitOf(m.unitKind);
+  if (m.measureUnit !== base) {
     const value = amountMg / milligramsPer(m.measureUnit, format.gramsPerOunce);
-    return `${quantity(value, format.locale)} ${m.measureUnit}`;
+    return `${quantity(value, format.locale)} ${unitSymbol(m.measureUnit)}`;
   }
-  const text = `${quantity(amount, format.locale)} g`;
-  if (m.costUnit === 'g') return text;
+  const text = `${quantity(amount, format.locale)} ${base}`;
+  if (m.costUnit === base) return text;
   const costMg = milligramsPer(m.costUnit, format.gramsPerOunce);
   return amount > 0 && amountMg % costMg === 0
-    ? `${text} (${quantity(amountMg / costMg, format.locale)} ${m.costUnit})`
+    ? `${text} (${quantity(amountMg / costMg, format.locale)} ${unitSymbol(m.costUnit)})`
     : text;
 }
 
@@ -364,10 +431,13 @@ export function sizeText(
       ? size.label
       : `${size.label} (${quantity(size.amount, format.locale)} units)`;
   }
-  if (m.measureUnit === 'g') return `${size.label} (${quantity(size.amount, format.locale)} g)`;
+  const base = baseUnitOf(m.unitKind);
+  if (m.measureUnit === base) {
+    return `${size.label} (${quantity(size.amount, format.locale)} ${base})`;
+  }
   const value =
     Math.round(size.amount * 1000) / milligramsPer(m.measureUnit, format.gramsPerOunce ?? 28);
-  return `${size.label} (${quantity(value, format.locale)} ${m.measureUnit})`;
+  return `${size.label} (${quantity(value, format.locale)} ${unitSymbol(m.measureUnit)})`;
 }
 
 /**
@@ -405,6 +475,14 @@ export const BY_WEIGHT = 'weight';
 /** The label a sale sold by weight carries where a size's would be. */
 export const BY_WEIGHT_LABEL = 'By weight';
 
+/** The label a sale sold by volume carries (migration 0052). */
+export const BY_VOLUME_LABEL = 'By volume';
+
+/** "By weight" or "By volume": what a sale sold by its measure is labelled. */
+export function byMeasureLabel(kind: UnitKind): string {
+  return kind === 'volume' ? BY_VOLUME_LABEL : BY_WEIGHT_LABEL;
+}
+
 /**
  * What goods sold by their actual weight come to: the weight at the price
  * per unit, to the cent, half a cent and over rounded up (the owner, 2026-12-03).
@@ -418,7 +496,7 @@ export const BY_WEIGHT_LABEL = 'By weight';
 export function weighedPrice(
   grams: number | string,
   pricePerUnitCents: number,
-  unit: WeightUnit,
+  unit: MeasureUnit,
   gramsPerOunce: GramsPerOunce,
 ): { cents: number; exact: boolean } {
   const mg = milligramsOf(grams);
@@ -431,13 +509,13 @@ export function weighedPrice(
 }
 
 /** What a weight type's goods are priced per when sold by weight: its own unit. */
-export function priceUnitOf(measure: MeasureLike): WeightUnit {
+export function priceUnitOf(measure: MeasureLike): MeasureUnit {
   return measureOf(measure).measureUnit;
 }
 
 /** "kilogram", "pound": what a price per unit is per, after "per". */
-export function weightUnitName(unit: WeightUnit): string {
-  return weightUnit(unit).singular;
+export function weightUnitName(unit: MeasureUnit): string {
+  return unitInfo(unit).singular;
 }
 
 /**

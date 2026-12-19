@@ -1,5 +1,5 @@
 import { getPool } from '@/lib/db/client';
-import { unitCostCents, type UnitKind, type WeightUnit } from '@/lib/products';
+import { unitCostCents, type UnitKind, type MeasureUnit } from '@/lib/products';
 import type { GramsPerOunce } from '@/lib/settings/options';
 import { getRangeBreakdown } from './summary';
 
@@ -144,8 +144,8 @@ interface StockRow {
   /** The cost in force at the end of the range. */
   closingCost: number | null;
   unitKind: UnitKind;
-  measureUnit: WeightUnit | null;
-  costUnit: WeightUnit | null;
+  measureUnit: MeasureUnit | null;
+  costUnit: MeasureUnit | null;
 }
 
 /** Each product's and variant's stock in a shop before `from` and at the end of `to`. */

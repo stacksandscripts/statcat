@@ -1,5 +1,5 @@
 import { getPool } from '@/lib/db/client';
-import type { UnitKind, WeightUnit } from '@/lib/products';
+import type { UnitKind, MeasureUnit } from '@/lib/products';
 import { businessToday } from '@/lib/reporting/today';
 import type { DeferredPaymentRow } from './deferred';
 import { listReturnsForDay, paidBackCents, type SaleReturn } from './returns';
@@ -50,8 +50,8 @@ export interface BulkSaleRow {
   varietyName: string;
   typeName: string;
   unitKind: UnitKind;
-  measureUnit?: WeightUnit | null;
-  costUnit?: WeightUnit | null;
+  measureUnit?: MeasureUnit | null;
+  costUnit?: MeasureUnit | null;
   sizeLabel: string;
   /** The variant sold (migration 0009), as it was labelled then. */
   variantLabel?: string | null;
@@ -60,7 +60,7 @@ export interface BulkSaleRow {
   quantity: number;
   unitPriceCents: number;
   /** Sold by weight (migration 0006): what the price was per, and the price per one. */
-  priceUnit?: WeightUnit | null;
+  priceUnit?: MeasureUnit | null;
   pricePerUnitCents?: number | null;
   /** Taken off the line (migration 0027); 0 for none. */
   discountCents?: number;

@@ -470,7 +470,13 @@ On the development machine, on `development`, before merging it into `main`:
   never rounded. A sale of a weight type can be sold by its actual weight
   at a price per unit (`drizzle/0006_sold_by_weight.sql`); the database
   prices that line, rounded half up to the cent, and the form shows the
-  rounded total first. An invoice (`drizzle/0008_invoices.sql`) groups
+  rounded total first. A type may also be sold by volume
+  (`drizzle/0052_volume_units.sql`): stock in millilitres, shown and costed
+  in ml, L or US fl oz (29.57 ml, one decimal), sold in sizes or by the
+  amount poured exactly as a weight type is; a volume type's units are of
+  volume only (CHECK), and a sale's price unit must be of the product's own
+  measure (SC094). `isMeasured(kind)` in `lib/products.ts` is "weight or
+  volume"; `milligramsPer` gives microlitres for a volume unit. An invoice (`drizzle/0008_invoices.sql`) groups
   several such sales under one number from one series for the business
   (owner-set prefix and first number, never reused), cash or on credit,
   with a PDF; its lines stay ordinary sales, kept in agreement with it by

@@ -10,7 +10,7 @@ is no licence key, subscription or paid tier.
 | Area               | What is recorded                                                                              |
 | ------------------ | --------------------------------------------------------------------------------------------- |
 | Daily takings      | Counter revenue for each shop, optionally split into named counter lines.                     |
-| Product sales      | Sales of products by weight or by count, with discounts and returns.                          |
+| Product sales      | Sales of products by weight, by volume or by count, with discounts and returns.               |
 | Expenses and bills | Spending by category, what suppliers are owed, and bills that repeat (rent, utilities).       |
 | Stock              | What is on the shelf in each shop: received, sold, moved between shops, counted and adjusted. |
 | Credit and loans   | Goods handed over to be paid for later, and cash lent from the business.                      |

@@ -5,17 +5,30 @@ Products & stock is a feature the owner can switch on or off. With it on, the
 
 ## How products are described
 
-| Part         | What it is                                                                    | Example                             |
-| ------------ | ----------------------------------------------------------------------------- | ----------------------------------- |
-| Product type | A group of products, and whether they are sold **by weight** or **by count**. | Coffee beans (weight), Mugs (count) |
-| Unit         | For a weight type, the unit stock is shown and typed in: g, kg, oz or lb.     | kg                                  |
-| Size         | What a sale can be of. Count types sell each, and in any packs you add.       | 250 g bag, Each, Case of 12         |
-| Product      | One thing the shop sells: a name, a brand, a type and a cost.                 | House blend, by Northside           |
-| Variant      | An optional split of one product, each with its own stock.                    | Small, Medium, Large                |
+| Part         | What it is                                                                                                   | Example                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| Product type | A group of products, and whether they are sold **by weight**, **by volume** or **by count**.                 | Coffee beans (weight), Olive oil (volume), Mugs (count) |
+| Unit         | For a weight type, the unit stock is shown and typed in: g, kg, oz or lb. For a volume type: ml, L or fl oz. | kg, fl oz                                               |
+| Size         | What a sale can be of. Count types sell each, and in any packs you add.                                      | 250 g bag, Each, Case of 12                             |
+| Product      | One thing the shop sells: a name, a brand, a type and a cost.                                                | House blend, by Northside                               |
+| Variant      | An optional split of one product, each with its own stock.                                                   | Small, Medium, Large                                    |
 
 Start by adding a **product type**, then its sizes, then products of that
-type. Whether a type is sold by weight or by count, and its unit, are fixed
-once a product uses it.
+type. Whether a type is sold by weight, by volume or by count, and its unit,
+are fixed once a product uses it.
+
+### Products sold by volume
+
+Choose **By volume (ml, L, fl oz)** under **Sold** when adding a type, for
+anything poured or filled: spirits, oils, syrups, tinctures. Pick what amounts
+are typed in (millilitres, litres or fluid ounces) and what the cost is per.
+Stock is kept in millilitres, so a 750 ml bottle and 25.4 fl oz are the same
+kind of amount and add up.
+
+A fluid ounce here is the US one, taken as 29.57 ml so that amounts stay
+exact: up to one decimal (1.5 fl oz). Millilitres and litres take up to three.
+A volume type can have sizes (a 750 ml bottle, a 1 L carton), and can be sold
+by the amount poured at a price per unit, as a weight type is sold by weight.
 
 ### Sales tax on a product type
 

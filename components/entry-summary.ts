@@ -1,4 +1,4 @@
-import { BY_WEIGHT, goodsLabel, type WeightUnit } from '@/lib/products';
+import { BY_WEIGHT, goodsLabel, unitSymbol, type MeasureUnit } from '@/lib/products';
 import { formatCents, parseMoneyToCents, type MoneyFormat } from '@/lib/money';
 
 /**
@@ -48,7 +48,7 @@ export function unitsOfProduct(
     }[];
     types: readonly {
       id: number;
-      measureUnit?: WeightUnit | null;
+      measureUnit?: MeasureUnit | null;
       sizes: readonly { id: number; label: string }[];
     }[];
   },
@@ -63,7 +63,9 @@ export function unitsOfProduct(
     // "1.37 kg of Brand · Name (Type)": goods sold by their actual weight.
     const weight = textOf(formData, 'weight');
     if (!weight) return null;
-    return [`${weight} ${type?.measureUnit ?? 'g'}`, label].filter(Boolean).join(' of ');
+    return [`${weight} ${type?.measureUnit ? unitSymbol(type.measureUnit) : 'g'}`, label]
+      .filter(Boolean)
+      .join(' of ');
   }
   const quantity = textOf(formData, quantityField);
   const sizeId = Number(formData.get('sizeId'));
@@ -77,14 +79,15 @@ export function priceOfSale(
   formData: FormData,
   catalog: {
     products: readonly { id: number; typeId: number }[];
-    types: readonly { id: number; measureUnit?: WeightUnit | null }[];
+    types: readonly { id: number; measureUnit?: MeasureUnit | null }[];
   },
   format: MoneyFormat,
 ): string | null {
   if (formData.get('sizeId') === BY_WEIGHT) {
     const price = moneyOf(formData, 'pricePerUnit', format);
     const product = catalog.products.find((each) => each.id === Number(formData.get('productId')));
-    const unit = catalog.types.find((each) => each.id === product?.typeId)?.measureUnit ?? 'g';
+    const type = catalog.types.find((each) => each.id === product?.typeId);
+    const unit = type?.measureUnit ? unitSymbol(type.measureUnit) : 'g';
     return price ? `at ${price} per ${unit}` : null;
   }
   const price = moneyOf(formData, 'unitPrice', format);

@@ -8,7 +8,14 @@ import { FormMessage } from '@/components/form-message';
 import { FieldError } from '@/components/field-error';
 import { ShopField, useShopLabel } from '@/components/shop-field';
 import { formatCents, parseMoneyToCents } from '@/lib/money';
-import { amountText, priceUnitOf, toBaseAmount, weighedPrice, type Measure } from '@/lib/products';
+import {
+  amountText,
+  priceUnitOf,
+  toBaseAmount,
+  unitSymbol,
+  weighedPrice,
+  type Measure,
+} from '@/lib/products';
 import { readCountSalesDraft, type CountSalesTyped } from '@/lib/count-sales-draft';
 import { NOTES_MAX } from '@/lib/text-limits';
 import type { FormState } from '@/app/days/actions';
@@ -287,7 +294,9 @@ export function CountSalesForm({
               const id = `count-sales-${row.key.replace(':', '-')}`;
               const name = row.variantLabel ? `${row.label} · ${row.variantLabel}` : row.label;
               const per =
-                row.measure.unitKind === 'count' ? 'each' : `per ${priceUnitOf(row.measure)}`;
+                row.measure.unitKind === 'count'
+                  ? 'each'
+                  : `per ${unitSymbol(priceUnitOf(row.measure))}`;
               const result = worked.get(row.key);
               // The books beside it say the unit, so the fields keep to the figure.
               const field = (key: 'left' | 'given' | 'damaged', label: string) => (

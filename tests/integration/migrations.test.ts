@@ -579,6 +579,8 @@ describe('schema objects', () => {
         'stamp_counter_line_tax',
         // Migration 0050: a product sale keeps its type's tax.
         'stamp_product_sale_tax',
+        // Migration 0052: which measure a unit is of, weight or volume.
+        'measure_unit_kind',
         // Migration 0047: a till check is made once a day and is fixed.
         'enforce_till_check',
         // Migration 0032: supplier bills and their payments.

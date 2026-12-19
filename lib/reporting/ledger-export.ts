@@ -413,7 +413,7 @@ export const LISTINGS: Record<LedgerKind, Listing> = {
                              ELSE m.kind END AS kind,
                  t.name AS type, ${PRODUCT} AS product, w.label AS variant,
                  m.amount::text AS amount,
-                 CASE WHEN t.unit_kind = 'weight' THEN 'g' ELSE 'units' END AS unit,
+                 CASE t.unit_kind WHEN 'weight' THEN 'g' WHEN 'volume' THEN 'ml' ELSE 'units' END AS unit,
                  m.reason,
                  CASE WHEN m.to_shop_id <> $1 THEN o.name END AS "toShop",
                  CASE WHEN m.to_shop_id = $1 THEN f.name END AS "fromShop",

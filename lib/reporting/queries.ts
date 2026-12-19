@@ -1,4 +1,4 @@
-import type { UnitKind, WeightUnit } from '@/lib/products';
+import type { UnitKind, MeasureUnit } from '@/lib/products';
 import { getPool } from '@/lib/db/client';
 import { listRevenueLines, type RevenueLine } from '@/lib/revenue/lines';
 
@@ -115,8 +115,8 @@ export interface ProductSalesRow {
   varietyName: string;
   typeName: string;
   unitKind: UnitKind;
-  measureUnit?: WeightUnit | null;
-  costUnit?: WeightUnit | null;
+  measureUnit?: MeasureUnit | null;
+  costUnit?: MeasureUnit | null;
   quantity: number;
   amount: number;
   amountCents: number;

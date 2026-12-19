@@ -32,7 +32,7 @@ import { getTillCheck, lastCountedBefore } from '@/lib/revenue/till-check';
 import { correctionPath, type EntryKind } from '@/lib/corrections/kinds';
 import { currentShop } from '@/lib/shops/current';
 import { listRevenueLines } from '@/lib/revenue/lines';
-import { amountText } from '@/lib/products';
+import { amountText, isMeasured, unitSymbol } from '@/lib/products';
 import { invoiceLineDiscount } from '@/lib/revenue/invoice-text';
 import { paidBackCents, refundedHow, returnedByLine } from '@/lib/revenue/returns';
 import { ReturnForm, VoidReturnForm } from '@/components/return-form';
@@ -601,7 +601,7 @@ export default async function DayPage({
                     <>
                       {sale.sizeLabel}
                       {!sale.chargeLabel &&
-                      (sale.unitKind === 'weight' || Number(sale.sizeAmount) > 1) ? (
+                      (isMeasured(sale.unitKind) || Number(sale.sizeAmount) > 1) ? (
                         <span className="muted">
                           {' '}
                           · {amountText(Number(sale.sizeAmount), sale, business)}
@@ -614,7 +614,7 @@ export default async function DayPage({
                     sale.priceUnit && typeof sale.pricePerUnitCents === 'number' ? (
                       <>
                         {formatCents(sale.pricePerUnitCents, business)}
-                        <span className="muted"> per {sale.priceUnit}</span>
+                        <span className="muted"> per {unitSymbol(sale.priceUnit)}</span>
                       </>
                     ) : (
                       formatCents(sale.unitPriceCents, business)

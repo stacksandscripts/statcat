@@ -2,7 +2,7 @@ import type { PoolClient } from 'pg';
 import { getPool } from '@/lib/db/client';
 import { withActor } from '@/lib/db/tx';
 import type { Principal } from '@/lib/auth/authorize';
-import { BY_WEIGHT, type UnitKind, type WeightUnit } from '@/lib/products';
+import { BY_WEIGHT, type UnitKind, type MeasureUnit } from '@/lib/products';
 import { todayIn } from '@/lib/reporting/today';
 import { readBusinessSettings } from '@/lib/settings/business';
 import { buyerNameFor } from './buyers';
@@ -139,15 +139,15 @@ export interface InvoiceLine {
   readonly varietyName: string;
   readonly typeName: string;
   readonly unitKind: UnitKind;
-  readonly measureUnit: WeightUnit | null;
-  readonly costUnit: WeightUnit | null;
+  readonly measureUnit: MeasureUnit | null;
+  readonly costUnit: MeasureUnit | null;
   readonly sizeLabel: string;
   /** The variant sold (migration 0009), as it was labelled then. */
   readonly variantLabel?: string | null;
   readonly sizeAmount: number;
   readonly quantity: number;
   readonly unitPriceCents: number;
-  readonly priceUnit: WeightUnit | null;
+  readonly priceUnit: MeasureUnit | null;
   readonly pricePerUnitCents: number | null;
   /** Taken off the line (migration 0027); 0 for none, with its percent if one was given. */
   readonly discountCents?: number;

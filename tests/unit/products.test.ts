@@ -16,7 +16,10 @@ import {
   amountUnitWord,
   costBasis,
   costPer,
+  costUnitSymbol,
   fromBaseAmount,
+  isMeasured,
+  unitsOf,
   gramsPerPound,
   milligramsPer,
   toBaseAmount,
@@ -182,7 +185,7 @@ describe('adding a product type and its sizes', () => {
       name: 'Candle',
       unitKind: 'count',
     });
-    expect(productTypeInput.safeParse({ name: 'Candle', unitKind: 'volume' }).success).toBe(false);
+    expect(productTypeInput.safeParse({ name: 'Candle', unitKind: 'length' }).success).toBe(false);
     expect(productTypeInput.safeParse({ name: ' ', unitKind: 'weight' }).success).toBe(false);
   });
 
@@ -440,5 +443,78 @@ describe('goods sold by their actual weight (migration 0006)', () => {
       path: ['pricePerUnitCents'],
       message: 'Enter a price above zero.',
     });
+  });
+});
+
+describe('volume units: millilitres, litres and fluid ounces (migration 0052)', () => {
+  const ml = { unitKind: 'volume', measureUnit: 'ml', costUnit: 'l' } as const;
+  const litres = { unitKind: 'volume', measureUnit: 'l', costUnit: 'l' } as const;
+  const floz = { unitKind: 'volume', measureUnit: 'floz', costUnit: 'floz' } as const;
+  const format = { locale: 'en-US', gramsPerOunce: 28 } as const;
+
+  it('is a measured kind of its own, with its own units', () => {
+    expect(isMeasured('volume')).toBe(true);
+    expect(isMeasured('count')).toBe(false);
+    expect(unitsOf('volume').map((unit) => unit.value)).toEqual(['ml', 'l', 'floz']);
+    expect(unitsOf('weight').map((unit) => unit.value)).toEqual(['g', 'kg', 'oz', 'lb']);
+    expect(unitsOf('count')).toEqual([]);
+  });
+
+  it('accepts a volume type, and only units of volume for it', () => {
+    expect(productTypeInput.parse({ name: 'Olive oil', unitKind: 'volume' })).toEqual({
+      name: 'Olive oil',
+      unitKind: 'volume',
+    });
+    expect(
+      productTypeInput.safeParse({
+        name: 'Olive oil',
+        unitKind: 'volume',
+        measureUnit: 'floz',
+        costUnit: 'l',
+      }).success,
+    ).toBe(true);
+    expect(
+      productTypeInput.safeParse({ name: 'Olive oil', unitKind: 'volume', costUnit: 'lb' }).success,
+    ).toBe(false);
+    expect(
+      productTypeInput.safeParse({ name: 'Coffee', unitKind: 'weight', measureUnit: 'ml' }).success,
+    ).toBe(false);
+  });
+
+  it('keeps stock in millilitres, a US fluid ounce being 29.57 ml', () => {
+    // The ounce setting is for weight; it changes nothing here.
+    expect(milligramsPer('ml', 28)).toBe(1000);
+    expect(milligramsPer('l', 28.35)).toBe(1_000_000);
+    expect(milligramsPer('floz', 28)).toBe(29_570);
+    expect(milligramsPer('floz', 28.35)).toBe(29_570);
+    expect(toBaseAmount('0.75', litres, 28)).toBe('750.000');
+    expect(toBaseAmount('1.5', floz, 28)).toBe('44.355');
+    // A hundredth of a fluid ounce is not whole microlitres: refused, not rounded.
+    expect(toBaseAmount('1.55', floz, 28)).toBeNull();
+    expect(fromBaseAmount(44.355, floz, 28)).toBe('1.5');
+    expect(fromBaseAmount(750, litres, 28)).toBe('0.75');
+  });
+
+  it('writes amounts in millilitres, litres or fl oz', () => {
+    expect(amountText(2000, ml, format)).toBe('2,000 ml (2 L)');
+    expect(amountText(1250, ml, format)).toBe('1,250 ml');
+    expect(amountText(2250, litres, format)).toBe('2.25 L');
+    expect(amountText(44.355, floz, format)).toBe('1.5 fl oz');
+    expect(sizeText({ label: 'Bottle', amount: 750 }, ml, format)).toBe('Bottle (750 ml)');
+    expect(sizeText({ label: 'Bottle', amount: 750 }, litres, format)).toBe('Bottle (0.75 L)');
+    expect(amountUnitWord(floz)).toBe('Fluid ounces');
+    expect(costPer(ml)).toBe('litre');
+    expect(costUnitSymbol(ml)).toBe('L');
+    expect(costUnitSymbol({ unitKind: 'volume' })).toBe('L');
+  });
+
+  it('costs and prices by the litre or the fluid ounce', () => {
+    // $20.00 a litre: a 750 ml bottle costs $15.00.
+    expect(unitCostCents(20_00, ml, 750, 28)).toBe(15_00);
+    expect(costBasis(ml, 28)).toBe(1000);
+    // 1.5 fl oz poured at $4.00 a fluid ounce is $6.00.
+    expect(weighedPrice('44.355', 4_00, 'floz', 28)).toEqual({ cents: 6_00, exact: true });
+    // 33 ml at 3 cents a millilitre is 99 cents.
+    expect(weighedPrice('33', 3, 'ml', 28)).toEqual({ cents: 99, exact: true });
   });
 });

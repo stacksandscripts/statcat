@@ -14,7 +14,7 @@ There is no licence key, subscription or paid tier.
 ## What it does
 
 - **Daily takings.** Counter revenue per shop, optionally split into named
-  counter lines, with sales of products by weight or by count.
+  counter lines, with sales of products by weight, by volume or by count.
 - **Expenses and bills.** Expenses by category, supplier bills paid oldest
   first, repeating bills, and staff pay.
 - **Products and stock.** Product types, sizes and variants, stock per shop,

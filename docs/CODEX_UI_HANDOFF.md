@@ -1487,6 +1487,19 @@ The catalog is general:
   `saveChargeSale`. A charge with no invoice gets "Correct or void"; its
   correction entry has `charge: true` and fields `quantity`, `unitPrice`,
   `discount`. `tests/e2e/day-charges.spec.ts` uses these names.
+- **Volume units** (migration 0052). `unitKind` is now `'weight' | 'volume' |
+'count'`. A volume type's `measureUnit`/`costUnit` are `ml`, `l` or `floz`
+  (`MeasureUnit`; `WeightUnit` stays the four weight units). Test "is it
+  measured?" with `isMeasured(kind)`, never `unitKind === 'weight'`; list a
+  kind's units with `unitsOf(kind)`; write a unit with `unitSymbol(unit)`
+  ("L", "fl oz", never the raw `l`/`floz`) or `costUnitSymbol(type)`; the
+  base unit is `baseUnitOf(kind)` (g or ml). A sale sold by its measure is
+  labelled `byMeasureLabel(kind)` ("By volume" for volume), still sent as
+  `sizeId=weight` with `weight` and `pricePerUnit`; its field reads "Amount
+  (fl oz)" rather than "Weight". "Add type" offers "By volume (ml, L, fl
+  oz)", with "Amounts in" starting at ml and "Cost per" at L. The Stock page
+  shows a "By volume" stat only when a volume product exists.
+  `tests/e2e/volume-units.spec.ts` uses these names.
 - **Charge lines** (migration 0017). An invoice line may be a charge that
   is not stock: delivery, a service, a fee. `InvoiceForm` has an "Add a
   charge" button beside "Add a line"; a charge line (`ChargeFields`) has
