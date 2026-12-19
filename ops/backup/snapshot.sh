@@ -195,7 +195,7 @@ DRIVE_LOW=f
 SNAPSHOTS=$(find "$DIR" -maxdepth 1 -type f -name 'statcat-*.dump*' ! -name '*.partial' -printf '%s\n' \
               | awk '{s += $1} END {printf "%.0f", s}')
 # shellcheck disable=SC2046 # two numbers, split on purpose
-set -- $(df -P -B1 --output=size,avail "$MOUNT" | tail -n 1)
+set -- $(df -B1 --output=size,avail "$MOUNT" | tail -n 1)
 if [ -n "${1:-}" ] && [ -n "${2:-}" ]; then
   sql "INSERT INTO storage_samples (place, used_bytes, total_bytes, free_bytes)
        VALUES ('backup_drive', $SNAPSHOTS, $1, $2)" >/dev/null || true

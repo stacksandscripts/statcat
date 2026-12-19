@@ -324,7 +324,7 @@ docker login ghcr.io -u <pull account>
 
 Docker asks for the password; paste the token there, never on the command
 line, and never into chat, a ticket or a commit. Leave Docker's default
-store in place: the weekly update check reads the login from
+store in place: the daily update check reads the login from
 `~/.docker/config.json`, and a credential helper (`credsStore` in that file)
 hides it.
 
@@ -333,7 +333,7 @@ hides it.
 Releases are built, signed and published only by
 [`stacksandscripts/statcat`](https://github.com/stacksandscripts/statcat).
 `ops/verify-release` accepts a signature only from that repository's release
-workflow, and `ops/update` and the weekly update check pull from
+workflow, and `ops/update` and the daily update check pull from
 `ghcr.io/stacksandscripts/statcat-bundle`. Any other copy of the source, a
 fork or the private archive of older history included, cannot publish a
 release an install accepts. Set the repository up once, before its first
@@ -631,8 +631,8 @@ shows both copies and, under Storage, the database and this machine's disk.
 Backups run weekly on Monday at 12:00am. A failed backup emails the install's
 owner, and so does a disk that is nearly full (checked daily at 6:00am).
 
-The same units include the weekly check for a newer release
-(`statcat-update-check.timer`, Thursday mornings). It asks the registry for
+The same units include the daily check for a newer release
+(`statcat-update-check.timer`, every morning around 4:00am). It asks the registry for
 the newest release tag, sends nothing about the install, and records what it
 finds, which the owner sees in Settings under "Statcat version". It emails
 the owner the first time a newer release appears, and never updates anything.
@@ -1086,7 +1086,7 @@ rm -rf /opt/statcat/ops/identity
 ```
 
 Then copy and enable the units again as in "New install", step 7, which adds
-the weekly update check.
+the daily update check.
 
 ### v0.1.0: 0000 baseline
 

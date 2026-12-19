@@ -75,7 +75,7 @@ const EXPECTED_TABLES = [
   'products',
   // Migration 0020: one-time codes for when the authenticator app is lost.
   'recovery_codes',
-  // Each weekly check for a newer release (ops/update-check).
+  // Each daily check for a newer release (ops/update-check).
   'release_checks',
   'revenue_audit',
   'revenue_lines',

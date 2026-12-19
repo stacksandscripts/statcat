@@ -36,7 +36,7 @@ ROOT="${STATCAT_STORAGE_PATH:-$(docker info --format '{{.DockerRootDir}}')}"
 
 # Whole bytes, never a rounded "38G": the page and the rule both work in bytes.
 # shellcheck disable=SC2046 # three numbers, split on purpose
-set -- $(df -P -B1 --output=size,used,avail "$ROOT" | tail -n 1)
+set -- $(df -B1 --output=size,used,avail "$ROOT" | tail -n 1)
 TOTAL="$1"
 USED="$2"
 FREE="$3"

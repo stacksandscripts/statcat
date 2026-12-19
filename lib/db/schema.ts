@@ -2792,7 +2792,7 @@ export const backupRuns = pgTable(
 );
 
 /**
- * Each weekly check for a newer Statcat release.
+ * Each daily check for a newer Statcat release.
  *
  * Written by ops/update-check on the install machine (as the owner role, like
  * backup_runs), read by Settings to tell the owner a release is waiting. It

@@ -56,7 +56,7 @@ See [Invoices](invoices.html).
 ## Statcat version
 
 Settings shows which release the install runs and whether a newer one is out.
-The install checks once a week and never updates itself. To update, see
+The install checks once a day and never updates itself. To update, see
 [Update to a new release](update.html).
 
 ## Accounts

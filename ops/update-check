@@ -3,7 +3,7 @@
 #
 #   ops/update-check
 #
-# Run weekly by statcat-update-check.timer, or by hand. It only looks: it never
+# Run daily by statcat-update-check.timer, or by hand. It only looks: it never
 # updates anything. The installer applies an update with ops/update.
 #
 # It asks the registry for the newest release tag, from inside the release's

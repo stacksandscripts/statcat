@@ -1,7 +1,7 @@
 /**
  * Whether a newer Statcat release is waiting, for the Settings page.
  *
- * The install machine checks weekly (ops/update-check) and records each check
+ * The install machine checks daily (ops/update-check) and records each check
  * in release_checks. This reads the latest one and compares it with the
  * version this app was built as. It only informs: the installer applies
  * updates with ops/update.
@@ -9,8 +9,12 @@
 import { getPool } from '@/lib/db/client';
 import { compareVersions, isReleaseVersion } from './version';
 
-/** A check older than this means the weekly timer has stopped running. */
-const STALE_AFTER_DAYS = 15;
+/**
+ * A check older than this means the daily timer has stopped running. Three
+ * days, so a machine that was off for a weekend is not reported (the timer is
+ * Persistent and catches up when the machine starts).
+ */
+const STALE_AFTER_DAYS = 3;
 
 export interface ReleaseCheckRow {
   checkedAt: Date;
