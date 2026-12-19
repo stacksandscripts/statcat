@@ -59,7 +59,9 @@ export function RailMenu({ children }: { children: ReactNode }) {
         onClick={() => setOpen((was) => !was)}
       >
         <span className="rail-toggle-icon" aria-hidden="true" />
-        Menu
+        {/* Drawn on a tablet; on a phone the header gives its room to the
+            shop beside the name, and the three lines say Menu on their own. */}
+        <span className="rail-toggle-label">Menu</span>
       </button>
       <div
         id="rail-menu"

@@ -66,7 +66,20 @@ function Pending() {
  * Marked with aria-current rather than a class alone, so the state is announced
  * and not only seen.
  */
-export function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
+export function NavLink({
+  href,
+  children,
+  count,
+}: {
+  href: string;
+  children: React.ReactNode;
+  /**
+   * What is waiting on the page, when something is: drawn as a number at the
+   * link's end and read out as the link's description, so the link keeps its
+   * name ("Bills") and a screen reader still hears "3 due or late".
+   */
+  count?: { readonly n: number; readonly says: string } | null | undefined;
+}) {
   const pathname = usePathname();
   const dayShortcut = href.startsWith('/days/');
   const active =
@@ -74,8 +87,16 @@ export function NavLink({ href, children }: { href: string; children: React.Reac
       ? pathname === '/' || pathname.startsWith('/days/')
       : !dayShortcut && pathname.startsWith(href);
 
+  const shown = count && count.n > 0 ? count : null;
+  const describedBy = shown ? `nav-count-${href.replace(/[^a-z]/g, '') || 'home'}` : undefined;
+
   return (
-    <Link href={href} aria-current={active ? 'page' : undefined}>
+    <Link
+      href={href}
+      aria-current={active ? 'page' : undefined}
+      aria-describedby={describedBy}
+      data-count={shown ? 'true' : undefined}
+    >
       <svg
         className="nav-icon"
         viewBox="0 0 24 24"
@@ -89,6 +110,16 @@ export function NavLink({ href, children }: { href: string; children: React.Reac
         <path d={NAV_ICONS[dayShortcut ? '/days' : href]} />
       </svg>
       {children}
+      {shown ? (
+        <>
+          <span className="nav-count" aria-hidden="true">
+            {shown.n > 99 ? '99+' : shown.n}
+          </span>
+          <span id={describedBy} hidden>
+            {shown.says}
+          </span>
+        </>
+      ) : null}
       <Pending />
     </Link>
   );

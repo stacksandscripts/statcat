@@ -25,11 +25,12 @@ If you work at one shop you go straight in.
 The shop belongs to that sign-in, not to your account. Your phone can be in
 one shop while a computer in the back office is in another.
 
-- The current shop is named under the business name in the menu, in its own
-  colour, and on the buttons that add an entry ("Record revenue at Elm
-  Street").
-- To change shop, select the shop's name in the menu. You are asked for your
-  password again and signed in afresh to the other shop.
+- The current shop is named beside the business name at the top of the menu,
+  with a dot in its own colour, and on the buttons that add an entry ("Record
+  revenue at Elm Street"). On a phone it sits in the header, next to the Menu
+  button.
+- To change shop, select the shop's name at the top of the menu. You are asked
+  for your password again and signed in afresh to the other shop.
 - A page left open on another shop cannot save. The entry is refused and
   nothing is written, so a forgotten browser tab cannot put a figure in the
   wrong shop.

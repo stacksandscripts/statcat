@@ -370,6 +370,48 @@ For UI work, choose the test that actually proves the change:
 Read this before touching the pages it names. Check `git log` on `development`
 for anything newer than this list.
 
+### The side menu, redrawn (2026-12-19)
+
+`components/app-shell.tsx`, `components/rail-day.tsx`, `components/nav-link.tsx`,
+`components/rail-group.tsx`, and the last section of `app/globals.css` ("The menu,
+redrawn"). Tests: `tests/e2e/side-menu.spec.ts`, `tests/unit/rail.test.ts`,
+`tests/integration/rail-summary.test.ts`. No migration.
+
+- **The top.** `.rail-head` holds the business's name (`.brand`) and the shop
+  (`.shop-tag`, still the "Current shop" region). On a desk the shop is a
+  one-line button under the name: its colour as a dot, its name in mono
+  capitals, the up-and-down mark that opens `/shop`. On a phone and a tablet
+  the name, the shop and the Menu button share the one-row header, so the
+  shop is in view and one tap away with the menu closed. Below 40rem the Menu
+  button shows only its three lines (its name stays "Menu").
+- **Yesterday** (`RailDay`), first inside the menu, for anyone with
+  `revenue:read` in a shop: yesterday's takings (`getTotals` money in, one tap
+  to that day's page), the same weekday the week before with a `Delta`, and
+  the till line (to `#till-check`). Yesterday, not today (the owner's choice):
+  a shop that records at closing has nothing for today until it is over.
+  Nothing recorded reads "Nothing recorded". The till line is quiet until the
+  day has takings (`data-till`: `idle`, `due` in amber, `checked`). Never give
+  it an animation that does not end: tests wait for `document.getAnimations()`.
+- **Counts** are only for things waiting for someone (`lib/reporting/rail.ts`):
+  Bills (late or due within 7 days, the Bills page's late plus due soon),
+  Invoices (overdue, `invoiceStatus`'s rule; only with Products & stock on) and
+  AI access (open drafts, owner only). Each is for the current shop except
+  drafts, which the AI access page lists for every shop. Pass
+  `count={{ n, says }}` to `NavLink`: `n` is drawn (99+ at most) and hidden from
+  screen readers, `says` is the link's description, so the link's name never
+  changes. A folded `RailGroup` takes `waiting` and shows the sum; it no
+  longer shows how many pages it holds. Don't add a count that isn't an action
+  (no totals, no "new").
+- **Mono.** `--font-mono` is Geist Mono (`public/fonts/geist-mono-latin.woff2`,
+  same licence as Geist). Use it only for the rail's small labels, its counts
+  and the shop name. Section names (`.rail-section`) are 0.625rem mono capitals.
+- **Rail tokens** added for its dark surface in both schemes: `--rail-warn`,
+  `--rail-warn-wash` (counts, a till check that is due), `--rail-good`,
+  `--rail-bad` (the card's change and the till dot).
+- **The foot.** Name, then role and Sign-in security, then Sign out in words
+  with its mark: across the foot on a desk, beside the name in the phone's
+  menu; Powered by under them.
+
 ### Final UI review before launch (2026-12-19)
 
 Browser checks in `tests/e2e/ui-review.spec.ts`, plus assertions in the
@@ -413,7 +455,7 @@ management specs. No migration.
 - Expenses with no grouping chosen groups by the range's length
   (`spendGroupingForSpan`): days up to a fortnight, weeks up to three months.
 - The rail at desk width does not scroll; its menu scrolls inside it, so the
-  name, shop and who is signed in stay put.
+  name, shop, yesterday's card and who is signed in stay put.
 - A charge line (delivery, a fee) offers Refund, not Return.
 - Not allowed renders inside the app shell for a signed-in person.
 - Lists tabs are as wide as their names and never wrap at desk width; the

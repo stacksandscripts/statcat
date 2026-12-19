@@ -13,8 +13,14 @@ export function RailGroup({
   label,
   hrefs,
   children,
+  waiting = 0,
 }: {
   label: string;
+  /**
+   * How many things on the pages inside wait for someone, shown on the folded
+   * line so a count on one of its links is not hidden by the fold.
+   */
+  waiting?: number;
   /** The pages inside, so the section knows when one of them is open. */
   hrefs: readonly string[];
   children: ReactNode;
@@ -38,9 +44,26 @@ export function RailGroup({
     const rail = current?.closest('.rail');
     // Only where the menu is a fixed column that scrolls by itself; on a
     // phone it is part of the page, and moving it would move the page.
-    if (current && rail && getComputedStyle(rail).position === 'fixed') {
-      current.scrollIntoView({ block: 'nearest' });
-    }
+    const list = current?.closest('.nav');
+    if (!current || !rail || !list || getComputedStyle(rail).position !== 'fixed') return;
+    // The list alone is scrolled, to put the link in its middle. Not
+    // scrollIntoView, which also scrolls the rail itself, whose overflow is
+    // hidden, and could leave the link a fraction of a pixel out of view.
+    const centre = () => {
+      const box = list.getBoundingClientRect();
+      const link = current.getBoundingClientRect();
+      list.scrollTop += link.top - box.top - (box.height - link.height) / 2;
+    };
+    centre();
+    // Again once the fonts are in: the menu's mono labels and the Today card
+    // change height when they arrive.
+    let live = true;
+    void document.fonts?.ready.then(() => {
+      if (live) centre();
+    });
+    return () => {
+      live = false;
+    };
   }, [inside, open, pathname]);
 
   return (
@@ -56,7 +79,14 @@ export function RailGroup({
         }}
       >
         {label}
-        <span className="rail-group-count">{hrefs.length}</span>
+        {/* Only what needs action is counted in the menu, so the fold no
+            longer shows how many pages it holds. */}
+        {waiting > 0 && !open ? (
+          <span className="nav-count" title={`${waiting} waiting`}>
+            {waiting > 99 ? '99+' : waiting}
+            <span className="visually-hidden"> waiting</span>
+          </span>
+        ) : null}
         <svg className="rail-group-chevron" viewBox="0 0 24 24" aria-hidden="true">
           <path d="m6 9 6 6 6-6" />
         </svg>
