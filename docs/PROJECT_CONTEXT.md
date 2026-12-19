@@ -491,7 +491,14 @@ On the development machine, on `development`, before merging it into `main`:
   with the tax in them, a trigger copies the line's rate onto each day's
   `counter_revenue_lines` row when it is first written and keeps it from then
   on, `tax_cents` is generated from it, and reports read counter revenue
-  after tax from the `counter_revenue` view. An invoice may also bill
+  after tax from the `counter_revenue` view. Product sales off an invoice
+  can carry tax too (`drizzle/0050_product_sale_tax.sql`): the owner sets a
+  rate on a product type (`product_types.tax_rate_id`, Stock page) and says
+  whether prices include tax (`business_settings.prices_include_tax`); the
+  `stamp_product_sale_tax` trigger copies the name, percent and inclusion
+  onto each sale when it is written and keeps them, and the generated
+  `line_total_cents` stays revenue before tax (a price with tax in it has
+  it taken out) with `tax_cents` beside it. An invoice may also bill
   charges that are not stock (`drizzle/0017_charge_lines.sql`: delivery, a
   service, a fee): a line with a label in place of a product, taxed, owed
   and counted as revenue like goods, taking no stock. A product may keep a

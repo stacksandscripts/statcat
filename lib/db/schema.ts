@@ -244,6 +244,12 @@ export const businessSettings = pgTable(
      * club open until 4am sets 6, so a night's takings stay on one day.
      */
     dayEndsHour: smallint('day_ends_hour').default(0).notNull(),
+    /**
+     * Whether a product sale's price already has its sales tax in it
+     * (migration 0050), as shelf prices do where VAT or GST is charged. Off,
+     * the tax is added on top, as US sales tax is. Invoices always add it.
+     */
+    pricesIncludeTax: boolean('prices_include_tax').notNull().default(false),
     ...version,
     ...timestamps,
     ...actors,
@@ -1422,6 +1428,12 @@ export const productTypes = pgTable(
      */
     measureUnit: text('measure_unit'),
     costUnit: text('cost_unit'),
+    /**
+     * The sales tax a product sale of this type charges off an invoice
+     * (migration 0050), set by the owner. None by default. Each sale keeps
+     * the name and percent it was made under.
+     */
+    taxRateId: bigint('tax_rate_id', { mode: 'number' }).references((): AnyPgColumn => taxRates.id),
   },
   (table) => [
     uniqueIndex('product_types_key_uq').on(table.normalizedKey),
@@ -1915,18 +1927,27 @@ export const bulkSales = pgTable(
     stocktakeId: bigint('stocktake_id', { mode: 'number' }).references(
       (): AnyPgColumn => stocktakes.id,
     ),
-    /** Generated, so an extended total can never drift from its inputs. */
+    /**
+     * Generated, so an extended total can never drift from its inputs. It is
+     * always before tax: where the price had the tax in it (migration 0050),
+     * that tax is taken out.
+     */
     lineTotalCents: bigint('line_total_cents', { mode: 'number' }).generatedAlwaysAs(
-      sql`quantity * unit_price_cents - discount_cents`,
+      sql`quantity * unit_price_cents - discount_cents - CASE WHEN tax_included THEN round((quantity::numeric * unit_price_cents - discount_cents) * tax_percent / (100 + tax_percent))::bigint ELSE 0 END`,
     ),
     /**
      * Sales tax on the line (migration 0016): the invoice's percent if the
-     * line is taxable, else 0; always 0 off an invoice. The tax is generated,
-     * rounded half up to the cent per line, and is not revenue.
+     * line is taxable, else 0. Off an invoice (migration 0050), the percent
+     * of its product type's tax, named in tax_name, stamped when the sale is
+     * written. The tax is generated, rounded half up to the cent per line,
+     * and is not revenue: added on top, or the part of a price that had it in
+     * it (tax_included), price x percent / (100 + percent).
      */
     taxPercent: numeric('tax_percent', { precision: 6, scale: 3 }).notNull().default('0'),
+    taxName: text('tax_name'),
+    taxIncluded: boolean('tax_included').notNull().default(false),
     taxCents: bigint('tax_cents', { mode: 'number' }).generatedAlwaysAs(
-      sql`round((quantity::numeric * unit_price_cents - discount_cents) * tax_percent / 100)::bigint`,
+      sql`CASE WHEN tax_included THEN round((quantity::numeric * unit_price_cents - discount_cents) * tax_percent / (100 + tax_percent))::bigint ELSE round((quantity::numeric * unit_price_cents - discount_cents) * tax_percent / 100)::bigint END`,
     ),
     ...version,
     ...idempotency,
@@ -1948,7 +1969,7 @@ export const bulkSales = pgTable(
     check('bulk_sales_size_amount_positive', sql`${table.sizeAmount} > 0`),
     check(
       'bulk_sales_tax_percent',
-      sql`${table.taxPercent} >= 0 and ${table.taxPercent} <= 100 and (${table.invoiceId} is not null or ${table.taxPercent} = 0)`,
+      sql`${table.taxPercent} >= 0 and ${table.taxPercent} <= 100 and (${table.invoiceId} is not null or (${table.taxName} is null) = (${table.taxPercent} = 0)) and (${table.invoiceId} is null or (${table.taxName} is null and not ${table.taxIncluded}))`,
     ),
     index('bulk_sales_invoice_idx').on(table.invoiceId),
     index('bulk_sales_stocktake_idx').on(table.stocktakeId),

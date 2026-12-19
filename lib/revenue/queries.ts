@@ -67,8 +67,16 @@ export interface BulkSaleRow {
   discountPercent?: number | null;
   /** After any discount. */
   lineTotalCents: number;
-  /** The sales tax on the line, 0 off a taxed invoice (migration 0016). */
+  /**
+   * The sales tax on the line (migration 0016): an invoice's, or off an
+   * invoice its product type's (migration 0050). 0 for none.
+   */
   taxCents: number;
+  /** Off an invoice, the tax's name; null on an invoice or for none (0050). */
+  taxName?: string | null;
+  taxPercent?: number;
+  /** The tax was in the price, so the line total is the price less it (0050). */
+  taxIncluded?: boolean;
   /**
    * What the sale cost, for the line: null for a sale of a product with no
    * cost yet. The owner's only
@@ -161,7 +169,8 @@ export async function getDay(shopId: number, businessDate: string): Promise<DayV
               coalesce(w.size_label, '') AS "sizeLabel", coalesce(w.size_amount, 1)::text AS "sizeAmount", w.quantity,
               w.variant_label AS "variantLabel",
               w.unit_price_cents AS "unitPriceCents", w.line_total_cents AS "lineTotalCents",
-              w.tax_cents::float8 AS "taxCents",
+              w.tax_cents::float8 AS "taxCents", w.tax_name AS "taxName",
+              w.tax_percent::float8 AS "taxPercent", w.tax_included AS "taxIncluded",
               w.discount_cents::float8 AS "discountCents",
               w.discount_percent::float8 AS "discountPercent",
               w.price_unit AS "priceUnit", w.price_per_unit_cents AS "pricePerUnitCents",

@@ -58,7 +58,11 @@ The owner switches these on or off: **Products & stock**, **Delivery checks**,
 - **Sales tax rates:** the rates an invoice can charge, and which one a new
   invoice starts with. The same rates are offered for the
   [tax in a counter line's takings](shops.html#sales-tax-in-a-lines-takings),
-  chosen on the Shops page.
+  chosen on the Shops page, and for the
+  [tax on a product type](stock.html#sales-tax-on-a-product-type).
+- **Product prices:** whether a product's price already includes its sales
+  tax (VAT, GST) or has the tax added on top (US sales tax). Sales already
+  recorded keep the tax they had.
 
 See [Invoices](invoices.html).
 

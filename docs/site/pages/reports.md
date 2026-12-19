@@ -19,8 +19,8 @@ exact From and To dates.
 - **Operating metrics:** the average, median, best and weakest counter day,
   and expenses as a share of revenue.
 - **Expenses by category** and **product sales by product**.
-- **Sales tax collected**, shown apart from revenue: the tax on invoices and
-  the tax in counter takings, by rate. Use it for the tax return.
+- **Sales tax collected**, shown apart from revenue: the tax on invoices, on
+  product sales, and in counter takings, by rate. Use it for the tax return.
 - **Till checks**, if the till was [checked](daily.html#till-check) on any day
   in the range: what it should have held, what was counted, and the net amount
   over or short.
@@ -31,7 +31,7 @@ exact From and To dates.
 | Money                     | Counted as revenue                                    |
 | ------------------------- | ----------------------------------------------------- |
 | Counter revenue           | On its day, less any sales tax in the takings.        |
-| Product sales for cash    | On the day of the sale, less any cash refunds.        |
+| Product sales for cash    | On the day of the sale, before tax, less refunds.     |
 | Credit sales and invoices | On the day each payment arrives, not the day of sale. |
 | Loan repayments           | Never. Only interest received counts.                 |
 | Sales tax                 | Never. It is shown on its own line.                   |

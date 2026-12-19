@@ -1467,6 +1467,17 @@ The catalog is general:
   `counterRevenue.amountCents` is still what was typed. The counter export
   has "Takings", "Sales tax in takings" and "Revenue" columns.
   `tests/e2e/shop-management.spec.ts` uses these names.
+- **Sales tax on product sales** (migration 0050). In Stock → Product types,
+  "Manage type" has a form "Sales tax on <type>" (`ProductTypeTaxForm`,
+  select `taxRateId` labelled "Sales tax", "None" first, button "Save tax",
+  `saveProductTypeTax`, owner only), shown only when a rate exists; the
+  type's row says the tax after how it is sold. Settings → Sales tax's form
+  is now "Sales tax choices" (button "Save tax choices") with a "Product
+  prices" select (`pricesIncludeTax`: "added" or "included";
+  `BusinessSettings.pricesIncludeTax`). A day's `BulkSaleRow` has `taxName`,
+  `taxPercent` and `taxIncluded`; `lineTotalCents` is before tax either way,
+  and the line shows "+ <tax> <name>". `tests/e2e/product-sale-tax.spec.ts`
+  uses these names.
 - **Charge lines** (migration 0017). An invoice line may be a charge that
   is not stock: delivery, a service, a fee. `InvoiceForm` has an "Add a
   charge" button beside "Add a line"; a charge line (`ChargeFields`) has

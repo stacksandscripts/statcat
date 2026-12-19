@@ -157,6 +157,12 @@ export default async function DayPage({
     brands: catalogNames.brands,
     varieties: catalogNames.varieties,
   };
+  // Said on the sale form when any type charges sales tax (migration 0050).
+  const saleTaxHint = types.some((type) => type.taxRateId !== null)
+    ? business.pricesIncludeTax
+      ? ' Where a product type charges sales tax, the price includes it.'
+      : ' Where a product type charges sales tax, it is added on top of the price.'
+    : '';
   // What has already come back of each sale, for its Return form.
   const returned = await returnedByLine(
     day.bulkSales.map((sale) => ({ saleKind: 'bulk' as const, saleId: sale.id })),
@@ -197,6 +203,22 @@ export default async function DayPage({
       </Link>
     ) : null;
 
+  // Sales tax charged on product sales off an invoice (migration 0050) is
+  // held for the tax authority, so it is not in the revenue.
+  const saleTaxCents = day.bulkSales
+    .filter((sale) => sale.taxName)
+    .reduce((sum, sale) => sum + sale.taxCents, 0);
+  const saleNote =
+    [
+      saleTaxCents > 0 ? `Before ${formatCents(saleTaxCents, business)} sales tax` : null,
+      refunded('bulk') > 0
+        ? `after ${formatCents(refunded('bulk'), business)} paid back for returns`
+        : null,
+    ]
+      .filter(Boolean)
+      .join(', ')
+      .replace(/^a/, 'A') || null;
+
   const revenueSources: { key: string; label: string; cents: number; note?: string }[] = [
     ...(lines.length > 0
       ? lines.map((line) => {
@@ -219,9 +241,7 @@ export default async function DayPage({
             key: 'bulk',
             label: 'Product sales',
             cents: day.bulkRevenueCents,
-            ...(refunded('bulk') > 0
-              ? { note: `After ${formatCents(refunded('bulk'), business)} paid back for returns` }
-              : {}),
+            ...(saleNote ? { note: saleNote } : {}),
           },
         ]
       : []),
@@ -489,7 +509,7 @@ export default async function DayPage({
                       key={date}
                       trigger="Record sale"
                       title="Add a product sale"
-                      description={`Sale for ${formatDay(date)}. The quantity sold comes out of stock.`}
+                      description={`Sale for ${formatDay(date)}. The quantity sold comes out of stock.${saleTaxHint}`}
                     >
                       <BulkSaleForm
                         businessDate={date}
@@ -554,6 +574,14 @@ export default async function DayPage({
                   total: (
                     <>
                       {formatCents(sale.lineTotalCents, business)}
+                      {sale.taxName && sale.taxCents > 0 ? (
+                        <span className="muted small figure-note">
+                          <span className="figure-note-dot"> · </span>
+                          {/* With the tax in the price or on top of it, the
+                              line is the revenue and the buyer paid both. */}
+                          {`+ ${formatCents(sale.taxCents, business)} ${sale.taxName}`}
+                        </span>
+                      ) : null}
                       {invoiceLineDiscount(sale, business) ? (
                         <span className="muted small figure-note">
                           <span className="figure-note-dot"> · </span>

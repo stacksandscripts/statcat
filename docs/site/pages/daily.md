@@ -77,6 +77,10 @@ on the day's page with **Record sale**.
 - A product sold by weight can be sold by its actual weight at a price per
   unit. The form shows the rounded total before you save.
 - A line can take a **discount**, as an amount or a percent.
+- If the product's type [charges a sales tax](stock.html#sales-tax-on-a-product-type),
+  the sale carries it: added on top of the price, or taken out of it when your
+  prices include tax (Settings → Sales tax). The line shows its total before
+  tax, with the tax beside it. The tax is not revenue.
 - The quantity sold comes out of that shop's stock. A sale that would take
   stock below zero is refused.
 - A shop that does not write sales down as it goes can use **From a count**
