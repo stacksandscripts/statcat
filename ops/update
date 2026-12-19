@@ -1,0 +1,322 @@
+#!/usr/bin/env bash
+# Update this install to a newer Statcat release.
+#
+#   cd /opt/statcat && ops/update v1.2.3
+#
+# The owner runs this on the install machine. See docs/RUNBOOK.md, "Deploy a
+# release". In order, it:
+#
+#   1. checks the install is healthy now and on a release;
+#   2. downloads the release bundle into releases/<tag> and checks, with
+#      ops/verify-release, that it and its images were signed by this
+#      repository's release workflow. Nothing on the machine has changed yet;
+#   3. pulls the release's images, still changing nothing;
+#   4. runs a backup (statcat-backup.service) and stops if it fails;
+#   5. keeps a copy of the current release's files in releases/.previous, then
+#      puts the new release's files in place (never .env, ops/secrets/ or
+#      ops/mail/, which no release holds);
+#   6. runs the migrations with the new release's tool image, restarts the
+#      stack on the new images, and checks health and the migration count;
+#   7. if step 6 fails and no migration was applied, puts the previous release
+#      back and restarts it. If a migration was applied, the previous app may
+#      not run on the new schema, so it stops and says how to restore from the
+#      backup taken in step 4 instead of guessing;
+#   8. logs the result in releases/update.log and emails the install's owner.
+#
+# Options:
+#   --yes               do not ask before changing anything
+#   --no-backup         skip step 4. Only for a release with no migration, or CI
+#   --allow-downgrade   allow a release older than the one installed
+#   --from-dir <dir>    use a bundle already unpacked and checked by
+#                       ops/verify-release (for example one carried in by hand),
+#                       instead of downloading one. CI uses it with bundles it
+#                       builds itself.
+
+# The whole script is one block, so bash has read all of it before it runs any
+# of it: step 5 replaces this very file with the new release's copy.
+{
+set -euo pipefail
+
+readonly PROD_DIR=/opt/statcat
+readonly COMPOSE_FILE_NAME=compose.prod.yaml
+readonly BUNDLE_REPO=ghcr.io/stacksandscripts/statcat-bundle
+readonly HEALTH_URL=http://127.0.0.1:3000/api/health
+readonly RUNBOOK=docs/RUNBOOK.md
+readonly VERSION_RE='^v[0-9]+\.[0-9]+\.[0-9]+$'
+readonly PREVIOUS=releases/.previous
+readonly LOG=releases/update.log
+
+say() { printf '==> %s\n' "$*"; }
+fail() {
+  printf 'ops/update: %s\n' "$*" >&2
+  exit 1
+}
+
+usage() {
+  sed -n '2,/^$/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'
+}
+
+assume_yes=0
+no_backup=0
+allow_downgrade=0
+from_dir=''
+target=''
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --yes)
+      assume_yes=1
+      shift
+      ;;
+    --no-backup)
+      no_backup=1
+      shift
+      ;;
+    --allow-downgrade)
+      allow_downgrade=1
+      shift
+      ;;
+    --from-dir)
+      [ "$#" -ge 2 ] || fail '--from-dir needs a directory.'
+      from_dir=$(cd "$2" 2>/dev/null && pwd -P) || fail "$2 is not a directory."
+      shift 2
+      ;;
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    -*)
+      usage >&2
+      exit 64
+      ;;
+    *)
+      [ -z "$target" ] || {
+        usage >&2
+        exit 64
+      }
+      target=$1
+      shift
+      ;;
+  esac
+done
+if [ -z "$target" ] && [ -z "$from_dir" ]; then
+  usage >&2
+  exit 64
+fi
+if [ -n "$target" ] && ! [[ $target =~ $VERSION_RE ]]; then
+  fail "\"$target\" is not a release tag. Use one like v1.2.3."
+fi
+
+# --- 1. Where and what ----------------------------------------------------------
+
+here=$(cd "$(dirname "$0")/.." && pwd -P)
+if [ "$here" != "$(readlink -f "$PROD_DIR")" ]; then
+  fail "run this from $PROD_DIR, not $here."
+fi
+cd "$PROD_DIR"
+
+# Read as data, never sourced.
+value() {
+  local line
+  line=$(grep -m1 "^$2=" "$1" 2>/dev/null || true)
+  [ -n "$line" ] || fail "$1 has no $2."
+  printf '%s' "${line#*=}"
+}
+compose() { docker compose -f "$COMPOSE_FILE_NAME" "$@"; }
+
+for file in .env release.env SHA256SUMS "$COMPOSE_FILE_NAME"; do
+  [ -f "$file" ] || fail "$PROD_DIR has no $file. Is this an install made with ops/install?"
+done
+current=$(value release.env STATCAT_VERSION)
+
+curl -fsS -o /dev/null "$HEALTH_URL" ||
+  fail "the app does not answer at $HEALTH_URL now. Fix that before updating."
+
+# --- 2. The new release, checked ------------------------------------------------
+
+mkdir -p releases
+
+if [ -n "$from_dir" ]; then
+  # Work on a copy, so a source inside releases/ (such as releases/.previous,
+  # which step 5 rewrites) cannot change under the update.
+  new=$PROD_DIR/releases/.incoming
+  rm -rf "$new"
+  cp -a "$from_dir" "$new"
+  say "Checking the files from $from_dir against their SHA256SUMS"
+  [ -f "$new/SHA256SUMS" ] || fail "$from_dir has no SHA256SUMS."
+  (cd "$new" && sha256sum --check --quiet --strict SHA256SUMS) ||
+    fail "a file in $from_dir does not match its SHA256SUMS."
+else
+  new=$PROD_DIR/releases/$target
+  rm -rf "$new"
+  ops/verify-release "$BUNDLE_REPO:$target" "$new" ||
+    fail "the release did not verify. Nothing on this machine has changed."
+fi
+
+version=$(value "$new/release.env" STATCAT_VERSION)
+[[ $version =~ $VERSION_RE ]] || fail "the bundle's version \"$version\" is not a release tag."
+if [ -n "$target" ] && [ "$version" != "$target" ]; then
+  fail "asked for $target, but the bundle says it is $version."
+fi
+[ "$version" != "$current" ] || fail "this install already runs $current."
+newer=$(printf '%s\n%s\n' "$current" "$version" | sort -V | tail -n 1)
+if [ "$newer" != "$version" ] && [ "$allow_downgrade" -ne 1 ]; then
+  fail "$version is older than $current. Pass --allow-downgrade if that is really meant."
+fi
+if grep -qE '^\s*build:' "$new/$COMPOSE_FILE_NAME"; then
+  fail "the bundle's $COMPOSE_FILE_NAME builds images; it is not a release bundle."
+fi
+
+say "Updating from $current to $version"
+if [ "$assume_yes" -ne 1 ]; then
+  [ -t 0 ] || fail 'no terminal to ask on. Pass --yes to go ahead.'
+  echo "Before going on, read the release notes for migrations in $new/$RUNBOOK."
+  read -r -p "Update to $version now? [y/N] " answer
+  case "$answer" in
+    y | Y | yes | YES) ;;
+    *) fail 'stopped. Nothing on this machine has changed.' ;;
+  esac
+fi
+
+# --- 3. Images ------------------------------------------------------------------
+
+say 'Pulling the new images'
+for key in STATCAT_APP_IMAGE STATCAT_TOOL_IMAGE STATCAT_POSTGRES_IMAGE; do
+  docker pull -q "$(value "$new/release.env" "$key")" >/dev/null ||
+    fail "could not pull $key. Nothing has changed. If the registry asks for a login, run 'docker login ghcr.io' first."
+done
+
+# --- 4. Backup ------------------------------------------------------------------
+
+if [ "$no_backup" -eq 1 ]; then
+  say 'Skipping the backup (--no-backup)'
+else
+  say 'Running a backup first (this asks for your password)'
+  sudo systemctl start statcat-backup.service ||
+    fail "the backup failed, so nothing was changed. See: journalctl -u statcat-backup.service -n 50"
+fi
+
+# --- 5. Files -------------------------------------------------------------------
+
+# The files a release owns are the ones its SHA256SUMS lists, plus that file.
+listed() { awk '{ print $2 }' "$1/SHA256SUMS" | sort; }
+
+copy_release() {
+  local from=$1 to=$2 rel
+  while read -r rel; do
+    mkdir -p "$to/$(dirname "$rel")"
+    cp -a "$from/$rel" "$to/$rel"
+  done < <(listed "$from")
+  cp -a "$from/SHA256SUMS" "$to/SHA256SUMS"
+}
+
+# Replace the release in /opt/statcat with the one in $1, removing what the
+# current one has and that one does not.
+put_release() {
+  local from=$1 rel
+  while read -r rel; do
+    rm -f "$rel"
+  done < <(comm -23 <(listed .) <(listed "$from"))
+  copy_release "$from" .
+}
+
+migrations_applied() {
+  # Single quotes on purpose: the database container's shell expands these.
+  # shellcheck disable=SC2016
+  compose exec -T db sh -c \
+    'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "select count(*) from drizzle.__drizzle_migrations"' |
+    tr -d '[:space:]'
+}
+
+say "Keeping a copy of $current in $PREVIOUS"
+rm -rf "$PREVIOUS"
+mkdir -p "$PREVIOUS"
+copy_release . "$PREVIOUS"
+
+applied_before=$(migrations_applied)
+[[ $applied_before =~ ^[0-9]+$ ]] || fail 'could not count the applied migrations. Nothing has changed.'
+started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+
+log() { printf '%s %s -> %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$current" "$version" "$1" >>"$LOG"; }
+notify() {
+  printf '%s\n' "$2" | ops/backup/notify.sh "$1" || true
+}
+
+healthy() {
+  local _
+  for _ in $(seq 1 30); do
+    curl -fsS -o /dev/null "$HEALTH_URL" 2>/dev/null && return 0
+    sleep 2
+  done
+  return 1
+}
+
+# --- 6. Migrate, restart, check ---------------------------------------------------
+
+apply() {
+  say 'Putting the new release in place'
+  put_release "$new" || return 1
+  # Bank balances' key, if .env has none yet (it never replaces one).
+  if [ -x ops/bank-key ]; then ops/bank-key >/dev/null || return 1; fi
+  say 'Running migrations'
+  ops/statcat-tool npx drizzle-kit migrate </dev/null || return 1
+  say 'Restarting on the new images'
+  compose up -d --wait --wait-timeout 300 || return 1
+  say 'Checking the app and the migrations'
+  healthy || return 1
+  local files applied
+  files=$(ops/statcat-tool sh -c 'ls drizzle/*.sql | wc -l' </dev/null | tr -d '[:space:]')
+  applied=$(migrations_applied)
+  if [ "$files" != "$applied" ]; then
+    echo "The release has $files migrations, but the database has $applied." >&2
+    return 1
+  fi
+}
+
+if apply; then
+  log ok
+  notify "Statcat updated to $version" "$(hostname) now runs Statcat $version (was $current)."
+  say "Updated to $version. Sign in, open a page the release changed, and save one entry."
+  exit 0
+fi
+
+# --- 7. Roll back -----------------------------------------------------------------
+
+compose logs --tail 50 app >&2 || true
+applied_after=$(migrations_applied || true)
+if ! [[ $applied_after =~ ^[0-9]+$ ]]; then
+  # The database did not answer, so there is no telling whether a migration
+  # went in. Saying one did sent whoever read it to restore a database that
+  # may be as it was; putting the old release back could run it on a schema
+  # it does not know. Neither, then, until someone has looked.
+  log "failed, and the applied migrations could not be counted afterwards; not rolled back"
+  notify "Statcat update to $version failed" \
+    "The update on $(hostname) failed, and the database did not answer afterwards. It was not rolled back and needs attention."
+  fail "the update to $version failed, and the database did not answer when asked how
+  many migrations are applied ($applied_before before the update), so nothing was
+  rolled back. See $RUNBOOK, 'When an update fails', for how to count them and
+  what to do for each answer."
+fi
+if [ "$applied_after" != "$applied_before" ]; then
+  log "failed after migrating ($applied_before -> $applied_after migrations), not rolled back"
+  notify "Statcat update to $version failed" \
+    "The update on $(hostname) applied migrations and then failed. It was not rolled back."
+  fail "the update to $version failed after applying migrations ($applied_before -> $applied_after).
+  The $current app may not run on the new schema, so nothing was rolled back.
+  Either fix forward with a new release, or restore the database to just before
+  $started (UTC) as ops/BACKUP.md, section 8, describes, then put $current back:
+  ops/update --from-dir $PROD_DIR/$PREVIOUS --allow-downgrade --no-backup"
+fi
+
+say "The update failed before any migration was applied. Putting $current back"
+put_release "$PREVIOUS"
+if compose up -d --wait --wait-timeout 300 && healthy; then
+  log "failed, rolled back to $current"
+  notify "Statcat update to $version failed" \
+    "The update on $(hostname) failed and was rolled back. It still runs $current."
+  fail "the update to $version failed and was rolled back. This install runs $current again. The app's last log lines are above."
+fi
+log "failed, and the rollback to $current did not come up healthy"
+notify "Statcat update to $version failed" \
+  "The update on $(hostname) failed, and the rollback did not come up healthy. It needs attention."
+fail "the update failed, and $current did not come back healthy either. Check: docker compose ps; docker compose logs app"
+}

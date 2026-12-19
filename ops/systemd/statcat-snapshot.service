@@ -1,0 +1,29 @@
+# Writes a verified snapshot to the backup drive when it is plugged in.
+#
+# Started by the drive's mount, not by a timer: the drive lives away from the
+# install machine, so the moment it is connected is the moment to use it. The script
+# takes at most one snapshot a day, restores it into a throwaway database to
+# prove it, unmounts the drive, and emails that it is safe to unplug.
+
+[Unit]
+Description=Statcat snapshot to the backup drive
+Documentation=file:/opt/statcat/ops/BACKUP.md
+# Ordered after the mount but not Requires= it: the script unmounts the drive
+# itself when it is done, and with Requires= that could stop this unit mid-run.
+After=mnt-statcat.mount docker.service
+Requires=docker.service
+OnFailure=statcat-alert@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/statcat
+# Without this, `docker compose` in /opt/statcat reads compose.yaml -- the
+# development stack -- and would snapshot the development database.
+Environment=COMPOSE_FILE=compose.prod.yaml
+ExecStart=/opt/statcat/ops/backup/snapshot.sh /mnt/statcat
+TimeoutStartSec=1h
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=mnt-statcat.mount

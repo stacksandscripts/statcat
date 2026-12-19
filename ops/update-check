@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# Look for a newer Statcat release, and record what was found.
+#
+#   ops/update-check
+#
+# Run weekly by statcat-update-check.timer, or by hand. It only looks: it never
+# updates anything. The installer applies an update with ops/update.
+#
+# It asks the registry for the newest release tag, from inside the release's
+# tool image on Docker's default network. Published releases are public, so
+# it asks as anyone would; if this machine has a registry login
+# (~/.docker/config.json), it uses that. It sends nothing about the install.
+# It then records the result in release_checks, which the Settings page reads
+# to tell the owner a release is waiting. The first time it sees a release
+# newer than the one installed, it emails the install's owner.
+#
+# Under systemd it runs as root, so it hands itself to the user who owns
+# /opt/statcat, whose registry login, if there is one, is the one used.
+{
+set -euo pipefail
+
+readonly PROD_DIR=/opt/statcat
+readonly COMPOSE_FILE_NAME=compose.prod.yaml
+readonly VERSION_RE='^v[0-9]+\.[0-9]+\.[0-9]+$'
+
+say() { printf '==> %s\n' "$*"; }
+fail() {
+  printf 'ops/update-check: %s\n' "$*" >&2
+  exit 1
+}
+
+if [ "${1:-}" = -h ] || [ "${1:-}" = --help ]; then
+  sed -n '2,/^$/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'
+  exit 0
+fi
+[ "$#" -eq 0 ] || fail 'takes no arguments. See --help.'
+
+owner=$(stat -c %U "$PROD_DIR")
+if [ "$(id -u)" -eq 0 ] && [ "$owner" != root ]; then
+  exec runuser -u "$owner" -- "$PROD_DIR/ops/update-check"
+fi
+cd "$PROD_DIR"
+
+value() {
+  local line
+  line=$(grep -m1 "^$1=" release.env 2>/dev/null || true)
+  printf '%s' "${line#*=}"
+}
+current=$(value STATCAT_VERSION)
+tool=$(value STATCAT_TOOL_IMAGE)
+if ! [[ $current =~ $VERSION_RE ]]; then
+  say "This install runs \"$current\", which is not a release; nothing to check."
+  exit 0
+fi
+[ -n "$tool" ] || fail 'release.env names no tool image.'
+
+# The owner role, as the backup scripts use it; the app role may only read.
+db() {
+  # shellcheck disable=SC2016  # the database container's shell expands these
+  docker compose -f "$COMPOSE_FILE_NAME" exec -T db sh -c \
+    'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAq' |
+    sed -n 1p | tr -d '[:space:]'
+}
+
+config=${DOCKER_CONFIG:-$HOME/.docker}/config.json
+latest=''
+detail=''
+err=$(mktemp)
+trap 'rm -f "$err"' EXIT
+login=()
+login_arg=()
+if [ -r "$config" ]; then
+  login=(-v "$config:/run/docker-config.json:ro")
+  login_arg=(--config /run/docker-config.json)
+fi
+if ! latest=$(docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
+  "${login[@]}" \
+  "$tool" node scripts/release/latest-tag.ts "${login_arg[@]}" 2>"$err"); then
+  detail=$(sed -n 1p "$err" | sed 's/^latest-tag: //' | cut -c1-200)
+  latest=''
+fi
+
+if [[ $latest =~ $VERSION_RE ]]; then
+  previous=$(echo "SELECT latest_version FROM release_checks WHERE status = 'ok' ORDER BY checked_at DESC, id DESC LIMIT 1" | db)
+  echo "INSERT INTO release_checks (current_version, latest_version, status) VALUES ('$current', '$latest', 'ok')" | db >/dev/null
+  newest=$(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -n 1)
+  if [ "$newest" = "$current" ]; then
+    say "Statcat $current is the newest release."
+    exit 0
+  fi
+  say "Statcat $latest is available; this install runs $current."
+  if [ "$latest" != "$previous" ]; then
+    printf 'Statcat %s is available. %s runs %s.\n\nThe installer applies it with: cd %s && ops/update %s\n' \
+      "$latest" "$(hostname)" "$current" "$PROD_DIR" "$latest" |
+      ops/backup/notify.sh "Statcat $latest is available" || true
+  fi
+  exit 0
+fi
+
+# Record the failure with a fixed description, never the raw error text.
+case "$detail" in
+  *'credential helper'*) reason='registry login is in a credential helper' ;;
+  *'asks for a login'*) reason='the registry asks for a login' ;;
+  *'refused the login'*) reason='the registry refused the login' ;;
+  *) reason='could not reach the registry' ;;
+esac
+echo "INSERT INTO release_checks (current_version, status, detail) VALUES ('$current', 'failed', '$reason')" | db >/dev/null
+fail "the check failed: ${detail:-$reason}"
+}

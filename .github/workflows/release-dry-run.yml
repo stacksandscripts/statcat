@@ -1,0 +1,35 @@
+name: Release dry run
+
+# Proves the release path on every pull request into main (the release
+# candidate), before a tag depends on it:
+# builds, pushes and signs the images and the bundle under a test-only prefix
+# (ghcr.io/<owner>/statcat-ci-*, tag pr-<number>), then verifies them as an
+# install would. Installs never accept these: their signatures name a pull
+# request ref, not a release tag (ops/verify-release).
+
+# Not on pull requests into development: at about 15 billable minutes it is the
+# heaviest check, and it proves the release path, not the change. See the tiers
+# at the top of ci.yml.
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  images:
+    name: Images
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    uses: ./.github/workflows/release-images.yml
+    with:
+      version: pr-${{ github.event.pull_request.number }}
+      image-prefix: 'ghcr.io/stacksandscripts/statcat-ci'
+      dry-run: true

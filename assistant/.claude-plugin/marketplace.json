@@ -1,0 +1,12 @@
+{
+  "name": "statcat",
+  "description": "Statcat's plugin for Claude Code, from your own install.",
+  "owner": { "name": "Statcat" },
+  "plugins": [
+    {
+      "name": "statcat",
+      "source": "./",
+      "description": "Read your Statcat books from Claude Code, and propose entries for a person to confirm."
+    }
+  ]
+}

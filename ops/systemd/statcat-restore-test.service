@@ -1,0 +1,31 @@
+# Weekly proof that the backups restore.
+#
+# A backup nobody has restored is a hope, not a backup. This restores to a
+# specific write-ahead log position on a scratch cluster, compares the figures,
+# and throws the copy away. The live database is never touched.
+
+[Unit]
+Description=Statcat weekly restore test
+Documentation=file:/opt/statcat/ops/BACKUP.md
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+OnFailure=statcat-alert@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/statcat
+# Without this, `docker compose` in /opt/statcat reads compose.yaml -- the
+# development stack -- and anything that recreates a container would rebuild
+# production's database from the development definition.
+Environment=COMPOSE_FILE=compose.prod.yaml
+# From Backblaze, the only pgBackRest repository. At this size the download is
+# a few megabytes, so proving the offsite copy weekly costs nothing. The
+# quarterly drill in the runbook still restores it onto different hardware.
+ExecStart=/opt/statcat/ops/backup/restore-test.sh
+TimeoutStartSec=2h
+Nice=15
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target

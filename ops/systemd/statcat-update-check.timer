@@ -1,0 +1,14 @@
+# Thursday morning, clear of Monday's backup and Wednesday's restore test.
+
+[Unit]
+Description=Statcat weekly check for a newer release
+Documentation=file:/opt/statcat/docs/RUNBOOK.md
+
+[Timer]
+OnCalendar=Thu *-*-* 04:00:00
+Persistent=true
+RandomizedDelaySec=1h
+AccuracySec=1m
+
+[Install]
+WantedBy=timers.target

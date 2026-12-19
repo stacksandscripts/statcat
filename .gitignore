@@ -1,0 +1,44 @@
+# Dependencies
+node_modules
+.pnp
+.pnp.js
+
+# Build output
+.next/
+out/
+build/
+.bridge/
+next-env.d.ts
+
+# Test output
+coverage/
+playwright-report/
+test-results/
+blob-report/
+.playwright/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!.env.test.example
+
+# Backups, source workbooks, and anything holding real financial data
+*.xlsx
+*.xls
+*.csv
+*.dump
+*.sql.gz
+/backups/
+/ops/secrets/
+/ops/mail/
+/ops/identity/
+
+# Editor and OS
+.DS_Store
+*.pem
+.idea/
+.vscode/
+*.log
+.tsbuildinfo
+*.tsbuildinfo

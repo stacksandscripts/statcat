@@ -1,0 +1,19 @@
+# Monday at midnight, as asked for.
+
+[Unit]
+Description=Statcat weekly backup to Backblaze
+Documentation=file:/opt/statcat/ops/BACKUP.md
+
+[Timer]
+OnCalendar=Mon *-*-* 00:00:00
+# Runs a missed backup as soon as the machine is back rather than waiting a
+# week. A machine that was unplugged on Sunday night is the likely case.
+Persistent=true
+# Without this every machine with this timer would hit Backblaze at the same
+# instant. It matters less with one shop than with a fleet, but it also keeps
+# the backup off the exact stroke of midnight, where a clock change lives.
+RandomizedDelaySec=15m
+AccuracySec=1m
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,65 @@
+name: Release
+
+# Publishes a release when the owner pushes a tag like v1.2.3 on main.
+#
+#   1. The tag must be v<major>.<minor>.<patch> and its commit must be on main.
+#   2. Every CI check runs again on that exact commit (ci.yml, called).
+#   3. The images and the bundle are built, pushed to GHCR
+#      (ghcr.io/<owner>/statcat-*), signed and then verified the way an
+#      install verifies them (release-images.yml).
+#
+# Customers' machines update to the bundle this publishes, never to a branch.
+
+on:
+  push:
+    tags: ['v*']
+
+# One release at a time per tag; never cancel a release half-pushed. The name
+# must differ from ci.yml's group (which, called from here, is "Release-<ref>";
+# group names ignore case), or the called CI would wait on this run forever.
+concurrency:
+  group: statcat-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    name: Check the tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The tag is a release version on main
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::$TAG is not a release tag (v1.2.3)."
+            exit 1
+          fi
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$TAG points at a commit that is not on main."
+            exit 1
+          fi
+
+  ci:
+    name: CI
+    needs: tag
+    uses: ./.github/workflows/ci.yml
+
+  images:
+    name: Images
+    needs: ci
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    uses: ./.github/workflows/release-images.yml
+    with:
+      version: ${{ github.ref_name }}
+      # The names ops/update and ops/update-check look for (statcat-bundle).
+      image-prefix: ghcr.io/stacksandscripts/statcat

@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Run one command in the release's tool image, beside production's database.
+#
+#   ops/statcat-tool npx drizzle-kit migrate
+#   ops/statcat-tool npm run setup -- code
+#
+# The owner runs this on the install machine, from /opt/statcat, during an
+# install or a deploy. See docs/RUNBOOK.md. It is a production tool: it joins
+# production's internal network, where the database answers as `db`.
+#
+# Why a container and not the host's Node: PostgreSQL publishes no port in
+# production (compose.prod.yaml), so the only way to reach it is from inside
+# the `statcat_backend` network that compose creates for the `statcat` project.
+#
+# The image is the release's signed tool image (STATCAT_TOOL_IMAGE in
+# /opt/statcat/release.env, pinned by digest): Node, drizzle-kit, the
+# migrations and the admin commands, built by CI. Nothing is installed here,
+# which matters because that network has no route to the internet. Setting
+# STATCAT_TOOL_IMAGE in the environment runs another release's tool instead.
+#
+# No credential passes through here. The install's .env is mounted read-only
+# at /app/.env, and drizzle.config.ts and the admin commands read
+# MIGRATION_DATABASE_URL (the statcat_owner role) from it themselves.
+set -euo pipefail
+
+readonly PROD_DIR=/opt/statcat
+readonly NETWORK=statcat_backend
+readonly PINNED='^[a-z0-9][a-z0-9._/:-]*@sha256:[0-9a-f]{64}$'
+
+if [ "$#" -eq 0 ]; then
+  echo "usage: ops/statcat-tool <command> [args...]" >&2
+  echo "  e.g. ops/statcat-tool npx drizzle-kit migrate" >&2
+  exit 64
+fi
+
+image=${STATCAT_TOOL_IMAGE:-}
+if [ -z "$image" ]; then
+  image=$(grep -m1 '^STATCAT_TOOL_IMAGE=' "$PROD_DIR/release.env" 2>/dev/null | cut -d= -f2- || true)
+fi
+if ! [[ $image =~ $PINNED ]]; then
+  echo "ops/statcat-tool: no tool image pinned by digest in $PROD_DIR/release.env (got \"$image\")." >&2
+  exit 1
+fi
+
+# Interactive only when there is a terminal, so a non-interactive shell does
+# not fail with "the input device is not a TTY".
+tty_flags=(-i)
+if [ -t 0 ] && [ -t 1 ]; then
+  tty_flags=(-it)
+fi
+
+exec docker run --rm "${tty_flags[@]}" \
+  --user "$(id -u):$(id -g)" -e HOME=/tmp \
+  --network "$NETWORK" \
+  -v "$PROD_DIR/.env:/app/.env:ro" -w /app \
+  "$image" "$@"

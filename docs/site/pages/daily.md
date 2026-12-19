@@ -1,0 +1,123 @@
+The books are kept one day at a time. Each day in each shop has its own page
+holding that day's counter revenue, product sales, returns, expenses and
+credit payments.
+
+![A day's page, with revenue, product sales and expenses](shots/day.png "One day's page.")
+
+## Finding a day
+
+- **Record today** in the menu opens today's page for your shop.
+- **Days** lists every day with its revenue and expenses. Select a day to open
+  it.
+
+"Today" follows the business's timezone, set in Settings, not the clock of the
+device you are holding.
+
+## Counter revenue
+
+Counter revenue is the day's takings over the counter, typed as one figure
+when the day is counted.
+
+1. Open the day and go to **Counter revenue**.
+2. Type the counted total. If the shop has
+   [counter lines](shops.html#counter-lines), type each line's figure and the
+   day's total is their sum. Type what was taken, tax included: where the
+   owner has said a line's takings have
+   [sales tax in them](shops.html#sales-tax-in-a-lines-takings), the form says
+   so under the field, and the day shows its revenue after the tax.
+3. Add a note if something about the day is worth remembering, then save.
+
+Each day holds one counter revenue entry per shop. Once it is recorded, the
+page shows it with a **Correct or void** link for administrators and the
+owner; members cannot change it.
+
+## Till check
+
+A till check compares the cash in the till with what should be there. It is
+optional, and takes four figures:
+
+| Figure            | What to type                                                   |
+| ----------------- | -------------------------------------------------------------- |
+| Cash at the start | What was in the till before the day's trade. Blank is nothing. |
+| Cash taken        | Cash from sales and payments. Leave out card and transfers.    |
+| Cash paid out     | Expenses, refunds or anything else paid from the till.         |
+| Cash counted      | What is in the till now.                                       |
+
+1. Open the day and choose **Check the till**.
+2. Type the figures. The form starts with what the till was last counted
+   with, and shows what should be in the till (start, plus taken, less paid
+   out) and whether the count is **over**, **short** or **balanced** before
+   you save.
+3. Add a note if you know why it is off, then save.
+
+The till check measures the till. It changes no revenue, expense or profit
+figure. A day is checked once. If a figure was wrong, an administrator or the
+owner voids the check with a reason, and the till is checked again. The
+Reports page lists the checks in its range and adds up what was over or
+short.
+
+## Product sales
+
+If Products & stock is switched on, sales of particular products are recorded
+on the day's page with **Record sale**.
+
+- Choose the product, its size (and variant, if it has them), and the
+  quantity. The form starts with the product's saved selling price, which you
+  can change for this sale.
+- A product sold by weight can be sold by its actual weight at a price per
+  unit. The form shows the rounded total before you save.
+- A line can take a **discount**, as an amount or a percent.
+- The quantity sold comes out of that shop's stock. A sale that would take
+  stock below zero is refused.
+
+Several products for one buyer, or a sale that needs a document, is better
+recorded as an [invoice](invoices.html).
+
+## Returns
+
+Goods brought back are recorded with **Return** beside the original sale
+line, dated the day they came back, with a reason.
+
+- Return some or all of a line. More than was sold is refused.
+- Statcat works out the refund from what the line was sold for, after its
+  discount and with its tax.
+- Tick restock if the goods go back on the shelf, and they return to stock.
+- A charge line, such as delivery or a fee, offers **Refund** instead:
+  nothing comes back to the shelf, only the money.
+- A cash refund comes off that day's product sales. On a credit sale, the
+  return can come off what the buyer owes instead. If the return is more
+  than is still owed, the rest is paid back, up to what the buyer has paid.
+
+## Expenses
+
+The **Expenses** section of the day's page records money going out that day: the
+amount, its category, who was paid, and a note.
+
+- Staff pay names the person paid. Every other category names a payee from
+  the Lists page.
+- Money owed to a supplier but not yet paid is a **bill**, not an expense.
+  See [Expenses and bills](bills.html).
+
+## Credit payments
+
+If Credit is switched on, payments received from credit buyers on that day are
+listed on the day's page. They are recorded on the
+[Credit](credit-and-loans.html) page.
+
+## Good to know
+
+- **Dates up to seven days ahead.** An entry can be dated at most seven days
+  after today, so a mistyped year is refused instead of being filed where no
+  report shows it. An entry cannot be dated before 1 January 2000 either; the
+  owner can move that back for older records.
+- **No double entries.** If you tap Save twice, or the connection drops and
+  the form is sent again, the second attempt finds the entry the first one
+  made.
+- **Your typing is kept.** If a save is refused, the form keeps what you
+  typed and says what to fix.
+- **Closed periods.** A day inside a closed period cannot take new entries.
+  See [Corrections and closed periods](corrections.html).
+- **On a phone.** Every page works at phone width. Tables restack into
+  labelled cards.
+
+![A day's page on a phone](shots/day-phone.png 'The same day on a phone.')

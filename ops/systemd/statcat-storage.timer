@@ -1,0 +1,14 @@
+# Daily, early morning in the machine's local time, so a "disk nearly full"
+# email is waiting before the shops open rather than arriving mid-trade.
+
+[Unit]
+Description=Statcat storage check
+Documentation=file:/opt/statcat/ops/BACKUP.md
+
+[Timer]
+OnCalendar=*-*-* 06:00:00
+Persistent=true
+AccuracySec=5m
+
+[Install]
+WantedBy=timers.target

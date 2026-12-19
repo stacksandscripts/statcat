@@ -1,0 +1,67 @@
+name: Documentation site
+
+# Builds the documentation site (docs/site, with the install pages cut from
+# docs/RUNBOOK.md, ops/BACKUP.md and ops/SECURITY.md) and publishes it to
+# GitHub Pages. Published from main only, so the site describes what installs
+# can run. `npm run docs:build` builds the same site locally.
+#
+# Pages must be switched on once for the repository: Settings, Pages, Source,
+# "GitHub Actions". The deploy job is skipped while the repository is private.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'ops/BACKUP.md'
+      - 'ops/SECURITY.md'
+      - 'public/brand/**'
+      - 'public/fonts/**'
+      - 'scripts/docs-site/**'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run docs:build
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: out/docs-site
+
+  deploy:
+    name: Publish to GitHub Pages
+    needs: build
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

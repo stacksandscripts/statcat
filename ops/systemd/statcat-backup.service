@@ -1,0 +1,32 @@
+# Weekly full backup to Backblaze.
+#
+# Backblaze is pgBackRest's only repository, and also receives every WAL segment
+# as it closes, so between them this unit and archiving give the fifteen-minute
+# recovery point. The backup drive is not involved: it takes its own snapshot
+# whenever it is plugged in (statcat-snapshot.service).
+
+[Unit]
+Description=Statcat weekly backup to Backblaze
+Documentation=file:/opt/statcat/ops/BACKUP.md
+# Postpones the run rather than failing it if the stack is still coming up.
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+OnFailure=statcat-alert@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/statcat
+# Without this, `docker compose` in /opt/statcat reads compose.yaml -- the
+# development stack -- and anything that recreates a container would rebuild
+# production's database from the development definition.
+Environment=COMPOSE_FILE=compose.prod.yaml
+ExecStart=/opt/statcat/ops/backup/backup.sh full
+# A backup of this size takes minutes; an hour is the point at which something
+# has clearly hung rather than merely being slow on a poor connection.
+TimeoutStartSec=1h
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target

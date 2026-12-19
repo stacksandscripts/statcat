@@ -1,0 +1,24 @@
+{
+  "name": "statcat",
+  "displayName": "Statcat",
+  "version": "0.0.0",
+  "description": "Connects Claude Code to your own Statcat install over your tailnet, with a guide to reading the books and proposing entries for a person to confirm.",
+  "author": { "name": "Statcat" },
+  "license": "AGPL-3.0-only",
+  "keywords": ["statcat", "bookkeeping", "shops", "mcp"],
+  "userConfig": {
+    "url": {
+      "type": "string",
+      "title": "Statcat address",
+      "description": "The address on Statcat's AI access page, such as https://shop.example.ts.net:8443/mcp.",
+      "required": true
+    },
+    "key": {
+      "type": "string",
+      "title": "Key",
+      "description": "The key the owner made for this computer on the AI access page. Kept in Claude Code's credential store, not in a settings file.",
+      "sensitive": true,
+      "required": true
+    }
+  }
+}

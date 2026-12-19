@@ -1,0 +1,8 @@
+.next/
+.bridge/
+node_modules/
+coverage/
+playwright-report/
+test-results/
+drizzle/**/*.sql
+package-lock.json

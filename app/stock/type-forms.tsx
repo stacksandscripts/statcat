@@ -1,0 +1,258 @@
+'use client';
+
+import { useActionState, useState } from 'react';
+import { useKeptForm } from '@/components/use-kept-form';
+import { ShopField } from '@/components/shop-field';
+import {
+  amountUnitWord,
+  UNIT_KINDS,
+  WEIGHT_UNITS,
+  type Measure,
+  type UnitKind,
+} from '@/lib/products';
+import type { FormState } from '@/app/days/actions';
+import { saveCatalogRowActive, saveProductSize, saveProductType } from './actions';
+import { ConfirmAction } from '@/components/confirm-action';
+import { LIST_NAME_MAX } from '@/lib/text-limits';
+import { FieldError } from '@/components/field-error';
+
+const EMPTY: FormState = {};
+
+/**
+ * Adds a product type: its name, whether its products are sold by weight or
+ * by count, and for weight the unit amounts are shown in and the one cost is
+ * per. How it is measured is fixed once a product uses it, so the choice is
+ * said plainly here.
+ */
+export function AddProductTypeForm() {
+  const { state, pending, form } = useKeptForm(saveProductType, EMPTY);
+  // Controlled, so the unit fields follow it; a reset after a save keeps it.
+  const [unitKind, setUnitKind] = useState<UnitKind>('weight');
+  return (
+    <form {...form} className="stack" aria-busy={pending}>
+      <ShopField />
+      <div className="fields">
+        <div className="field">
+          <label htmlFor="type-name">Type name</label>
+          <input
+            id="type-name"
+            name="name"
+            placeholder="Coffee, Candle, Soap…"
+            maxLength={LIST_NAME_MAX}
+            required
+            disabled={pending}
+          />
+          <FieldError message={state.fieldErrors?.name} />
+        </div>
+        <div className="field">
+          <label htmlFor="type-unit">Sold</label>
+          <select
+            id="type-unit"
+            name="unitKind"
+            value={unitKind}
+            onChange={(event) => setUnitKind(event.target.value as UnitKind)}
+            disabled={pending}
+            aria-describedby="type-unit-help"
+          >
+            {UNIT_KINDS.map((kind) => (
+              <option key={kind.value} value={kind.value}>
+                {kind.label}
+              </option>
+            ))}
+          </select>
+          <p id="type-unit-help" className="muted small">
+            Fixed once a product uses the type. A type sold by count is sold each, and in any packs
+            of several you add to it, such as a case of 12.
+          </p>
+          <FieldError message={state.fieldErrors?.unitKind} />
+        </div>
+        {unitKind === 'weight' ? (
+          <>
+            <div className="field">
+              <label htmlFor="type-measure-unit">Amounts in</label>
+              <select
+                id="type-measure-unit"
+                name="measureUnit"
+                defaultValue="g"
+                disabled={pending}
+                aria-describedby="type-measure-help"
+              >
+                {WEIGHT_UNITS.map((unit) => (
+                  <option key={unit.value} value={unit.value}>
+                    {unit.plural} ({unit.value})
+                  </option>
+                ))}
+              </select>
+              <p id="type-measure-help" className="muted small">
+                Stock, sizes and deliveries are shown and typed in this.
+              </p>
+            </div>
+            <div className="field">
+              <label htmlFor="type-cost-unit">Cost per</label>
+              <select
+                id="type-cost-unit"
+                name="costUnit"
+                defaultValue="lb"
+                disabled={pending}
+                aria-describedby="type-cost-help"
+              >
+                {WEIGHT_UNITS.map((unit) => (
+                  <option key={unit.value} value={unit.value}>
+                    {unit.singular[0]!.toUpperCase() + unit.singular.slice(1)} ({unit.value})
+                  </option>
+                ))}
+              </select>
+              <p id="type-cost-help" className="muted small">
+                What a product&apos;s cost is entered per, often how the supplier prices it. Both
+                are fixed once a product uses the type.
+              </p>
+            </div>
+          </>
+        ) : null}
+      </div>
+      <div className="form-actions">
+        <button type="submit" disabled={pending}>
+          {pending ? 'Adding…' : 'Add type'}
+        </button>
+      </div>
+      {state.error ? (
+        <p className="error" role="alert">
+          {state.error}
+        </p>
+      ) : state.ok ? (
+        <p className="success" role="status">
+          Type added.
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
+/**
+ * Adds a size a type is sold in: a label and how much is in one. In the
+ * type's weight unit (grams, kilograms…) for a type sold by weight; whole
+ * units for one sold by count, such as a case of 12.
+ */
+export function AddProductSizeForm({
+  typeId,
+  typeName,
+  measure,
+}: {
+  typeId: number;
+  typeName: string;
+  measure: Measure;
+}) {
+  const counted = measure.unitKind === 'count';
+  const unit = amountUnitWord(measure);
+  const { state, pending, form } = useKeptForm(saveProductSize, EMPTY);
+  const prefix = `size-${typeId}`;
+  return (
+    <form
+      {...form}
+      className="inline-form size-add-form"
+      aria-busy={pending}
+      aria-label={`Add a size to ${typeName}`}
+    >
+      <ShopField />
+      <input type="hidden" name="typeId" value={typeId} />
+      <input
+        id={`${prefix}-label`}
+        name="label"
+        placeholder={counted ? 'Size, e.g. Case of 12' : 'Size, e.g. 250 g bag'}
+        aria-label={`New size of ${typeName}`}
+        maxLength={50}
+        required
+        disabled={pending}
+      />
+      <input
+        id={`${prefix}-amount`}
+        name="amount"
+        inputMode={counted ? 'numeric' : 'decimal'}
+        placeholder={unit}
+        aria-label={`${unit} in the new size of ${typeName}`}
+        required
+        disabled={pending}
+      />
+      <button type="submit" className="secondary small" disabled={pending}>
+        {pending ? 'Adding…' : 'Add size'}
+      </button>
+      {state.error || state.fieldErrors ? (
+        <p className="error" role="alert">
+          {state.error ?? Object.values(state.fieldErrors ?? {})[0]}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
+/** Retires a product type or a size from the forms, or brings it back. */
+export function CatalogRowActiveForm({
+  table,
+  id,
+  version,
+  label,
+  active,
+  noun,
+}: {
+  table: 'product_types' | 'product_sizes';
+  id: number;
+  version: number;
+  label: string;
+  active: boolean;
+  /** Said on the button, "Retire type", where a bare "Retire" would be unclear. */
+  noun?: string;
+}) {
+  const [state, action, pending] = useActionState(saveCatalogRowActive, EMPTY);
+  const fields = (
+    <>
+      <input type="hidden" name="table" value={table} />
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="version" value={version} />
+      <input type="hidden" name="active" value={active ? 'false' : 'true'} />
+    </>
+  );
+  const problem = state.error ? (
+    <p className="error" role="alert">
+      {state.error}
+    </p>
+  ) : null;
+  const suffix = noun ? ` ${noun}` : '';
+  if (active) {
+    return (
+      <div className="inline-form">
+        <ConfirmAction
+          trigger={`Retire${suffix}`}
+          triggerClassName="ghost small"
+          title={`Retire ${label}?`}
+          confirm={`Retire ${label}`}
+          cancel="Keep it in use"
+          action={action}
+          pending={pending}
+          fields={fields}
+          formLabel={`Retire ${label}`}
+        >
+          <p>{label} stops being offered when something new is added or recorded.</p>
+          <p className="muted small">
+            Nothing is deleted. What already uses it keeps it, and you can reactivate it.
+          </p>
+        </ConfirmAction>
+        {problem}
+      </div>
+    );
+  }
+  return (
+    <form
+      action={action}
+      className="inline-form"
+      aria-busy={pending}
+      aria-label={`Reactivate ${label}`}
+    >
+      <ShopField />
+      {fields}
+      <button type="submit" className="ghost small" disabled={pending}>
+        {pending ? 'Reactivating…' : `Reactivate${suffix}`}
+      </button>
+      {problem}
+    </form>
+  );
+}

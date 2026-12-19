@@ -1,0 +1,25 @@
+# The backup drive, mounted when it is plugged in.
+#
+# Found by filesystem label rather than device name, so it does not matter which
+# port it goes into, and a replacement drive works as soon as it is formatted
+# with the same label (ops/BACKUP.md, "Preparing a backup drive").
+#
+# Installed into the drive's device unit: `systemctl enable mnt-statcat.mount`
+# makes plugging the drive in mount it, and mounting it starts
+# statcat-snapshot.service. The unit name must match the mount point; systemd
+# refuses a mount unit whose name does not.
+
+[Unit]
+Description=Statcat backup drive
+Documentation=file:/opt/statcat/ops/BACKUP.md
+
+[Mount]
+What=/dev/disk/by-label/STATCAT_BACKUP
+Where=/mnt/statcat
+Type=ext4
+# Nothing on the drive is ever executed, and nothing on it should be treated as
+# a device or run with raised privileges.
+Options=nosuid,nodev,noexec,noatime
+
+[Install]
+WantedBy=dev-disk-by\x2dlabel-STATCAT_BACKUP.device

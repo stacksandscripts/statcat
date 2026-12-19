@@ -1,0 +1,19 @@
+# Records how much space the database and the disk use, for the Backups page,
+# and emails the owner when the disk is nearly full. A full disk stops the
+# database and every backup without any job failing first.
+
+[Unit]
+Description=Statcat storage check
+Documentation=file:/opt/statcat/ops/BACKUP.md
+Requires=docker.service
+After=docker.service
+OnFailure=statcat-alert@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/statcat
+# Without this, `docker compose` in /opt/statcat reads compose.yaml -- the
+# development stack -- and would measure the development database.
+Environment=COMPOSE_FILE=compose.prod.yaml
+ExecStart=/opt/statcat/ops/backup/storage.sh
+Nice=10

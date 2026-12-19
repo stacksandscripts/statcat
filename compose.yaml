@@ -1,0 +1,99 @@
+# Development stack.
+#
+# Runs PostgreSQL only. The application runs on the host with `npm run dev`, so
+# edits reload immediately without rebuilding an image.
+#
+#   cp .env.example .env
+#   docker compose up -d
+#   npm run dev
+#
+# PostgreSQL is published to the loopback interface only, never to the LAN or
+# the tailnet.
+
+# Pinned, so this stack is the same project wherever it is started from. The
+# name used to come from the directory: run in /opt/statcat, this file became
+# project "statcat", production's, and its db service would have replaced the
+# production database container and mounted statcat_db_data. See lib/ports.ts.
+# The rename to Statcat once set this to "statcat" as well, which made the two
+# stacks one project again: on a machine with an install, `docker compose up`
+# here would have replaced production's database container with this one.
+name: statcat-dev
+
+services:
+  db:
+    # Built rather than pulled, because pgBackRest must live where the data
+    # directory is: archive_command is executed by PostgreSQL itself.
+    build:
+      context: ./ops/postgres
+    image: statcat-postgres:18
+    restart: unless-stopped
+    # An init process as PID 1, so PostgreSQL is not. pgBackRest's asynchronous
+    # archiver detaches from the process that started it, and an orphan is
+    # adopted by PID 1. When PostgreSQL 18 is PID 1 and such a process exits with
+    # an error, it treats the exit as a crashed backend and restarts every
+    # connection. Archiving fails whenever Backblaze is unreachable, so without
+    # this the database restarted every few seconds through an internet outage.
+    # Found rehearsing the launch on 2026-10-03; tests/unit/compose.test.ts.
+    init: true
+    # Settings are passed as flags rather than a mounted config file: include_dir
+    # is only valid inside postgresql.conf, and an initdb script would apply
+    # only to a database being created for the first time. These take effect on
+    # an existing data directory, and are visible in review.
+    command:
+      - postgres
+      - -c
+      - wal_level=replica
+      - -c
+      - archive_mode=on
+      # pgBackRest pushes each completed segment to every configured repository,
+      # so the offsite copy shares the local recovery point with no sync job.
+      - -c
+      - archive_command=pgbackrest --stanza=statcat archive-push %p
+      # The recovery-point objective. A quiet shop can take a long time to fill
+      # a 16MB segment, so one is closed every fifteen minutes regardless; a
+      # mostly-empty segment compresses to a few kilobytes.
+      - -c
+      - archive_timeout=900
+      - -c
+      - max_wal_senders=3
+      - -c
+      - wal_keep_size=256MB
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-statcat}
+      POSTGRES_USER: ${POSTGRES_USER:-statcat_owner}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+      # Deterministic collation, so ORDER BY does not change with the host locale.
+      POSTGRES_INITDB_ARGS: '--locale-provider=icu --icu-locale=en-US --encoding=UTF8'
+      TZ: UTC
+      # Consumed only by the init script at first database creation.
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set in .env}
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      # PostgreSQL 18 images keep data in a major-version subdirectory, so the
+      # mount belongs at the parent. Mounting .../data breaks startup and
+      # blocks `pg_upgrade --link` across a future major version.
+      - db_data:/var/lib/postgresql
+      - ./ops/postgres/init:/docker-entrypoint-initdb.d:ro
+      # Split deliberately: the policy is committed and reviewable, the keys are
+      # not. pgBackRest merges everything in conf.d into the same sections.
+      - ./ops/pgbackrest/pgbackrest.conf:/etc/pgbackrest/pgbackrest.conf:ro
+      # Staged into /etc/pgbackrest/conf.d by the entrypoint rather than mounted
+      # there directly: a bind mount carries the host's ownership through, and
+      # the secrets file is deliberately not readable by the container's
+      # postgres user. Editing it on the host needs a restart to take effect.
+      - ./ops/secrets:/run/pgbackrest-secrets:ro
+      # pgBackRest's repository in development. In production the repository is
+      # Backblaze, and nothing is mounted here.
+      - backup_repo:/var/lib/pgbackrest
+    healthcheck:
+      test:
+        ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-statcat_owner} -d ${POSTGRES_DB:-statcat}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  db_data:
+  backup_repo:

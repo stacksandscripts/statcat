@@ -1,0 +1,41 @@
+{
+  "manifest_version": "0.3",
+  "name": "statcat",
+  "display_name": "Statcat",
+  "version": "0.0.0",
+  "description": "Read your Statcat books from Claude Desktop, over your tailnet, with a key the owner made.",
+  "long_description": "Passes Claude's questions to the AI access service of your own Statcat install, over your Tailscale network. It only reads: nothing Claude does through it changes an entry. What the key may read (shops, books, stock, money owed, pay, bank balances) is set by the owner on Statcat's AI access page.",
+  "author": { "name": "Statcat" },
+  "license": "AGPL-3.0-only",
+  "server": {
+    "type": "node",
+    "entry_point": "server/statcat-bridge.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/statcat-bridge.mjs"],
+      "env": {
+        "STATCAT_URL": "${user_config.url}",
+        "STATCAT_AI_KEY": "${user_config.key}"
+      }
+    }
+  },
+  "user_config": {
+    "url": {
+      "type": "string",
+      "title": "Statcat address",
+      "description": "The address on Statcat's AI access page, such as https://shop.example.ts.net:8443/mcp.",
+      "required": true
+    },
+    "key": {
+      "type": "string",
+      "title": "Key",
+      "description": "The key the owner made for this computer on the AI access page. Kept by Claude Desktop in the system keychain.",
+      "sensitive": true,
+      "required": true
+    }
+  },
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": { "node": ">=20.0.0" }
+  }
+}

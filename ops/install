@@ -1,0 +1,287 @@
+#!/usr/bin/env bash
+# Install Statcat on this machine, from a release bundle unpacked and verified
+# in /opt/statcat by ops/verify-release.
+#
+#   cd /opt/statcat && ops/install
+#
+# The owner (the installer) runs this on the install machine. See
+# docs/RUNBOOK.md, "New install". It:
+#
+#   1. checks the prerequisites: Docker with Compose v2, openssl, curl, and
+#      that /opt/statcat holds a release bundle (release.env);
+#   2. writes .env, asking only for the business timezone. The two database
+#      passwords are generated here and written straight into the file. They
+#      are never shown, logged or asked for;
+#   3. pulls the release's signed images, starts the database and runs the
+#      migrations with the release's tool image. Nothing is built here;
+#   4. starts the app, and waits until it answers its health check
+#      and can reach the database;
+#   5. prints the one-time setup code for /welcome, while no account exists,
+#      and the steps left to do by hand (Tailscale, backups, mail, systemd).
+#
+# It can be run again. An existing .env is kept as it is, migrations already
+# applied are skipped, and once an account exists no setup code is issued.
+#
+# The images are pulled with whatever registry access this machine has: none
+# is needed while the release images are public, and `docker login ghcr.io`
+# beforehand covers a registry that asks for one.
+#
+# Options, for an unattended run (CI uses both):
+#   --timezone <Area/City>  the business timezone, instead of asking
+#   --allow-untagged        install a bundle whose version is not a release tag
+set -euo pipefail
+
+readonly PROD_DIR=/opt/statcat
+readonly COMPOSE_FILE_NAME=compose.prod.yaml
+readonly HEALTH_URL=http://127.0.0.1:3000/api/health
+readonly WELCOME_URL=http://127.0.0.1:3000/welcome
+readonly RUNBOOK=docs/RUNBOOK.md
+# compose.prod.yaml's project name (statcat) and its database volume (db_data).
+readonly DB_VOLUME=statcat_db_data
+readonly REQUIRED_KEYS=(NODE_ENV PORT APP_TIMEZONE POSTGRES_DB POSTGRES_USER
+  POSTGRES_PASSWORD APP_DB_PASSWORD DATABASE_URL MIGRATION_DATABASE_URL COMPOSE_FILE)
+
+say() { printf '==> %s\n' "$*"; }
+fail() {
+  printf 'ops/install: %s\n' "$*" >&2
+  exit 1
+}
+
+usage() {
+  sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'
+}
+
+timezone=''
+allow_untagged=0
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --timezone)
+      [ "$#" -ge 2 ] || fail '--timezone needs a value, for example America/New_York.'
+      timezone=$2
+      shift 2
+      ;;
+    --timezone=*)
+      timezone=${1#--timezone=}
+      shift
+      ;;
+    --allow-untagged)
+      allow_untagged=1
+      shift
+      ;;
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    *)
+      usage >&2
+      exit 64
+      ;;
+  esac
+done
+
+# An IANA name such as America/New_York. The shape is checked everywhere; the
+# name itself is checked against the system's zone files where there are some.
+valid_timezone() {
+  local zone=$1
+  [[ $zone =~ ^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+){0,2}$ ]] || return 1
+  [ "$zone" = UTC ] && return 0
+  if [ -d /usr/share/zoneinfo ]; then
+    [ -f "/usr/share/zoneinfo/$zone" ] || return 1
+  fi
+  return 0
+}
+
+if [ -n "$timezone" ] && ! valid_timezone "$timezone"; then
+  fail "\"$timezone\" is not a timezone. Use a name like America/New_York."
+fi
+
+# --- 1. Where and what ----------------------------------------------------------
+
+# Production's compose project, its networks and ops/statcat-tool all assume
+# this one path, so a bundle anywhere else would install half a stack.
+here=$(cd "$(dirname "$0")/.." && pwd -P)
+if [ "$here" != "$(readlink -f "$PROD_DIR")" ]; then
+  fail "run this from $PROD_DIR, not $here. See $RUNBOOK, \"New install\"."
+fi
+cd "$PROD_DIR"
+
+say 'Checking prerequisites'
+missing=()
+for tool in docker openssl curl; do
+  command -v "$tool" >/dev/null 2>&1 || missing+=("$tool")
+done
+[ "${#missing[@]}" -eq 0 ] || fail "install these first: ${missing[*]}."
+docker compose version >/dev/null 2>&1 || fail 'Docker Compose v2 is missing ("docker compose" did not run).'
+docker info >/dev/null 2>&1 || fail 'Docker is installed but not reachable. Is the daemon running, and is this user in the docker group?'
+
+# A release bundle, not a Git checkout: release.env names the version and the
+# images, and its compose file pulls them rather than building. Read as data,
+# never sourced.
+[ -f release.env ] || fail "no release.env here. Unpack a release with ops/verify-release first. See $RUNBOOK, \"New install\"."
+version=$(grep -m1 '^STATCAT_VERSION=' release.env | cut -d= -f2- || true)
+if grep -qE '^\s*build:' "$COMPOSE_FILE_NAME"; then
+  fail "$COMPOSE_FILE_NAME builds images, so this is a source checkout, not a release bundle. See $RUNBOOK."
+fi
+if [[ $version =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  say "Installing release $version"
+elif [ "$allow_untagged" -eq 1 ] && [ -n "$version" ]; then
+  say "Installing $version, which is not a release tag"
+else
+  fail "release.env names no release version (got \"$version\")."
+fi
+
+# --- 2. .env ----------------------------------------------------------------------
+
+compose() { docker compose -f "$COMPOSE_FILE_NAME" "$@"; }
+
+if [ -f .env ]; then
+  say 'Keeping the existing .env'
+  chmod 600 .env
+  absent=()
+  for key in "${REQUIRED_KEYS[@]}"; do
+    grep -q "^$key=." .env || absent+=("$key")
+  done
+  [ "${#absent[@]}" -eq 0 ] || fail ".env has no value for: ${absent[*]}. Add them, or move .env aside to write a new one."
+  grep -qx "COMPOSE_FILE=$COMPOSE_FILE_NAME" .env || fail ".env must set COMPOSE_FILE=$COMPOSE_FILE_NAME on an install machine."
+else
+  # A new .env means new passwords, and the database keeps the ones it was
+  # created with. A database volume already here belongs to something else:
+  # most likely a development stack from before compose.yaml was renamed
+  # statcat-dev, when both stacks were the project "statcat". Starting on it
+  # would fail on passwords at best, and at worst install over its data.
+  if docker volume inspect "$DB_VOLUME" >/dev/null 2>&1; then
+    fail "the database volume $DB_VOLUME already exists, but there is no .env with its passwords.
+  If it is an old development database (from before compose.yaml became statcat-dev),
+  stop that stack (docker compose -p statcat down) and remove the volume yourself
+  (docker volume rm $DB_VOLUME) once you are sure it holds nothing you need.
+  If it is this install's, put back the .env it was created with. See $RUNBOOK."
+  fi
+
+  if [ -z "$timezone" ]; then
+    [ -t 0 ] || fail 'no terminal to ask on. Pass --timezone <Area/City>.'
+    guess=$(cat /etc/timezone 2>/dev/null || true)
+    guess=${guess:-America/New_York}
+    while :; do
+      read -r -p "Business timezone [$guess]: " timezone
+      timezone=${timezone:-$guess}
+      valid_timezone "$timezone" && break
+      echo "\"$timezone\" is not a timezone. Use a name like America/New_York."
+    done
+  fi
+
+  say 'Writing .env with newly generated database passwords'
+  # Hex, so a password needs no escaping inside a connection string. Held only
+  # in this process and written straight to a file nobody else can read.
+  owner_password=$(openssl rand -hex 24)
+  app_password=$(openssl rand -hex 24)
+  (
+    umask 077
+    : >.env.partial
+    # Set the mode outright as well: the umask alone left this file
+    # world-readable (666) on CI's runner. A default ACL on the directory
+    # would do that, since it takes precedence over the umask.
+    chmod 600 .env.partial
+    cat >>.env.partial <<ENV
+# Written by ops/install on $(date -u +%Y-%m-%d). Never commit, print or share
+# this file. Both passwords were generated on this machine.
+NODE_ENV=production
+PORT=3000
+APP_TIMEZONE=$timezone
+POSTGRES_DB=statcat
+POSTGRES_USER=statcat_owner
+POSTGRES_PASSWORD=$owner_password
+APP_DB_PASSWORD=$app_password
+DATABASE_URL=postgres://statcat_app:$app_password@db:5432/statcat
+MIGRATION_DATABASE_URL=postgres://statcat_owner:$owner_password@db:5432/statcat
+COMPOSE_FILE=$COMPOSE_FILE_NAME
+ENV
+  )
+  # Renamed only when complete, so an interrupted run never leaves a .env that
+  # a later run would keep.
+  mv .env.partial .env
+  unset owner_password app_password
+fi
+
+# The key that seals a bank connection, if this .env has none yet. Before the
+# app starts, so it reads the key on its first start.
+ops/bank-key >/dev/null
+
+# Docker would otherwise create the mounted secrets directory itself, owned by
+# root, and the backup credentials could not be written into it later.
+if [ ! -d ops/secrets ]; then
+  mkdir -m 700 ops/secrets
+fi
+
+# --- 3. Images, database, migrations -----------------------------------------------
+
+say 'Pulling the release images'
+tool_image=$(grep -m1 '^STATCAT_TOOL_IMAGE=' release.env | cut -d= -f2- || true)
+[ -n "$tool_image" ] || fail 'release.env names no tool image.'
+pull_hint="If the registry asks for a login, run 'docker login ghcr.io' first. See \"New install\" in $RUNBOOK."
+compose pull --quiet || fail "could not pull the release images. $pull_hint"
+docker pull -q "$tool_image" >/dev/null || fail "could not pull the tool image. $pull_hint"
+
+say 'Starting the database'
+compose up -d --wait db
+
+say 'Running migrations'
+ops/statcat-tool npx drizzle-kit migrate </dev/null
+
+# --- 4. The app -------------------------------------------------------------------
+
+say 'Starting the app'
+compose up -d --wait app
+
+# --wait already means the container reports healthy. This checks the same
+# thing from the host, and then that a page reading the database renders,
+# which the health check deliberately does not cover.
+say 'Checking the app answers'
+healthy=0
+for _ in $(seq 1 30); do
+  if curl -fsS "$HEALTH_URL" >/dev/null 2>&1 && curl -fsS -o /dev/null "$WELCOME_URL" 2>/dev/null; then
+    healthy=1
+    break
+  fi
+  sleep 2
+done
+if [ "$healthy" -ne 1 ]; then
+  compose ps >&2 || true
+  compose logs --tail 50 app >&2 || true
+  fail "the app did not answer at $HEALTH_URL and $WELCOME_URL. The logs are above."
+fi
+say "The app is up at http://127.0.0.1:3000"
+
+# --- 5. Setup code and next steps --------------------------------------------------
+
+# Single quotes on purpose: the database container's shell expands these.
+# shellcheck disable=SC2016
+accounts=$(compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "select count(*) from app_users"' | tr -d '[:space:]')
+if [ "$accounts" = 0 ]; then
+  say 'Issuing the one-time setup code'
+  ops/statcat-tool npm run --silent setup -- code </dev/null
+else
+  say 'Setup is already done: this install has accounts, so no setup code was issued.'
+fi
+
+cat <<NEXT
+
+Statcat is installed. Left to do by hand, under "New install" in $RUNBOOK:
+
+  Step 4. Backups and mail: write ops/secrets/credentials.conf,
+          ops/mail/msmtp.conf and ops/mail/alert-email on this machine
+          (ops/BACKUP.md, section 2), then restart the database, create
+          the backup stanza and send a test email, as $RUNBOOK shows.
+          Until then the database log shows archive-push errors; that
+          is expected.
+  Step 5. Tailscale: join the tailnet with tag:statcat, then
+            sudo tailscale serve --bg 3000
+          Never enable Funnel and never publish a port.
+  Step 6. Set up the business: open /welcome over Tailscale and type the
+          setup code above. Hand it to the owner in person, never by chat
+          or email.
+  Step 7. Backups: install and enable the systemd units, then run the first
+          backup and the first restore test (ops/BACKUP.md).
+
+Keep a copy of .env somewhere safe that is not this machine: moving the
+install to new hardware needs the same database passwords.
+NEXT

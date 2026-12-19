@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+# Check a Statcat release before anything on this machine uses it.
+#
+#   ops/verify-release ghcr.io/stacksandscripts/statcat-bundle:v1.2.3 <empty dir>
+#
+# It pulls the release bundle, proves with cosign that the bundle and each of
+# the three images it names were signed by this repository's release workflow
+# on a release tag, then unpacks the bundle into the directory and checks every
+# file against SHA256SUMS. It changes nothing else: no container is started and
+# no file outside the directory is written. A failure at any step exits non-zero
+# and the directory must not be used.
+#
+# Published releases are public and need no registry login. Where the registry
+# asks for one, log in first (`docker login ghcr.io`) with a read-only pull
+# token. cosign is used from PATH when present, otherwise from its pinned
+# image, which reads the same Docker login.
+#
+# Options:
+#   --identity-regexp <re>  the signer to accept instead of a release tag. CI
+#                           only, for pull request dry runs; never on an install.
+set -euo pipefail
+
+# The release workflow, run for a tag like v1.2.3. A signature made from a
+# branch, a pull request or any other workflow does not match.
+readonly RELEASE_IDENTITY='^https://github\.com/stacksandscripts/statcat/\.github/workflows/release-images\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$'
+readonly OIDC_ISSUER=https://token.actions.githubusercontent.com
+readonly COSIGN_IMAGE=ghcr.io/sigstore/cosign/cosign:v3.1.1@sha256:6bbe0d281d955c79f85b325f0f7e651c1bcab5a4fa4ad4903d74955178a3b2eb
+readonly PINNED='^[a-z0-9][a-z0-9._/:-]*@sha256:[0-9a-f]{64}$'
+
+say() { printf '==> %s\n' "$*"; }
+fail() {
+  printf 'ops/verify-release: %s\n' "$*" >&2
+  exit 1
+}
+
+usage() {
+  sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'
+}
+
+identity=$RELEASE_IDENTITY
+args=()
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --identity-regexp)
+      [ "$#" -ge 2 ] || fail '--identity-regexp needs a value.'
+      identity=$2
+      shift 2
+      ;;
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    -*) fail "unknown option $1. See --help." ;;
+    *)
+      args+=("$1")
+      shift
+      ;;
+  esac
+done
+[ "${#args[@]}" -eq 2 ] || {
+  usage >&2
+  exit 64
+}
+bundle=${args[0]}
+dir=${args[1]}
+
+command -v docker > /dev/null || fail 'docker is not installed.'
+if [ -e "$dir" ] && [ -n "$(ls -A "$dir")" ]; then
+  fail "$dir is not empty."
+fi
+
+# type -P looks only at PATH: `command -v cosign` would find this function.
+cosign() {
+  if type -P cosign > /dev/null; then
+    command cosign "$@"
+  else
+    # A machine with no registry login has no Docker config directory yet.
+    # Made here, so Docker does not create it owned by root.
+    mkdir -p "${DOCKER_CONFIG:-$HOME/.docker}"
+    docker run --rm \
+      -v "${DOCKER_CONFIG:-$HOME/.docker}:/docker:ro" -e DOCKER_CONFIG=/docker \
+      "$COSIGN_IMAGE" "$@"
+  fi
+}
+
+verify() {
+  # Output goes to the log only; the exit status is what counts.
+  cosign verify \
+    --certificate-identity-regexp "$identity" \
+    --certificate-oidc-issuer "$OIDC_ISSUER" \
+    "$1" > /dev/null || fail "no valid release signature on $1"
+}
+
+# Resolve a tag to the digest it names now, and use only that digest from here
+# on, so the bundle cannot change between being checked and being unpacked.
+if [[ $bundle =~ $PINNED ]]; then
+  pinned=$bundle
+else
+  say "Pulling $bundle"
+  docker pull -q "$bundle" > /dev/null || fail "could not pull $bundle. Does the release exist, and does the registry ask for a login?"
+  repo=${bundle%:*}
+  pinned=$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$bundle" |
+    grep -m1 "^$repo@sha256:" || true)
+  [ -n "$pinned" ] || fail "could not find the digest of $bundle."
+fi
+
+say "Checking the signature on $pinned"
+verify "$pinned"
+
+say "Unpacking the bundle into $dir"
+mkdir -p "$dir"
+# The bundle image is files only, under /bundle; the command is never run.
+cid=$(docker create "$pinned" unused)
+trap 'docker rm "$cid" > /dev/null 2>&1 || true' EXIT
+docker cp "$cid:/bundle/." "$dir" > /dev/null
+
+say 'Checking every file against SHA256SUMS'
+[ -f "$dir/SHA256SUMS" ] || fail 'the bundle has no SHA256SUMS.'
+(cd "$dir" && sha256sum --check --quiet --strict SHA256SUMS) || fail 'a file in the bundle does not match SHA256SUMS.'
+
+# Read release.env as data, never by sourcing it.
+value() {
+  local line
+  line=$(grep -m1 "^$1=" "$dir/release.env" || true)
+  [ -n "$line" ] || fail "release.env has no $1."
+  printf '%s' "${line#*=}"
+}
+for key in STATCAT_APP_IMAGE STATCAT_TOOL_IMAGE STATCAT_POSTGRES_IMAGE; do
+  ref=$(value "$key")
+  [[ $ref =~ $PINNED ]] || fail "$key is not pinned by digest: $ref"
+  say "Checking the signature on $key"
+  verify "$ref"
+done
+
+say "Release $(value STATCAT_VERSION) ($(value STATCAT_COMMIT)) is signed and complete."

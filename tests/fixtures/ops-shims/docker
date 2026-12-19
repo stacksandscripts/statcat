@@ -1,0 +1,64 @@
+#!/bin/bash
+# Stands in for `docker` when a test runs an ops script on a machine with no
+# production stack. Only what the storage tests need:
+#
+#   docker info --format ...          prints $SHIM_DOCKER_ROOT
+#   docker compose exec [-T] [-u X] db psql -U u -d d ARGS
+#                                     runs psql ARGS against $SHIM_DATABASE_URL
+#   docker compose exec ... db pgbackrest ... backup|info|repo-ls
+#                                     prints the fixture output for that command
+#   docker compose exec ... db grep ...
+#                                     succeeds (Backblaze is "configured")
+#
+# Anything else fails loudly, so a script that starts doing something new is
+# not silently passed.
+set -euo pipefail
+case "${1:-}" in
+  info)
+    printf '%s\n' "$SHIM_DOCKER_ROOT"
+    exit 0
+    ;;
+  compose) shift ;;
+  *)
+    echo "docker shim: unexpected: $*" >&2
+    exit 2
+    ;;
+esac
+[ "${1:-}" = exec ] || { echo "docker shim: unexpected compose $*" >&2; exit 2; }
+shift
+while [ "${1:-}" != db ]; do
+  case "$1" in
+    -u) shift 2 ;;
+    -*) shift ;;
+    *) echo "docker shim: unexpected service $1" >&2; exit 2 ;;
+  esac
+done
+shift
+program="$1"
+shift
+case "$program" in
+  psql)
+    args=()
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        -U | -d) shift 2 ;;
+        *) args+=("$1"); shift ;;
+      esac
+    done
+    exec psql "$SHIM_DATABASE_URL" "${args[@]}"
+    ;;
+  pgbackrest)
+    for arg in "$@"; do
+      case "$arg" in
+        backup) printf 'INFO: new backup label = %s\n' "$SHIM_BACKUP_LABEL"; exit 0 ;;
+        info) cat "$SHIM_INFO_JSON"; exit 0 ;;
+        repo-ls) cat "$SHIM_REPO_LS_JSON"; exit 0 ;;
+      esac
+    done
+    echo "docker shim: unexpected pgbackrest $*" >&2
+    exit 2
+    ;;
+  grep) exit 0 ;;
+esac
+echo "docker shim: unexpected program $program" >&2
+exit 2

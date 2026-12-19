@@ -1,0 +1,26 @@
+# Sends an email when a backup or restore test fails.
+#
+# Templated on the failing unit name, so one alert unit serves every job:
+# OnFailure=statcat-alert@%n.service passes the caller's name as %i.
+#
+# This is deliberately not a third-party dead-man's-switch service. It is one
+# less account to hold, one less thing to leak the shop's existence to, and it
+# works on a tailnet with no inbound access.
+#
+# What it does not catch, by construction, is a run that never happened at all —
+# a stopped timer sends nothing, because nothing failed. That gap is closed in
+# the application: the dashboard reads backup_runs and says how old the newest
+# backup is, so an absence is visible to a person rather than only to a machine.
+
+[Unit]
+Description=Alert that %i failed
+Documentation=file:/opt/statcat/ops/BACKUP.md
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/statcat
+# Without this, `docker compose` in /opt/statcat reads compose.yaml -- the
+# development stack -- and anything that recreates a container would rebuild
+# production's database from the development definition.
+Environment=COMPOSE_FILE=compose.prod.yaml
+ExecStart=/opt/statcat/ops/backup/alert.sh %i

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stands in for msmtp: keeps the message in $SHIM_MAIL_OUT instead of sending it.
+cat >"$SHIM_MAIL_OUT"

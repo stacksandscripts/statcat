@@ -1,0 +1,232 @@
+name: Release images
+
+# Builds, publishes and signs everything an install pulls for one release:
+#
+#   <prefix>-app       the application (Dockerfile, target runner)
+#   <prefix>-tool      migrations and admin commands (Dockerfile, target tool)
+#   <prefix>-postgres  PostgreSQL with pgBackRest (ops/postgres)
+#   <prefix>-bundle    compose.prod.yaml pinned to those three, ops/, the runbook
+#
+# each for linux/amd64 and linux/arm64. Images are signed with cosign keyless
+# signing: the certificate names this workflow file and the ref it ran for,
+# which is what ops/verify-release checks on the install machine. Install
+# machines never build images.
+#
+# Called by release.yml for a v* tag (ghcr.io/<owner>/statcat-*), and by
+# release-dry-run.yml on pull requests into main with a test-only prefix
+# (ghcr.io/<owner>/statcat-ci-*), so the path is proved before a tag needs it.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: The image tag, e.g. v1.2.3 (or a pr-N label for a dry run)
+        required: true
+        type: string
+      image-prefix:
+        description: e.g. ghcr.io/<owner>/statcat (statcat-ci for a dry run)
+        required: true
+        type: string
+      dry-run:
+        description: Allow a version that is not a release tag
+        required: false
+        type: boolean
+        default: false
+    outputs:
+      bundle:
+        description: The bundle image, pinned by digest
+        value: ${{ jobs.publish.outputs.bundle }}
+
+permissions:
+  contents: read
+  packages: write
+  # For cosign keyless signing through GitHub's OIDC token.
+  id-token: write
+
+jobs:
+  publish:
+    name: Build, push and sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      bundle: ${{ steps.bundle-ref.outputs.ref }}
+    env:
+      PREFIX: ${{ inputs.image-prefix }}
+      VERSION: ${{ inputs.version }}
+      PLATFORMS: linux/amd64,linux/arm64
+    steps:
+      - uses: actions/checkout@v4
+
+      # The postgres image runs `apk add` for arm64 under emulation. The Node
+      # images do not: their npm steps run natively on the runner.
+      - uses: docker/setup-qemu-action@v3
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: sigstore/cosign-installer@v4.1.4
+        with:
+          cosign-release: v3.1.1
+
+      # GHCR, with the run's own token: no stored registry credentials.
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push the app
+        id: app
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: runner
+          build-args: STATCAT_VERSION=${{ env.VERSION }}
+          platforms: ${{ env.PLATFORMS }}
+          push: true
+          tags: ${{ env.PREFIX }}-app:${{ env.VERSION }}
+          cache-from: type=gha,scope=app
+          cache-to: type=gha,scope=app,mode=max
+
+      - name: Build and push the tool
+        id: tool
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: tool
+          build-args: STATCAT_VERSION=${{ env.VERSION }}
+          platforms: ${{ env.PLATFORMS }}
+          push: true
+          tags: ${{ env.PREFIX }}-tool:${{ env.VERSION }}
+          cache-from: type=gha,scope=tool
+          cache-to: type=gha,scope=tool,mode=max
+
+      - name: Build and push the database
+        id: postgres
+        uses: docker/build-push-action@v6
+        with:
+          context: ./ops/postgres
+          platforms: ${{ env.PLATFORMS }}
+          push: true
+          tags: ${{ env.PREFIX }}-postgres:${{ env.VERSION }}
+          cache-from: type=gha,scope=postgres
+          cache-to: type=gha,scope=postgres,mode=max
+
+      - name: Sign the images
+        env:
+          APP: ${{ env.PREFIX }}-app@${{ steps.app.outputs.digest }}
+          TOOL: ${{ env.PREFIX }}-tool@${{ steps.tool.outputs.digest }}
+          POSTGRES: ${{ env.PREFIX }}-postgres@${{ steps.postgres.outputs.digest }}
+        run: |
+          for ref in "$APP" "$TOOL" "$POSTGRES"; do
+            cosign sign --yes "$ref"
+          done
+          {
+            echo "APP_REF=$APP"
+            echo "TOOL_REF=$TOOL"
+            echo "POSTGRES_REF=$POSTGRES"
+          } >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Write the bundle
+        env:
+          DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
+        run: |
+          node scripts/release/make-bundle.ts --out "$RUNNER_TEMP/bundle" \
+            --version "$VERSION" --commit "$GITHUB_SHA" \
+            --app "$APP_REF" --tool "$TOOL_REF" --postgres "$POSTGRES_REF" $DRY_RUN
+
+      - name: Build and push the bundle
+        id: bundle
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ runner.temp }}/bundle
+          file: .github/release/bundle.Dockerfile
+          platforms: ${{ env.PLATFORMS }}
+          push: true
+          provenance: false
+          tags: ${{ env.PREFIX }}-bundle:${{ env.VERSION }}
+
+      - name: Sign the bundle
+        id: bundle-ref
+        env:
+          BUNDLE: ${{ env.PREFIX }}-bundle@${{ steps.bundle.outputs.digest }}
+        run: |
+          cosign sign --yes "$BUNDLE"
+          echo "ref=$BUNDLE" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Statcat $VERSION"
+            echo
+            echo "| Image | Reference |"
+            echo "| --- | --- |"
+            echo "| bundle | \`$BUNDLE\` |"
+            echo "| app | \`$APP_REF\` |"
+            echo "| tool | \`$TOOL_REF\` |"
+            echo "| postgres | \`$POSTGRES_REF\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  verify:
+    name: Verify as an install would
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    env:
+      PREFIX: ${{ inputs.image-prefix }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-qemu-action@v3
+
+      # GHCR, with the run's own token: no stored registry credentials.
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # No cosign on PATH: the script falls back to the pinned cosign image,
+      # exactly as on an install machine.
+      - name: Verify and unpack the bundle
+        env:
+          BUNDLE: ${{ needs.publish.outputs.bundle }}
+          DRY_RUN: ${{ inputs.dry-run }}
+        run: |
+          identity=()
+          if [ "$DRY_RUN" = true ]; then
+            # A pull request run signs as refs/pull/N/merge, which an install
+            # rejects. Accept exactly this run's ref, nothing broader.
+            identity=(--identity-regexp "^https://github\.com/${GITHUB_REPOSITORY}/\.github/workflows/release-images\.yml@${GITHUB_REF}\$")
+          fi
+          ops/verify-release "${identity[@]}" "$BUNDLE" "$RUNNER_TEMP/release"
+
+      - name: Check the unpacked bundle
+        run: |
+          cd "$RUNNER_TEMP/release"
+          fail() { echo "::error::$*"; exit 1; }
+          if grep -nE '^\s*build:' compose.prod.yaml; then fail 'the bundle compose still builds'; fi
+          pinned=$(grep -cE '^\s*image: \S+@sha256:[0-9a-f]{64}$' compose.prod.yaml)
+          [ "$pinned" -eq 3 ] || fail "expected 3 pinned images in compose.prod.yaml (app, mcp, db), found $pinned"
+          test -x ops/install || fail 'ops/install lost its executable bit'
+          test -x ops/verify-release || fail 'ops/verify-release lost its executable bit'
+          test -f docs/RUNBOOK.md || fail 'no runbook'
+          if find . -name '.env*' | grep .; then fail 'the bundle holds an env file'; fi
+
+      - name: Run the tool and database images on both architectures
+        run: |
+          set -a; . "$RUNNER_TEMP/release/release.env"; set +a
+          for platform in linux/amd64 linux/arm64; do
+            echo "== $platform"
+            docker run --rm --platform "$platform" "$STATCAT_TOOL_IMAGE" npx drizzle-kit --version
+            docker run --rm --platform "$platform" "$STATCAT_TOOL_IMAGE" sh -c 'ls drizzle/*.sql | wc -l'
+            docker run --rm --platform "$platform" --entrypoint pgbackrest "$STATCAT_POSTGRES_IMAGE" version
+          done

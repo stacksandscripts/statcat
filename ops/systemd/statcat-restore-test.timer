@@ -1,0 +1,16 @@
+# Wednesday morning: far enough after Monday's backup that it exercises a
+# repository with WAL accumulated since the base backup, rather than restoring
+# something written minutes earlier.
+
+[Unit]
+Description=Statcat weekly restore test
+Documentation=file:/opt/statcat/ops/BACKUP.md
+
+[Timer]
+OnCalendar=Wed *-*-* 03:00:00
+Persistent=true
+RandomizedDelaySec=30m
+AccuracySec=1m
+
+[Install]
+WantedBy=timers.target

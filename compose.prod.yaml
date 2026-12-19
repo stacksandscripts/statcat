@@ -1,0 +1,216 @@
+# Production stack for one install.
+#
+#   docker compose -f compose.prod.yaml up -d --build
+#
+# Access path: member browser -> Tailscale -> Tailscale Serve on the host ->
+# 127.0.0.1:3000. The application publishes to loopback only and PostgreSQL
+# publishes no port at all; it is reachable solely on the internal bridge
+# network. It also joins an outbound-only network to send backups to
+# Backblaze. Tailscale itself runs on the host, not in this stack.
+
+# Pinned to the name production has always had from /opt/statcat, so its
+# containers and volume (statcat_db_data) stay the same ones,
+# and a copy of this file run from anywhere else cannot start a second stack
+# under another name. compose.yaml pins development's. See lib/ports.ts.
+name: statcat
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      APP_TIMEZONE: ${APP_TIMEZONE:-America/New_York}
+      # Proxies in front of the app that append to X-Forwarded-For: Tailscale
+      # Serve only. See lib/auth/client-address.ts.
+      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}
+      # Roles that must use two-step sign-in. See lib/auth/two-step.ts.
+      TWO_STEP_REQUIRED_ROLES: ${TWO_STEP_REQUIRED_ROLES-owner,admin}
+      # Mail for "Forgot your password?". Optional: with no SMTP_HOST the page
+      # says to ask the owner or an administrator. See lib/mail/settings.ts.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_SECURE: ${SMTP_SECURE:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      APP_BASE_URL: ${APP_BASE_URL:-}
+      # Seals the bank connection for bank balances. Optional: unset, the Bank
+      # page says it is not set up. Written by ops/bank-key. See lib/bank/seal.ts.
+      BANK_LINK_KEY: ${BANK_LINK_KEY:-}
+      # The least-privilege runtime role, never the schema owner.
+      DATABASE_URL: postgres://statcat_app:${APP_DB_PASSWORD:?set in .env}@db:5432/${POSTGRES_DB:?set in .env}
+    ports:
+      - '127.0.0.1:3000:3000'
+    networks:
+      - frontend
+      - backend
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    logging:
+      driver: json-file
+      options: { max-size: '10m', max-file: '5' }
+
+  # AI access for Claude Code or Codex (optional, off unless the owner switches it on): the same
+  # image as the app, started as the AI access service. It answers only /mcp
+  # (and the liveness probe), only to keys the owner made in Statcat, and
+  # only on 127.0.0.1:3001, which Tailscale Serve offers to the tailnet on
+  # port 8443 alone, so the ACL can let chosen computers reach it and no one
+  # else. Never Funnel, never a public port. To switch it on, add
+  # COMPOSE_PROFILES=claude to .env; see "AI access" in docs/RUNBOOK.md.
+  mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ['claude']
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      STATCAT_SURFACE: claude
+      APP_TIMEZONE: ${APP_TIMEZONE:-America/New_York}
+      # Tailscale Serve only, as for the app. See lib/auth/client-address.ts.
+      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}
+      # The dashboard's https address, so the link an assistant hands back for
+      # a draft opens in Statcat. Without it the link is only a path.
+      APP_BASE_URL: ${APP_BASE_URL:-}
+      # The least-privilege runtime role, as for the app. Claude only reads.
+      DATABASE_URL: postgres://statcat_app:${APP_DB_PASSWORD:?set in .env}@db:5432/${POSTGRES_DB:?set in .env}
+    ports:
+      - '127.0.0.1:3001:3001'
+    # frontend for the published port (Docker publishes no port from an
+    # internal network), backend for the database, as for the app.
+    networks:
+      - frontend
+      - backend
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    logging:
+      driver: json-file
+      options: { max-size: '10m', max-file: '5' }
+
+  db:
+    # The same database as compose.yaml: built with pgBackRest, archiving every
+    # WAL segment. This file used to run a stock postgres image with none of
+    # that, so production would have had no WAL archive at all and the weekly
+    # backup would have failed on "pgbackrest: not found". Nothing here may
+    # differ from the development definition except the published port and the
+    # local repository volume — tests/unit/compose.test.ts fails if it does.
+    build:
+      context: ./ops/postgres
+    image: statcat-postgres:18
+    restart: unless-stopped
+    # An init process as PID 1, so PostgreSQL is not. pgBackRest's asynchronous
+    # archiver detaches from the process that started it, and an orphan is
+    # adopted by PID 1. When PostgreSQL 18 is PID 1 and such a process exits with
+    # an error, it treats the exit as a crashed backend and restarts every
+    # connection. Archiving fails whenever Backblaze is unreachable, so without
+    # this the database restarted every few seconds through an internet outage.
+    # Found rehearsing the launch on 2026-10-03; tests/unit/compose.test.ts.
+    init: true
+    command:
+      - postgres
+      - -c
+      - wal_level=replica
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=pgbackrest --stanza=statcat archive-push %p
+      # The fifteen-minute recovery-point objective in ops/BACKUP.md.
+      - -c
+      - archive_timeout=900
+      - -c
+      - max_wal_senders=3
+      - -c
+      - wal_keep_size=256MB
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_INITDB_ARGS: '--locale-provider=icu --icu-locale=en-US --encoding=UTF8'
+      TZ: UTC
+      # Consumed only by the init script at first database creation.
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set in .env}
+    # No ports section. PostgreSQL is not reachable from the host, the LAN, or
+    # the tailnet. Administration happens through `docker compose exec`.
+    volumes:
+      # PostgreSQL 18 images keep data in a major-version subdirectory, so the
+      # mount belongs at the parent. Mounting .../data breaks startup and
+      # blocks `pg_upgrade --link` across a future major version.
+      - db_data:/var/lib/postgresql
+      - ./ops/postgres/init:/docker-entrypoint-initdb.d:ro
+      - ./ops/pgbackrest/pgbackrest.conf:/etc/pgbackrest/pgbackrest.conf:ro
+      # Only credentials.conf is taken from here, by name; see the entrypoint.
+      - ./ops/secrets:/run/pgbackrest-secrets:ro
+      # No backup mount. pgBackRest's repository in production is Backblaze, and
+      # the removable backup drive never enters a container: ops/backup/snapshot.sh
+      # writes to it from the host, so unplugging it cannot affect the database.
+    networks:
+      - backend
+      # The way out to Backblaze. backend is internal, so on it alone every
+      # archive push and backup failed with "unable to get address" for the
+      # Backblaze endpoint. Only the database joins this network, and nothing
+      # here publishes a port, so it opens no way in.
+      - egress
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: json-file
+      options: { max-size: '10m', max-file: '5' }
+
+networks:
+  frontend:
+  # No route off the machine: the app and the database talk here, and nothing
+  # on it alone can reach the internet.
+  backend:
+    internal: true
+  # Outbound only, for the database's backups to Backblaze.
+  egress:
+
+volumes:
+  db_data:

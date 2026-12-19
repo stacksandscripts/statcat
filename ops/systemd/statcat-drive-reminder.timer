@@ -1,0 +1,15 @@
+# Daily, mid-morning in the machine's local time: early enough to plug the drive
+# in the same day, late enough not to arrive overnight. It only sends anything
+# once the last verified snapshot is more than eight days old.
+
+[Unit]
+Description=Statcat backup drive reminder
+Documentation=file:/opt/statcat/ops/BACKUP.md
+
+[Timer]
+OnCalendar=*-*-* 10:00:00
+Persistent=true
+AccuracySec=5m
+
+[Install]
+WantedBy=timers.target

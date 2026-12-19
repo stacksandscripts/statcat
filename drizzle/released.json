@@ -1,0 +1,22 @@
+{
+  "v0.1.0": {
+    "0000_baseline.sql": "3f8556f34ae22c07d89d3e4ff622c6d8e8b7e28279bdc14035cd4195bf2e348b",
+    "0001_release_checks.sql": "97dd898f0da5018a1cc5462291a7c7231178194f23ec77e3394075777a07b92b",
+    "0002_ledger_invariants.sql": "a2bd343f2bcd441cf4df6254b052a3db7d03240a266c4deb46a5cec9611d4225",
+    "0003_closed_periods_for_all.sql": "45b2cf95b11bf3636b6c794328b5c0634983953827a7d49987d9a332e175ae08",
+    "0004_entry_date_limit.sql": "41ec74e08b7025d1a17826f9ebda2c158742cbed34a7b4721785e64caf1fecab",
+    "0005_weight_units.sql": "4051f0cd844c7a94ffdc6391ba2d5e87f21f6bed441fdeeb6ecf683288c74e7a",
+    "0006_sold_by_weight.sql": "d2011f3ee688f313bd16279c80ed8e2c48ccd40eebbfcda40a20135c05305ba3",
+    "0007_licences.sql": "423faca7923042d1f9e00ae74bf73d306aa83e7b077d53c2502c3cacf5259f26",
+    "0008_invoices.sql": "4bebed737099dc0093ab76bc63aa558384584e003563e2afe9f075424938a571",
+    "0009_variants.sql": "1b720f35a4def9efa03f4e490a8f4438ae71be55a2b7cc43decca0eb83e234fe",
+    "0010_shop_stock.sql": "da974254b81d0f9dcc33a73a2fa4e0b89d227f28bbb1a4cd3f341f0881d6410a",
+    "0011_stock_locks.sql": "646896482a38c0b4be51e697419d5163f451ae2394e82a6e4601fa5587bda6e8",
+    "0012_paid_features.sql": "c87bdae3a0512e61047db16a0e8886f574c9b1fd166f7c321583804b42d70f95",
+    "0013_invoice_details.sql": "9b836dfa431db9ee92cd575fff71f4c74796d46fda9294cb8e9a9560187eef08",
+    "0014_retire_needs_no_stock.sql": "1d4be277ad6c783fbfa7bcedb240a6a81982af5c4a8f88af012b8fb0fc2d9cb5",
+    "0015_stock_balances.sql": "1a4e682aeefcd4fe1e3526f85d41303e03d1bd9a60c70f4b92043d3b15d62def",
+    "0016_sales_tax.sql": "7c8765aeba52e62e9fb8ae2a919d3f3dc32c075b18262872cb1518a24d91191a",
+    "0017_charge_lines.sql": "6f80f0c3052bf54767f9409c36a1e07d485675cafa546773e01508bccb4d7fad"
+  }
+}

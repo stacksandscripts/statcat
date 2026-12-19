@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Give this install the key that seals its bank connection, once.
+#
+#   cd /opt/statcat && ops/bank-key
+#
+# Bank balances (the Bank page, through SimpleFIN Bridge) keep the bank's
+# access encrypted in the database under BANK_LINK_KEY, which lives only in
+# .env. This adds one, generated on this machine, when .env has none, and
+# never prints it. It changes nothing when a key is already there: a new key
+# would make the stored connection unreadable, and the owner would have to
+# connect again. ops/install runs it; an install from before bank balances
+# runs it once by hand, then restarts the app (see docs/RUNBOOK.md, "Bank
+# balances").
+{
+set -euo pipefail
+
+fail() {
+  printf 'ops/bank-key: %s\n' "$*" >&2
+  exit 1
+}
+
+if [ "${1:-}" = -h ] || [ "${1:-}" = --help ]; then
+  sed -n '2,/^$/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'
+  exit 0
+fi
+[ "$#" -eq 0 ] || fail 'takes no arguments. See --help.'
+[ -f .env ] || fail 'no .env here. Run this from the install directory, /opt/statcat.'
+
+if grep -Eq '^BANK_LINK_KEY=[0-9a-fA-F]{64}$' .env; then
+  echo 'BANK_LINK_KEY is already set; nothing changed.'
+  exit 0
+fi
+grep -q '^BANK_LINK_KEY=' .env && fail '.env has a BANK_LINK_KEY that is not 64 hexadecimal characters. Fix or remove that line, then run this again.'
+
+chmod 600 .env
+# Generated into the file directly, so the key is never on screen or in a log.
+{
+  printf '\n# Seals the bank connection (Bank page). Written by ops/bank-key on %s.\n' "$(date -u +%Y-%m-%d)"
+  printf 'BANK_LINK_KEY=%s\n' "$(openssl rand -hex 32)"
+} >>.env
+echo 'Added BANK_LINK_KEY to .env. Restart the app to use it: docker compose up -d app'
+exit 0
+}

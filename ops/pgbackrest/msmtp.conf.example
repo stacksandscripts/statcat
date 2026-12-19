@@ -1,0 +1,33 @@
+# Outbound mail for failure alerts.
+#
+# Copy to ops/mail/msmtp.conf and fill in. That directory is ignored by Git;
+# this example is not, which is why it holds no real values.
+#
+# Not ops/secrets/: the database container mounts that directory, and the mail
+# credentials should never be inside it.
+#
+#   chmod 600 ops/mail/msmtp.conf
+#
+# Gmail will not accept an account password here. Create an App Password:
+# Google Account -> Security -> 2-Step Verification -> App passwords. It is a
+# sixteen-character string; paste it without the spaces Google displays.
+#
+# An App Password can send mail as this account and nothing else, and can be
+# revoked on its own without changing the account password. It is still a
+# credential: it belongs in a password manager, not in a note on the install machine.
+
+defaults
+auth           on
+tls            on
+tls_starttls   on
+tls_trust_file /etc/ssl/certs/ca-certificates.crt
+logfile        /var/log/msmtp.log
+
+account        gmail
+host           smtp.gmail.com
+port           587
+from           REPLACE_WITH_THE_SENDING_GMAIL_ADDRESS
+user           REPLACE_WITH_THE_SENDING_GMAIL_ADDRESS
+password       REPLACE_WITH_THE_16_CHARACTER_APP_PASSWORD
+
+account default : gmail

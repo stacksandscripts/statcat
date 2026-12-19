@@ -1,0 +1,18 @@
+# Emails a reminder when the backup drive has not been connected for over a
+# week. Nothing fails when the drive is forgotten, so without this, nothing
+# would say so.
+
+[Unit]
+Description=Statcat backup drive reminder
+Documentation=file:/opt/statcat/ops/BACKUP.md
+Requires=docker.service
+After=docker.service
+OnFailure=statcat-alert@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/statcat
+# Without this, `docker compose` in /opt/statcat reads compose.yaml -- the
+# development stack -- and would read the development database's history.
+Environment=COMPOSE_FILE=compose.prod.yaml
+ExecStart=/opt/statcat/ops/backup/drive-reminder.sh

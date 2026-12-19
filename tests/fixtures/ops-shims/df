@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stands in for df: one header line, then $SHIM_DF_LINE (the columns asked for).
+echo "header"
+printf '%s\n' "$SHIM_DF_LINE"
