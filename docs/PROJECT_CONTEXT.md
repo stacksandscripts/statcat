@@ -182,7 +182,9 @@ creates in the app, never a seed, default or example in the repository.
   by the key's scopes, never name who recorded an entry (pay is read one shop
   at a time; bank balances are the stored ones, never a fresh check, and the
   accounts every shop shares go only to a key that reads every shop;
-  `lib/claude/reads.ts`), and record every
+  `lib/claude/reads.ts`; a day's and a range's read carry what counter
+  lines held for others, such as tips, apart from revenue, and the till
+  checks), and record every
   call and refusal in `activity_log` (`claude_call`) without a figure. At most
   60 calls a minute per key. Keys only read. A key with the `drafts` scope may
   propose an expense, a correction or a void (`claude_drafts`,

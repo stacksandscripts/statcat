@@ -53,6 +53,7 @@ Call `overview` once at the start of a conversation, then:
 | ---------------------------------------- | ---------------------------------------------------------------------------- |
 | "How did last month go?"                 | `report_summary` for the range, then `profit_and_loss` for margin and profit |
 | "How did today go?" / "What happened on" | `day_detail` for that shop and day                                           |
+| "Was the till right?" / "Tips held"      | `day_detail` for a day, `report_summary` for a range                         |
 | "What did we spend on …?"                | `expenses`, with `category` to narrow it                                     |
 | "Who owes us money?" / "What do we owe?" | `money_owed`                                                                 |
 | "What is in stock?" / "What is low?"     | `stock_levels` (`inStockOnly` to skip empty lines)                           |
@@ -79,6 +80,23 @@ Call `overview` once at the start of a conversation, then:
 
 To compare two periods or two shops, make one call for each and compare the
 answers; say which is which.
+
+### One day, the till and tips
+
+`day_detail` gives the counter takings (`counterRevenue.amountCents`, what the
+till took) and, for a shop that counts in lines, each line's takings, the
+sales tax in them and what is held for others. Takings held for others, such
+as card tips for staff, are in the till but are **not revenue**:
+`totals.counterRevenueCents` is the takings less tax and less what is held,
+and `totals.heldForOthersCents` is what is held. Say so when the two figures
+differ, so the person is not left wondering where the money went.
+
+`tillCheck` is the day's cash count, or null if nobody counted the till: what
+the till started with, took and paid out, what it should hold
+(`expectedCents`), what was counted, and `result` (`over`, `short` or
+`balanced`) by `differenceCents`. It measures the till and is in no figure of
+revenue or profit. For a range, `report_summary` gives `held` (by line) and
+`tillChecks` (days checked, days over or short, and the net difference).
 
 ### Who owes money
 
