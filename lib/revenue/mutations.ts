@@ -248,6 +248,92 @@ function assertLinesAddUp(amountCents: number, lines: readonly CounterLineAmount
   }
 }
 
+/** A day's revenue figure as its row holds it. */
+export interface RevenueRow {
+  readonly businessDate: string;
+  readonly amountCents: number;
+  readonly notes: string | null;
+  readonly idempotencyKey: string;
+}
+
+/**
+ * The one INSERT of a day's revenue figure, for a form and for an imported
+ * file alike (lib/import/save.ts kept a copy of its own). Returns the new
+ * row's id, or null when the idempotency key has already been used; the
+ * caller decides what that means and translates what the database refuses.
+ */
+export async function writeRevenueRow(
+  client: PoolClient,
+  actorId: string,
+  shopId: number,
+  row: RevenueRow,
+): Promise<number | null> {
+  const { rows } = await client.query<{ id: number }>(
+    `INSERT INTO daily_revenue
+       (shop_id, business_date, amount_cents, notes, created_by, updated_by, idempotency_key)
+     VALUES ($1, $2, $3, $4, $5, $5, $6)
+     ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
+     RETURNING id`,
+    [shopId, row.businessDate, row.amountCents, row.notes, actorId, row.idempotencyKey],
+  );
+  return rows[0] ? Number(rows[0].id) : null;
+}
+
+/** An expense as its row holds it; the pay fields only from the Pay page. */
+export type ExpenseRow = Pick<
+  ExpenseInput,
+  'businessDate' | 'amountCents' | 'categoryId' | 'notes' | 'idempotencyKey'
+> & {
+  readonly staffId?: number | null | undefined;
+  readonly payeeId?: number | null | undefined;
+} & Partial<PayDetail>;
+
+/**
+ * The one INSERT of an expense, for a form, a confirmed draft and an imported
+ * file alike. Returns the new row's id, or null when the idempotency key has
+ * already been used.
+ */
+export async function writeExpenseRow(
+  client: PoolClient,
+  actorId: string,
+  shopId: number,
+  row: ExpenseRow,
+): Promise<number | null> {
+  const { rows } = await client.query<{ id: number }>(
+    `INSERT INTO expenses
+       (shop_id, business_date, amount_cents, category_id, notes, created_by, updated_by,
+        idempotency_key, staff_id, payee_id, pay_kind, pay_period_start, pay_period_end,
+        advance_settled_cents, pay_units, pay_unit, pay_rate_cents)
+     VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+     ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
+     RETURNING id`,
+    [
+      shopId,
+      row.businessDate,
+      row.amountCents,
+      row.categoryId,
+      row.notes,
+      actorId,
+      row.idempotencyKey,
+      // Required for salary and refused otherwise, by the database
+      // (migration 0032), which knows which categories pay staff.
+      row.staffId ?? null,
+      // Required on any other expense, and only one tagged for its
+      // category (migration 0033).
+      row.payeeId ?? null,
+      // Only from the Pay page, and only with a staff member (0024).
+      row.payKind ?? null,
+      row.payPeriodStart ?? null,
+      row.payPeriodEnd ?? null,
+      row.advanceSettledCents ?? null,
+      row.payUnits ?? null,
+      row.payUnit ?? null,
+      row.payRateCents ?? null,
+    ],
+  );
+  return rows[0] ? Number(rows[0].id) : null;
+}
+
 /**
  * Records the counter revenue for a day.
  *
@@ -268,24 +354,10 @@ export async function recordCounterRevenue(
   assertLinesAddUp(input.amountCents, lines);
   return withActor(principal, async (client) => {
     try {
-      const { rows } = await client.query<{ id: number }>(
-        `INSERT INTO daily_revenue
-           (shop_id, business_date, amount_cents, notes, created_by, updated_by, idempotency_key)
-         VALUES ($1, $2, $3, $4, $5, $5, $6)
-         ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
-         RETURNING id`,
-        [
-          shopId,
-          input.businessDate,
-          input.amountCents,
-          input.notes,
-          principal.id,
-          input.idempotencyKey,
-        ],
-      );
-      if (rows[0]) {
-        await writeCounterLines(client, principal, rows[0].id, lines);
-        return rows[0].id;
+      const id = await writeRevenueRow(client, principal.id, shopId, input);
+      if (id !== null) {
+        await writeCounterLines(client, principal, id, lines);
+        return id;
       }
 
       // The key was already used: return the row it produced, lines and all.
@@ -382,39 +454,8 @@ export async function insertExpense(
   input: StaffOptional<ExpenseInput> & Partial<PayDetail>,
 ): Promise<number> {
   try {
-    const { rows } = await client.query<{ id: number }>(
-      `INSERT INTO expenses
-           (shop_id, business_date, amount_cents, category_id, notes, created_by, updated_by,
-            idempotency_key, staff_id, payee_id, pay_kind, pay_period_start, pay_period_end,
-            advance_settled_cents, pay_units, pay_unit, pay_rate_cents)
-         VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
-         ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
-         RETURNING id`,
-      [
-        shopId,
-        input.businessDate,
-        input.amountCents,
-        input.categoryId,
-        input.notes,
-        principal.id,
-        input.idempotencyKey,
-        // Required for salary and refused otherwise, by the database
-        // (migration 0032), which knows which categories pay staff.
-        input.staffId ?? null,
-        // Required on any other expense, and only one tagged for its
-        // category (migration 0033).
-        input.payeeId ?? null,
-        // Only from the Pay page, and only with a staff member (0024).
-        input.payKind ?? null,
-        input.payPeriodStart ?? null,
-        input.payPeriodEnd ?? null,
-        input.advanceSettledCents ?? null,
-        input.payUnits ?? null,
-        input.payUnit ?? null,
-        input.payRateCents ?? null,
-      ],
-    );
-    if (rows[0]) return rows[0].id;
+    const id = await writeExpenseRow(client, principal.id, shopId, input);
+    if (id !== null) return id;
     const existing = await client.query<{ id: number }>(
       'SELECT id FROM expenses WHERE idempotency_key = $1 AND shop_id = $2',
       [input.idempotencyKey, shopId],

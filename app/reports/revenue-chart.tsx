@@ -72,7 +72,8 @@ export function RevenueChart({ data }: { data: ChartPoint[] }) {
   // Most shops never lend, and a fourth series of zeros would only add a
   // legend entry that never appears in the bars.
   const hasInterest = data.some((point) => point.interest > 0);
-  const { top, ticks, format } = moneyAxis(peak);
+  const money = useBusinessFormat();
+  const { top, ticks, format } = moneyAxis(peak, money);
   // A range too long to fit opens on its newest periods, the ones a reader
   // came for; the earlier ones are a scroll back to the left.
   const scroller = useRef<HTMLDivElement>(null);

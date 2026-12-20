@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { formatCents } from '@/lib/money';
+import { formatCents, centsToDecimal } from '@/lib/money';
 import { useBusinessFormat } from '@/components/business-format';
 import { describeExpense } from '@/components/entry-summary';
 import { FormMessage } from '@/components/form-message';
@@ -39,7 +39,7 @@ const EMPTY: PayFormState = {};
 /** A stored amount as it is typed: whole units and two places, no symbol. */
 function amountText(cents: number | null): string {
   if (cents === null) return '';
-  return `${Math.trunc(cents / 100)}.${String(cents % 100).padStart(2, '0')}`;
+  return centsToDecimal(cents);
 }
 
 export interface PayProfileValues extends PayTerms {

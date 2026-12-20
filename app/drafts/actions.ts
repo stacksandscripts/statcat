@@ -12,15 +12,11 @@ import {
   getDraft,
   openDraftFor,
 } from '@/lib/claude/drafts';
-import {
-  ClosedPeriodError,
-  EntryInAnotherShopError,
-  LedgerRefusalError,
-  REOPEN_FIRST,
-} from '@/lib/revenue/errors';
 import { expenseInput } from '@/lib/revenue/schemas';
 import { shopForForm } from '@/lib/shops/current';
 import { refusal } from '@/lib/auth/refusals';
+import { refusalText } from '@/lib/revenue/errors';
+import { centsToDecimal } from '@/lib/money';
 
 /**
  * Confirming or discarding a draft an assistant proposed (lib/claude/drafts.ts).
@@ -56,8 +52,9 @@ export async function confirmExpenseDraftAction(
   const proposal = draft.proposal as Record<string, unknown>;
   const parsed = expenseInput.safeParse({
     businessDate: proposal.businessDate,
-    amountCents:
-      typeof proposal.amountCents === 'number' ? (proposal.amountCents / 100).toFixed(2) : '',
+    amountCents: Number.isInteger(proposal.amountCents)
+      ? centsToDecimal(proposal.amountCents as number)
+      : '',
     categoryId: proposal.categoryId,
     payeeId: proposal.payeeId ?? '',
     notes: proposal.notes ?? '',
@@ -71,9 +68,8 @@ export async function confirmExpenseDraftAction(
     await confirmExpenseDraft(auth.principal, inShop.shop.id, draft.id, parsed.data);
   } catch (error) {
     if (error instanceof DraftError) return { error: error.message };
-    if (error instanceof EntryInAnotherShopError) return { error: error.message };
-    if (error instanceof LedgerRefusalError) return { error: error.message };
-    if (error instanceof ClosedPeriodError) return { error: `${error.message} ${REOPEN_FIRST}` };
+    const refused = refusalText(error, 'expense');
+    if (refused) return { error: refused };
     throw error;
   }
 

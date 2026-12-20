@@ -18,8 +18,13 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
  */
 export const MAX_RANGE_DAYS = 1100;
 
-export function isValidDate(value: string): boolean {
-  if (!DATE_PATTERN.test(value)) return false;
+/**
+ * A real calendar day written YYYY-MM-DD: "2026-02-31" is not one. The one
+ * check for a day that arrives in a URL; a pattern alone lets an impossible
+ * day through to the database, which refuses it with an error page.
+ */
+export function isValidDate(value: string | null | undefined): value is string {
+  if (typeof value !== 'string' || !DATE_PATTERN.test(value)) return false;
   const [y, m, d] = value.split('-').map(Number);
   const date = new Date(Date.UTC(y!, m! - 1, d!));
   return date.getUTCFullYear() === y && date.getUTCMonth() === m! - 1 && date.getUTCDate() === d;
@@ -31,12 +36,21 @@ export function addDays(date: string, days: number): string {
   return shifted.toISOString().slice(0, 10);
 }
 
-export function daysBetween(from: string, to: string): number {
+/**
+ * How many days a range holds, counting both ends: a day to itself is 1, a
+ * whole September is 30. For the gap between two days, use daysApart.
+ */
+export function daysInRange(from: string, to: string): number {
+  return daysApart(from, to) + 1;
+}
+
+/** Whole days from one day to a later one: a day to itself is 0, to the next is 1. */
+export function daysApart(from: string, to: string): number {
   const [fy, fm, fd] = from.split('-').map(Number);
   const [ty, tm, td] = to.split('-').map(Number);
   const start = Date.UTC(fy!, fm! - 1, fd!);
   const end = Date.UTC(ty!, tm! - 1, td!);
-  return Math.round((end - start) / 86_400_000) + 1;
+  return Math.round((end - start) / 86_400_000);
 }
 
 export interface ReportRange {
@@ -83,9 +97,9 @@ export function resolveRange(
     notice = 'The start and end dates were the wrong way round, so they have been swapped.';
   }
 
-  const history = firstRecorded && firstRecorded < to ? daysBetween(firstRecorded, to) : 0;
+  const history = firstRecorded && firstRecorded < to ? daysInRange(firstRecorded, to) : 0;
   const limit = Math.max(MAX_RANGE_DAYS, history);
-  if (daysBetween(from, to) > limit) {
+  if (daysInRange(from, to) > limit) {
     from = addDays(to, -(limit - 1));
     notice =
       limit === MAX_RANGE_DAYS
@@ -169,7 +183,7 @@ export function shiftRange(
     const from = monthStart(range.from, direction * months);
     return { from, to: monthEnd(monthStart(from, months - 1)) };
   }
-  const days = daysBetween(range.from, range.to) * direction;
+  const days = daysInRange(range.from, range.to) * direction;
   return { from: addDays(range.from, days), to: addDays(range.to, days) };
 }
 
@@ -238,7 +252,7 @@ export function presetsFor(today: string, firstRecorded?: string | null): Preset
           label: 'All time',
           from: allTimeFrom,
           to: today,
-          grouping: groupingForSpan(daysBetween(allTimeFrom, today)),
+          grouping: groupingForSpan(daysInRange(allTimeFrom, today)),
         },
       ]
     : [];

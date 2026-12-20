@@ -255,7 +255,8 @@ fieldErrors={state.fieldErrors} />`. It shows any field message the form
   - Every `<select>` without a meaningful default starts on a disabled
     "Select …" option and is `required`.
 - **Charts.**
-  - One y-axis, starting at zero (`moneyAxis()`).
+  - One y-axis, starting at zero (`moneyAxis(peak, money)`, with `money` from
+    `useBusinessFormat()`, so the labels use the business's currency).
   - `isAnimationActive={false}`.
   - Always a legend, and always a table with the same figures nearby.
   - A series that may be empty is hidden entirely, not drawn as a zero line.

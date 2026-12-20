@@ -12,7 +12,7 @@ import { amountText, baseUnitOf, goodsLabel, productLabel } from '@/lib/products
 import { getCategoryBreakdown, getExpenseEntries } from '@/lib/reporting/expenses';
 import { getProfitAndLoss } from '@/lib/reporting/profit';
 import { getReport, isGrouping, type Grouping } from '@/lib/reporting/queries';
-import { addDays, daysBetween, isValidDate } from '@/lib/reporting/range';
+import { addDays, daysInRange, isValidDate } from '@/lib/reporting/range';
 import { todayIn } from '@/lib/reporting/today-in';
 import { getBillsOwed } from '@/lib/revenue/bills';
 import { getDeferredTotals, getOutstandingByBuyer } from '@/lib/revenue/deferred';
@@ -29,6 +29,7 @@ import type { ClaudeScope } from './keys';
 import { SERVICE_INSTRUCTIONS } from './guide';
 import { DraftError, draftPath, listDrafts, makeDraft, type Draft } from './drafts';
 import { getKeyBankView, getShopPay } from './reads';
+import { centsToDecimal } from '@/lib/money';
 
 /**
  * What Claude can ask Statcat, all of it read-only.
@@ -186,14 +187,14 @@ export function checkRange(from: string, to: string): void {
     throw new ToolRefusal('Give dates as YYYY-MM-DD.');
   }
   if (from > to) throw new ToolRefusal('The range starts after it ends.');
-  if (daysBetween(from, to) + 1 > MAX_RANGE_DAYS) {
+  if (daysInRange(from, to) > MAX_RANGE_DAYS) {
     throw new ToolRefusal(`Ask about at most ${MAX_RANGE_DAYS} days at a time.`);
   }
 }
 
 /** Day for short ranges, week for up to six months, month after that. */
 export function groupingFor(from: string, to: string): Grouping {
-  const days = daysBetween(from, to) + 1;
+  const days = daysInRange(from, to);
   if (days <= 31) return 'day';
   if (days <= 186) return 'week';
   return 'month';
@@ -950,7 +951,7 @@ export function buildClaudeServer(ctx: ClaudeContext): McpServer {
           // here, to the assistant, and not to the person who opens the draft.
           const checked = expenseInput.safeParse({
             businessDate: args.date,
-            amountCents: (args.amountCents / 100).toFixed(2),
+            amountCents: centsToDecimal(args.amountCents),
             categoryId: category.id,
             payeeId: payee.id,
             notes: args.notes ?? '',

@@ -1,6 +1,7 @@
 import { formatCents, type MoneyFormat } from '@/lib/money';
 import { amountText, goodsLabel, unitSymbol, type UnitFormat } from '@/lib/products';
 import type { AgeBucket, InvoiceKind, InvoiceLine, InvoiceStatus } from './invoices';
+import { AGE_BAND_LABELS } from './aging';
 
 /**
  * How an invoice and its lines are put into words, the same on the page and
@@ -38,11 +39,11 @@ export function invoiceStatusText(status: InvoiceStatus): string {
 
 /** How late an amount owed is, by its age bucket. */
 export const AGE_BUCKET_TEXT: Record<AgeBucket, string> = {
-  current: 'Not yet due',
-  '1-30': '1–30 days late',
-  '31-60': '31–60 days late',
-  '61-90': '61–90 days late',
-  '90+': 'Over 90 days late',
+  current: AGE_BAND_LABELS[0],
+  '1-30': AGE_BAND_LABELS[1],
+  '31-60': AGE_BAND_LABELS[2],
+  '61-90': AGE_BAND_LABELS[3],
+  '90+': AGE_BAND_LABELS[4],
 };
 
 /** A percent as people write it: 8.875 is "8.875%", 20 is "20%". */

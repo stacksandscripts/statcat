@@ -9,6 +9,7 @@ import { stockOnHandOn } from '@/lib/revenue/stocktakes';
 import { businessToday } from '@/lib/reporting/today';
 import { currentShop } from '@/lib/shops/current';
 import { CountSalesForm, type CountSalesRow } from './count-sales-form';
+import { isValidDate } from '@/lib/reporting/range';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,7 +37,7 @@ export default async function CountSalesPage({
   ]);
   // The day the sales go on: "today" as the business's day runs, so a count
   // at 4am after a night's trade is the night's when the day ends later.
-  const countedOn = isDay(params.on) ? params.on : today;
+  const countedOn = isValidDate(params.on) ? params.on : today;
   const books = await stockOnHandOn(shop.id, countedOn);
   // A counted product sells by its type's "Each"; a weighed one by weight.
   const eachOf = new Map(
@@ -125,11 +126,4 @@ export default async function CountSalesPage({
       </main>
     </AppShell>
   );
-}
-
-/** A real calendar day written YYYY-MM-DD. */
-function isDay(value: string | undefined): value is string {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const day = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === value;
 }

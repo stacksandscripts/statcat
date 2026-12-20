@@ -26,6 +26,7 @@ import { setCategoryBuysStock, setCategoryOutsideProfit } from '@/lib/revenue/st
 import { alreadyListed } from '@/lib/revenue/reference-messages';
 import { shopForForm } from '@/lib/shops/current';
 import { refusal } from '@/lib/auth/refusals';
+import { fieldErrorsFrom } from '@/lib/form-errors';
 
 /**
  * Looking after the lists everything else points at.
@@ -93,14 +94,6 @@ const reorderInput = z.object({
   version: z.coerce.number().int().positive(),
   direction: z.enum(['up', 'down']),
 });
-
-function fieldErrorsFrom(error: z.ZodError): ReferenceFormState {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    fieldErrors[issue.path.join('.') || 'form'] ??= issue.message;
-  }
-  return { fieldErrors };
-}
 
 function explain(error: unknown): ReferenceFormState {
   if (error instanceof NameTakenError) return { error: error.message };

@@ -12,7 +12,7 @@ import { FormMessage } from '@/components/form-message';
 import { ShopField, useShopLabel } from '@/components/shop-field';
 import { useEntryForm } from '@/components/use-entry-form';
 import { useKeptForm } from '@/components/use-kept-form';
-import { formatCents, parseMoneyToCents } from '@/lib/money';
+import { formatCents, parseMoneyToCents, centsToDecimal } from '@/lib/money';
 import { BILL_CYCLES, type BillCycle } from '@/lib/revenue/schemas';
 import {
   addAllDueBillsAction,
@@ -39,7 +39,7 @@ const CYCLE_LABELS: Record<BillCycle, string> = {
 
 /** Cents as the money field reads them: whole units, a point, two digits. */
 function typed(cents: number): string {
-  return `${Math.trunc(cents / 100)}.${String(cents % 100).padStart(2, '0')}`;
+  return centsToDecimal(cents);
 }
 
 /** A schedule as its form shows it, for one being changed. */

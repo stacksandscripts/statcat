@@ -5,7 +5,7 @@ import {
   change,
   closedDays,
   pdfGrouping,
-  percentText,
+  fractionText,
   previousRange,
   productTypes,
   topProducts,
@@ -68,8 +68,8 @@ describe('the summary’s figures', () => {
     expect(change(50, null)).toBeNull();
     // A loss that shrank is a rise.
     expect(change(-50_00, -100_00)).toBeCloseTo(0.5);
-    expect(percentText(0.084)).toBe('8.4%');
-    expect(percentText(-0.1234)).toBe('12%');
+    expect(fractionText(0.084)).toBe('8.4%');
+    expect(fractionText(-0.1234)).toBe('12%');
   });
 
   it('finds the busiest weekday over days the counter took money, twice or more', () => {

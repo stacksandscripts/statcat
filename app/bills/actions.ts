@@ -1,18 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { z } from 'zod';
 import { assertSameOrigin, authorize } from '@/lib/auth/current';
-import {
-  ClosedPeriodError,
-  ConcurrentEditError,
-  CorrectionRefusedError,
-  EntryInAnotherShopError,
-  EntryNotFoundAfterRetryError,
-  LedgerRefusalError,
-  REOPEN_FIRST,
-  editConflict,
-} from '@/lib/revenue/errors';
 import {
   SupplierPaymentError,
   addSupplierBill,
@@ -29,37 +18,18 @@ import {
 import type { FormState } from '@/app/days/actions';
 import { shopForForm } from '@/lib/shops/current';
 import { refusal } from '@/lib/auth/refusals';
+import { refusalText } from '@/lib/revenue/errors';
+import { fieldErrorsFrom } from '@/lib/form-errors';
 
 /**
  * Server actions for supplier bills (migration 0032). Each authorizes for
  * itself; the database keeps payments within their bill.
  */
 
-function fieldErrorsFrom(error: z.ZodError): FormState {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = issue.path.join('.') || 'form';
-    fieldErrors[key] ??= issue.message;
-  }
-  return { fieldErrors };
-}
-
 function explain(error: unknown): FormState {
-  if (
-    error instanceof EntryInAnotherShopError ||
-    error instanceof LedgerRefusalError ||
-    error instanceof CorrectionRefusedError ||
-    error instanceof EntryNotFoundAfterRetryError ||
-    error instanceof SupplierPaymentError
-  ) {
-    return { error: error.message };
-  }
-  if (error instanceof ConcurrentEditError) {
-    return {
-      error: editConflict('bill'),
-    };
-  }
-  if (error instanceof ClosedPeriodError) return { error: `${error.message} ${REOPEN_FIRST}` };
+  if (error instanceof SupplierPaymentError) return { error: error.message };
+  const refused = refusalText(error, 'bill');
+  if (refused) return { error: refused };
   throw error;
 }
 

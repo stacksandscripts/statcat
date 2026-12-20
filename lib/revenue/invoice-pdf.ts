@@ -6,13 +6,13 @@ import {
   MUTED,
   PAGE_MARGIN,
   contentWidth,
-  drawLogo,
   finishDocument,
   generatedText,
   openDocument,
   pdfMoney,
 } from '@/lib/pdf/kit';
 import { heading, rule, table, type Column } from '@/lib/pdf/table';
+import { drawLetterhead } from './letterhead-pdf';
 import type { PdfContext } from '@/lib/reporting/pdf';
 import type { InvoiceBillTo, InvoiceDetail, InvoiceSeller } from './invoices';
 import {
@@ -60,44 +60,7 @@ export function buildInvoicePdf(
 
   const width = contentWidth(doc);
   const left = width * 0.55;
-  const rightX = PAGE_MARGIN + left + width * 0.05;
-  const rightWidth = width * 0.4;
-  const top = doc.y;
-
-  // The seller, on the left: logo, name, and how to reach them.
-  if (drawLogo(doc, context.logo, PAGE_MARGIN, doc.y, [160, 44])) {
-    doc.y += 50;
-  }
   const tradingName = seller.name ?? name;
-  doc
-    .font(FONT.strong)
-    .fontSize(16)
-    .fillColor(INK)
-    .text(tradingName, PAGE_MARGIN, doc.y, { width: left });
-  doc.font(FONT.body).fontSize(9.5).fillColor(MUTED);
-  const sellerLines = [
-    seller.legalName && seller.legalName !== tradingName ? seller.legalName : null,
-    seller.address ?? null,
-    seller.phone ?? null,
-    seller.email ?? null,
-    seller.taxNumber ? `Tax no. ${seller.taxNumber}` : null,
-    `Shop ${context.shopName}`,
-  ];
-  for (const line of sellerLines) {
-    if (line) doc.text(line, PAGE_MARGIN, doc.y, { width: left });
-  }
-  const leftBottom = doc.y;
-
-  // The invoice itself, on the right: what it is and when it is due.
-  doc
-    .font(FONT.strong)
-    .fontSize(18)
-    .fillColor(INK)
-    .text(invoice.number ? 'INVOICE' : 'DRAFT INVOICE', rightX, top, {
-      width: rightWidth,
-      align: 'right',
-    });
-  doc.moveDown(0.3);
   const facts: [string, string][] = [
     ...(invoice.number ? [['Invoice no.', invoice.number] as [string, string]] : []),
     ['Date', formatDay(invoice.businessDate)],
@@ -107,21 +70,14 @@ export function buildInvoicePdf(
       ? [['Your reference', invoice.customerReference] as [string, string]]
       : []),
   ];
-  doc.fontSize(9.5);
-  for (const [label, value] of facts) {
-    const y = doc.y;
-    doc
-      .font(FONT.body)
-      .fillColor(MUTED)
-      .text(label, rightX, y, { width: rightWidth * 0.45 });
-    doc
-      .font(FONT.strong)
-      .fillColor(INK)
-      .text(value, rightX + rightWidth * 0.45, y, { width: rightWidth * 0.55, align: 'right' });
-    doc.moveDown(0.15);
-  }
-  doc.y = Math.max(doc.y, leftBottom);
-  doc.x = PAGE_MARGIN;
+  drawLetterhead(doc, {
+    logo: context.logo,
+    seller,
+    tradingName,
+    shopName: context.shopName,
+    title: invoice.number ? 'INVOICE' : 'DRAFT INVOICE',
+    facts,
+  });
 
   if (!invoice.number && !invoice.voided) {
     doc.moveDown(0.5);

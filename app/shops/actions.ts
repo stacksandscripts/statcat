@@ -20,6 +20,7 @@ import {
 } from '@/lib/shops/manage';
 import { SHOP_TONES } from '@/lib/shops/tone';
 import { hasControlCharacter, NO_CONTROL_MESSAGE } from '@/lib/revenue/schemas';
+import { fieldErrorsFrom as fieldsOf } from '@/lib/form-errors';
 
 /**
  * The owner managing shops and their counter lines.
@@ -54,11 +55,9 @@ const lineName = z
 
 const tone = z.coerce.number().int().min(1, 'Choose a colour.').max(SHOP_TONES, 'Choose a colour.');
 
+/** The field messages, the first of them also above the form. */
 function fieldErrorsFrom(error: z.ZodError): ShopFormState {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    fieldErrors[issue.path.join('.') || 'form'] ??= issue.message;
-  }
+  const { fieldErrors } = fieldsOf(error);
   return { error: Object.values(fieldErrors)[0] ?? 'Check the form.', fieldErrors };
 }
 

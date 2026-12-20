@@ -14,6 +14,7 @@ import {
   correctStockMovementInput,
 } from '@/lib/revenue/schemas';
 import type { CorrectableEntry } from './entries';
+import { centsToDecimal } from '@/lib/money';
 
 /**
  * Reads a correction's values the way the correction form sends them, with
@@ -75,7 +76,7 @@ export async function parseCorrection(
       const parsed = correctCounterInput.safeParse({
         id: entry.id,
         version,
-        amountCents: lines.length > 0 ? (split.totalCents / 100).toFixed(2) : read('amount'),
+        amountCents: lines.length > 0 ? centsToDecimal(split.totalCents) : read('amount'),
         notes: read('notes') ?? '',
       });
       if (!parsed.success) return refused(parsed.error);

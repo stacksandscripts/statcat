@@ -36,10 +36,9 @@ import { amountText, isMeasured, unitSymbol } from '@/lib/products';
 import { invoiceLineDiscount } from '@/lib/revenue/invoice-text';
 import { paidBackCents, refundedHow, returnedByLine } from '@/lib/revenue/returns';
 import { ReturnForm, VoidReturnForm } from '@/components/return-form';
+import { isValidDate } from '@/lib/reporting/range';
 
 export const dynamic = 'force-dynamic';
-
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 const SALE_COLUMNS: Column[] = [
   { key: 'brand', header: 'Brand', lead: true },
@@ -115,7 +114,7 @@ export async function generateMetadata({
   params: Promise<{ date: string }>;
 }): Promise<{ title: string }> {
   const { date } = await params;
-  return { title: DATE_PATTERN.test(date) ? formatDay(date) : 'Day' };
+  return { title: isValidDate(date) ? formatDay(date) : 'Day' };
 }
 
 export default async function DayPage({
@@ -128,7 +127,7 @@ export default async function DayPage({
   const business = await getBusinessSettings();
   const arrived = await searchParams;
   const { date } = await params;
-  if (!DATE_PATTERN.test(date)) notFound();
+  if (!isValidDate(date)) notFound();
 
   const user = await requireCapability('revenue:read', `/days/${date}`);
   const shopId = (await currentShop()).id;
