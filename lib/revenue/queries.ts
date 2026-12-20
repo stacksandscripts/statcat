@@ -111,7 +111,7 @@ export interface DayView {
   bulkRevenueCents: number;
   deferredRevenueCents: number;
   /** Interest received on cash loans on this day. */
-  interestRevenueCents: number;
+  otherIncomeCents: number;
   totalRevenueCents: number;
   expensesCents: number;
   netCents: number;
@@ -214,7 +214,7 @@ export async function getDay(shopId: number, businessDate: string): Promise<DayV
       ),
       pool.query<{ cents: number }>(
         `SELECT coalesce(sum(amount_cents), 0)::bigint AS cents
-       FROM loan_interest_received WHERE shop_id = $1 AND business_date = $2`,
+       FROM other_income WHERE shop_id = $1 AND business_date = $2`,
         [shopId, businessDate],
       ),
       isDateClosed(shopId, businessDate),
@@ -244,9 +244,9 @@ export async function getDay(shopId: number, businessDate: string): Promise<DayV
   const expensesCents = expenses.rows.reduce((sum, row) => sum + row.amountCents, 0);
   const deferredRevenueCents =
     deferredPayments.rows.reduce((sum, row) => sum + row.revenueCents, 0) - refunded('deferred');
-  const interestRevenueCents = interest.rows[0]?.cents ?? 0;
+  const otherIncomeCents = interest.rows[0]?.cents ?? 0;
   const totalRevenueCents =
-    counterRevenueCents + bulkRevenueCents + deferredRevenueCents + interestRevenueCents;
+    counterRevenueCents + bulkRevenueCents + deferredRevenueCents + otherIncomeCents;
 
   return {
     businessDate,
@@ -259,7 +259,7 @@ export async function getDay(shopId: number, businessDate: string): Promise<DayV
     counterRevenueCents,
     bulkRevenueCents,
     deferredRevenueCents,
-    interestRevenueCents,
+    otherIncomeCents,
     totalRevenueCents,
     expensesCents,
     netCents: totalRevenueCents - expensesCents,
@@ -275,7 +275,7 @@ export interface DaySummary {
   /** Payments received against credit sales on this day. */
   deferredRevenueCents: number;
   /** Interest received on cash loans on this day. */
-  interestRevenueCents: number;
+  otherIncomeCents: number;
   totalRevenueCents: number;
   expensesCents: number;
   netCents: number;
@@ -325,7 +325,7 @@ export async function getRecentDays(
             (coalesce(r.amount_cents, 0) + coalesce(w.total, 0)
              + coalesce(d.total, 0) + coalesce(i.total, 0))::bigint AS "totalRevenueCents",
             coalesce(d.total, 0)::bigint AS "deferredRevenueCents",
-            coalesce(i.total, 0)::bigint AS "interestRevenueCents",
+            coalesce(i.total, 0)::bigint AS "otherIncomeCents",
             coalesce(e.total, 0)::bigint AS "expensesCents",
             (coalesce(r.amount_cents, 0) + coalesce(w.total, 0) + coalesce(d.total, 0)
              + coalesce(i.total, 0) - coalesce(e.total, 0))::bigint AS "netCents",
@@ -355,11 +355,12 @@ export async function getRecentDays(
        SELECT business_date, sum(amount_cents)::bigint AS total
        FROM credit_payment_revenue WHERE shop_id = $1 GROUP BY business_date
      ) d ON d.business_date = spine.business_date
-     -- Interest received on cash loans. The loans and repayments themselves
-     -- are not revenue.
+     -- Other income: interest received on cash loans, and money in recorded
+     -- as other income such as rent received (migration 0054). The loans,
+     -- repayments and other money in are not revenue.
      LEFT JOIN (
        SELECT business_date, sum(amount_cents)::bigint AS total
-       FROM loan_interest_received WHERE shop_id = $1 GROUP BY business_date
+       FROM other_income WHERE shop_id = $1 GROUP BY business_date
      ) i ON i.business_date = spine.business_date
      ORDER BY spine.business_date DESC`,
     [shopId, days, today],

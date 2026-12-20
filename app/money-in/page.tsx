@@ -31,8 +31,9 @@ const COLUMNS: Column[] = [
 ];
 
 /**
- * Money that came in and is not revenue (migration 0044): what the owner put
- * in, money borrowed, a supplier's refund, anything else that is not a sale.
+ * Money that came in and is not a sale (migration 0044): what the owner put
+ * in, money borrowed, a supplier's refund, anything else, and other income
+ * such as rent received (migration 0054), the one kind counted as revenue.
  * An administrator's and the owner's page (money-in:write). Entries are
  * fixed once recorded; a wrong one is voided here and recorded again.
  */
@@ -75,7 +76,7 @@ export default async function MoneyInPage({
               trigger="Record money in"
               title="Record money in"
               anchor="record-money-in"
-              description="For money that is not a sale. It is never counted as revenue."
+              description="For money that is not a sale. Only other income, such as rent received, fees or commissions, counts as revenue."
             >
               <MoneyInForm
                 submissionKey={randomUUID()}
@@ -111,6 +112,9 @@ export default async function MoneyInPage({
             note="taken off their category’s cost"
           />
           <Stat label="Other" cents={totals.otherCents} />
+          {totals.incomeCents !== 0 ? (
+            <Stat label="Other income" cents={totals.incomeCents} note="counted as revenue" />
+          ) : null}
         </section>
 
         <section>
@@ -119,7 +123,7 @@ export default async function MoneyInPage({
             title="Entries"
             noun="entries"
             action={<span className="muted small">Newest first</span>}
-            caption="Money in that is not revenue, in this shop and range, newest first"
+            caption="Money in that is not a sale, in this shop and range, newest first"
             columns={COLUMNS}
             empty="Nothing recorded in this range."
             rows={entries.map((entry) => ({

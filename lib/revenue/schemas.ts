@@ -1697,8 +1697,12 @@ export type SkipPeriodInput = z.infer<typeof skipPeriodInput>;
 /** A skipped period taken back (migration 0041): why, as for any void. */
 export const voidSkipInput = skipPeriodInput.extend({ reason: changeReason });
 
-/** The kinds of money in that are not revenue (migration 0044). */
-export const MONEY_IN_KINDS = ['capital', 'borrowed', 'refund', 'other'] as const;
+/**
+ * The kinds of money in (migration 0044). All but 'income' (migration 0054)
+ * are not revenue; income, such as rent received, fees or commissions, is
+ * revenue as other income.
+ */
+export const MONEY_IN_KINDS = ['capital', 'borrowed', 'refund', 'other', 'income'] as const;
 export type MoneyInKind = (typeof MONEY_IN_KINDS)[number];
 
 /**

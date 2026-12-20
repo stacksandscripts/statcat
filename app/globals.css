@@ -119,7 +119,7 @@
   --series-1: #526c85;
   --series-2: #866b81;
   --series-3: #557861;
-  /* Loan interest: shown only when there is any. Ochre, apart from the three above. */
+  /* Other income: shown only when there is any. Ochre, apart from the three above. */
   --series-4: #a87a3d;
 
   /* Status. Reserved — never reused as a fourth series. */

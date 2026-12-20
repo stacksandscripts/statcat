@@ -31,7 +31,7 @@ const report: Report = {
       lineCents: {},
       bulkRevenueCents: 500_00,
       deferredRevenueCents: 200_00,
-      interestRevenueCents: 0,
+      otherIncomeCents: 0,
       totalRevenueCents: 1_700_00,
       expensesCents: 300_00,
       netCents: 1_400_00,
@@ -43,7 +43,7 @@ const report: Report = {
     lineCents: {},
     bulkRevenueCents: 500_00,
     deferredRevenueCents: 200_00,
-    interestRevenueCents: 0,
+    otherIncomeCents: 0,
     totalRevenueCents: 1_700_00,
     expensesCents: 300_00,
     netCents: 1_400_00,
@@ -71,7 +71,7 @@ const breakdown: RangeBreakdown = {
   counterRevenueCents: 1_000_00,
   bulkRevenueCents: 500_00,
   deferredRevenueCents: 200_00,
-  interestRevenueCents: 0,
+  otherIncomeCents: 0,
   totalExpensesCents: 300_00,
   netCents: 1_400_00,
   counterDays: 1,
@@ -265,19 +265,19 @@ describe('buildReportPdf', () => {
       ...report,
       periods: report.periods.map((period, i) => ({
         ...period,
-        interestRevenueCents: i === 0 ? 30_00 : 0,
+        otherIncomeCents: i === 0 ? 30_00 : 0,
         totalRevenueCents: period.totalRevenueCents + (i === 0 ? 30_00 : 0),
       })),
       totals: {
         ...report.totals,
-        interestRevenueCents: 30_00,
+        otherIncomeCents: 30_00,
         totalRevenueCents: report.totals.totalRevenueCents + 30_00,
       },
     };
     const text = pdfText(
       await build({
         report: withInterest,
-        breakdown: { ...breakdown, interestRevenueCents: 30_00 },
+        breakdown: { ...breakdown, otherIncomeCents: 30_00 },
       }),
     );
     expect(text).toContain('INTEREST');
@@ -331,7 +331,7 @@ describe('buildReportPdf', () => {
         lineCents: {},
         bulkRevenueCents: 0,
         deferredRevenueCents: 0,
-        interestRevenueCents: 0,
+        otherIncomeCents: 0,
         totalRevenueCents: 0,
         expensesCents: 0,
         netCents: 0,
@@ -380,7 +380,7 @@ function periodFor(date: string, end = date): Report['periods'][number] {
     lineCents: {},
     bulkRevenueCents: 0,
     deferredRevenueCents: 0,
-    interestRevenueCents: 0,
+    otherIncomeCents: 0,
     totalRevenueCents: 0,
     expensesCents: 0,
     netCents: 0,

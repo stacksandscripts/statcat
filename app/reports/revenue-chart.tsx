@@ -89,7 +89,7 @@ export function RevenueChart({ data }: { data: ChartPoint[] }) {
           { label: 'Counter revenue', color: 'var(--series-1)' },
           { label: 'Product sales', color: 'var(--series-2)' },
           { label: 'Credit received', color: 'var(--series-3)' },
-          ...(hasInterest ? [{ label: 'Loan interest', color: 'var(--series-4)' }] : []),
+          ...(hasInterest ? [{ label: 'Other income', color: 'var(--series-4)' }] : []),
         ]}
       />
       {data.length > 8 ? (
@@ -108,7 +108,7 @@ export function RevenueChart({ data }: { data: ChartPoint[] }) {
           className="chart-plot"
           style={{ minWidth: data.length > 8 ? data.length * 36 + 80 : undefined }}
           role="img"
-          aria-label={`Revenue by period, split into counter revenue, product sales${hasInterest ? ', credit payments received and loan interest' : ' and credit payments received'}. The same figures are in the table below.`}
+          aria-label={`Revenue by period, split into counter revenue, product sales${hasInterest ? ', credit payments received and other income' : ' and credit payments received'}. The same figures are in the table below.`}
         >
           <ResponsiveContainer width="100%" height={280}>
             <BarChart
@@ -173,7 +173,7 @@ export function RevenueChart({ data }: { data: ChartPoint[] }) {
               {hasInterest ? (
                 <Bar
                   dataKey="interest"
-                  name="Loan interest"
+                  name="Other income"
                   stackId="revenue"
                   fill="var(--series-4)"
                   stroke="var(--chart-surface)"

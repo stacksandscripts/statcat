@@ -413,7 +413,7 @@ export function buildClaudeServer(ctx: ClaudeContext): McpServer {
               counterRevenueCents: day.counterRevenueCents,
               productSalesCents: day.bulkRevenueCents,
               creditReceivedCents: day.deferredRevenueCents,
-              interestCents: day.interestRevenueCents,
+              otherIncomeCents: day.otherIncomeCents,
               revenueCents: day.totalRevenueCents,
               expensesCents: day.expensesCents,
               netCents: day.netCents,

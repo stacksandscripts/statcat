@@ -296,8 +296,8 @@ export default async function DayPage({
           },
         ]
       : []),
-    ...(day.interestRevenueCents > 0
-      ? [{ key: 'interest', label: 'Loan interest', cents: day.interestRevenueCents }]
+    ...(day.otherIncomeCents > 0
+      ? [{ key: 'interest', label: 'Other income', cents: day.otherIncomeCents }]
       : []),
     ...(seesCost && costed.length > 0
       ? [

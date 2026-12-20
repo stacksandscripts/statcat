@@ -76,7 +76,7 @@ export interface PeriodRow {
   /** Credit payments received in this period. */
   deferredRevenueCents: number;
   /** Interest received on cash loans in this period. The loans themselves are not revenue. */
-  interestRevenueCents: number;
+  otherIncomeCents: number;
   totalRevenueCents: number;
   expensesCents: number;
   netCents: number;
@@ -92,7 +92,7 @@ export interface ReportTotals {
   /** Credit payments received in the range. */
   deferredRevenueCents: number;
   /** Interest received on cash loans in the range. */
-  interestRevenueCents: number;
+  otherIncomeCents: number;
   totalRevenueCents: number;
   expensesCents: number;
   netCents: number;
@@ -196,7 +196,7 @@ export async function getPeriods(
      interest AS (
        SELECT date_trunc('${unit}', business_date)::date AS bucket_start,
               sum(amount_cents)::bigint AS cents
-       FROM loan_interest_received
+       FROM other_income
        WHERE shop_id = $1 AND business_date BETWEEN $2 AND $3
        GROUP BY 1
      ),
@@ -225,7 +225,7 @@ export async function getPeriods(
             coalesce(lines.cents, '{}'::jsonb) AS "lineCents",
             coalesce(weight.cents, 0)::bigint AS "bulkRevenueCents",
             coalesce(deferred.cents, 0)::bigint AS "deferredRevenueCents",
-            coalesce(interest.cents, 0)::bigint AS "interestRevenueCents",
+            coalesce(interest.cents, 0)::bigint AS "otherIncomeCents",
             (coalesce(counter.cents, 0) + coalesce(weight.cents, 0)
              + coalesce(deferred.cents, 0) + coalesce(interest.cents, 0))::bigint AS "totalRevenueCents",
             coalesce(spend.cents, 0)::bigint AS "expensesCents",
@@ -281,7 +281,7 @@ export async function getTotals(shopId: number, from: string, to: string): Promi
            SELECT business_date, amount_cents FROM credit_payment_revenue
             WHERE shop_id = $1 AND business_date BETWEEN $2 AND $3
            UNION ALL
-           SELECT business_date, amount_cents FROM loan_interest_received
+           SELECT business_date, amount_cents FROM other_income
             WHERE shop_id = $1 AND business_date BETWEEN $2 AND $3
          ) money
          GROUP BY business_date
@@ -300,7 +300,7 @@ export async function getTotals(shopId: number, from: string, to: string): Promi
      ),
      interest AS (
        SELECT coalesce(sum(amount_cents), 0)::bigint AS cents
-       FROM loan_interest_received
+       FROM other_income
        WHERE shop_id = $1 AND business_date BETWEEN $2 AND $3
      ),
      spend AS (
@@ -321,7 +321,7 @@ export async function getTotals(shopId: number, from: string, to: string): Promi
             lines.cents AS "lineCents",
             weight.cents AS "bulkRevenueCents",
             deferred.cents AS "deferredRevenueCents",
-            interest.cents AS "interestRevenueCents",
+            interest.cents AS "otherIncomeCents",
             (counter.cents + weight.cents + deferred.cents + interest.cents)::bigint
               AS "totalRevenueCents",
             spend.cents AS "expensesCents",
@@ -494,7 +494,7 @@ export async function getFirstRecordedDate(shopId: number): Promise<string | nul
        UNION ALL SELECT min(business_date) FROM bulk_sales WHERE shop_id = $1 AND voided_at IS NULL
        UNION ALL SELECT min(business_date) FROM expenses WHERE shop_id = $1 AND voided_at IS NULL
        UNION ALL SELECT min(business_date) FROM deferred_payments WHERE shop_id = $1 AND voided_at IS NULL
-       UNION ALL SELECT min(business_date) FROM loan_interest_received WHERE shop_id = $1
+       UNION ALL SELECT min(business_date) FROM other_income WHERE shop_id = $1
      ) firsts`,
     [shopId],
   );

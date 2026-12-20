@@ -16,7 +16,7 @@ function statement(over: Partial<ProfitAndLoss>): ProfitAndLoss {
     counterCents: 0,
     productSalesCents: 0,
     creditCents: 0,
-    interestCents: 0,
+    otherIncomeCents: 0,
     revenueCents: 0,
     openingStock: { cents: 0, uncosted: 0, belowZero: 0 },
     purchases: [],

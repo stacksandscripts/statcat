@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { homeColumns } from '../../app/home-columns';
 import { CREATES } from '../../components/financial-action';
 
-const quiet = { bulkRevenueCents: 0, deferredRevenueCents: 0, interestRevenueCents: 0 };
+const quiet = { bulkRevenueCents: 0, deferredRevenueCents: 0, otherIncomeCents: 0 };
 
 describe('the Days table', () => {
   it('leaves out a kind of revenue the fortnight has none of', () => {
