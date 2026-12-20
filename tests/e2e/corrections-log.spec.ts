@@ -2,16 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { Pool } from 'pg';
 import { farFutureDate } from './dates';
 import { MEMBER_EMAIL } from './seed-users';
-import { signInShop } from './shop-choice';
+import { signIn as signInAs } from './sign-in';
 
-async function signIn(page: Page) {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(MEMBER_EMAIL);
-  await page.getByLabel('Password').fill(process.env.E2E_PASSWORD!);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await expect(page).toHaveURL('/');
-}
+const signIn = (page: Page): Promise<void> => signInAs(page, MEMBER_EMAIL);
 
 test('the audit log searches, filters, and pages through older changes at both widths', async ({
   page,

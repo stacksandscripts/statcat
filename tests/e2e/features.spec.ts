@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { signInShop } from './shop-choice';
 import { MEMBER_EMAIL, OWNER_EMAIL } from './seed-users';
+import { signIn } from './sign-in';
 
 /**
  * Feature switches (Phase 4). A feature the owner switches off loses its menu
@@ -16,17 +16,6 @@ import { MEMBER_EMAIL, OWNER_EMAIL } from './seed-users';
  * loans open in this database, and the database keeps Credit and Loans on
  * while money is owed on them (SC035, tests/integration/features.test.ts).
  */
-
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
-async function signIn(page: Page, email: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await expect(page).toHaveURL('/');
-}
 
 async function setPacks(page: Page, on: boolean): Promise<void> {
   await page.goto('/settings');

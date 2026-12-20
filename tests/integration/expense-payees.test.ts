@@ -16,6 +16,7 @@ import { loadCorrectable } from '@/lib/corrections/entries';
 import { LedgerRefusalError } from '@/lib/revenue/errors';
 import { closeDatabase } from '@/lib/db/client';
 import { deleteOrphanTestAudit, deleteUnreferencedLookups } from './cleanup';
+import { addUser } from '../fixtures/users';
 
 /**
  * Every expense other than salary names who it was paid to (migration 0033),
@@ -56,22 +57,8 @@ function nextDay(): string {
     .slice(0, 10);
 }
 
-async function makeUser(role: 'member' | 'admin'): Promise<Principal> {
-  const email = `payees-${randomUUID()}@authtest.local`;
-  const { rows } = await owner.query<{ id: string }>(
-    `INSERT INTO app_users (email, role, status) VALUES ($1, $2, 'active') RETURNING id`,
-    [email, role],
-  );
-  userIds.push(rows[0]!.id);
-  return {
-    id: rows[0]!.id,
-    email,
-    displayName: null,
-    role,
-    status: 'active',
-    mustChangePassword: false,
-  };
-}
+const makeUser = (role: 'member' | 'admin'): Promise<Principal> =>
+  addUser(owner, 'payees', role, userIds);
 
 /** A category of this file's own, so merging it touches nothing real. */
 async function category(name: string): Promise<number> {

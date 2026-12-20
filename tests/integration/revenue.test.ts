@@ -41,6 +41,7 @@ import {
 } from './products';
 import { addProduct } from '@/lib/revenue/products';
 import { loadCorrectable } from '@/lib/corrections/entries';
+import { addUser } from '../fixtures/users';
 
 /** The weight type the tests sell from, with its QP, HP and LB sizes. */
 let coffee: TestType;
@@ -79,16 +80,8 @@ function nextDate(): string {
   return date.toISOString().slice(0, 10);
 }
 
-async function makeUser(role: 'member' | 'admin'): Promise<Principal> {
-  const email = `revenue-${randomUUID()}@authtest.local`;
-  const { rows } = await owner.query<{ id: string }>(
-    `INSERT INTO app_users (email, role, status) VALUES ($1, $2, 'active') RETURNING id`,
-    [email, role],
-  );
-  const id = rows[0]!.id;
-  userIds.push(id);
-  return { id, email, displayName: null, role, status: 'active', mustChangePassword: false };
-}
+const makeUser = (role: 'member' | 'admin'): Promise<Principal> =>
+  addUser(owner, 'revenue', role, userIds);
 
 /** Removes every far-future test row. Only the owner can lift the delete guard. */
 async function clearTestRows(): Promise<void> {

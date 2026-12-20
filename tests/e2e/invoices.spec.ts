@@ -2,9 +2,9 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { farFutureDate } from './dates';
 import { confirmFinancialEntry, openFinancialForm } from './financial-actions';
-import { signInShop } from './shop-choice';
 import { ADMIN_EMAIL } from './seed-users';
 import { E2E_PRODUCT_LABEL } from './product';
+import { signIn as signInAs } from './sign-in';
 
 /**
  * Invoices (migration 0008): several lines of one sale under one number,
@@ -12,16 +12,7 @@ import { E2E_PRODUCT_LABEL } from './product';
  * the credit block (dates.ts); every name and figure is invented.
  */
 
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
-async function signIn(page: Page): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(ADMIN_EMAIL);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
-}
+const signIn = (page: Page): Promise<void> => signInAs(page, ADMIN_EMAIL);
 
 /** Fills one line of the invoice with the test product. */
 async function fillLine(

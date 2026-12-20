@@ -1,26 +1,15 @@
 import { openFinancialForm } from './financial-actions';
 import { expect, test, type Page } from '@playwright/test';
 import { farFutureDate } from './dates';
-import { signInShop } from './shop-choice';
 import { ADMIN_EMAIL, MEMBER_EMAIL, OWNER_EMAIL } from './seed-users';
 import { E2E_PAYEE } from './payee';
+import { signIn } from './sign-in';
 
 /**
  * Every expense other than salary names who it was paid to, chosen from the
  * payees tagged for its category (migration 0033). Unlike salary, anyone who
  * sees expenses sees who they paid.
  */
-
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
-async function signIn(page: Page, email: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
-}
 
 async function addPayee(page: Page, name: string, categories: string[]): Promise<void> {
   await page.goto('/reference?kind=payee');

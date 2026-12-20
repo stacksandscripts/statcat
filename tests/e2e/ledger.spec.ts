@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { MEMBER_EMAIL } from './seed-users';
-import { signInShop } from './shop-choice';
+import { signIn as signInAs } from './sign-in';
 
 /**
  * Long ranges on a phone.
@@ -11,20 +11,11 @@ import { signInShop } from './shop-choice';
  * the rest, and a long list shows its first lines and offers the others.
  */
 
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
 // Ninety days of the first shop, all empty: every day still gets a row, which
 // is all the layout needs, and no other spec writes this far out.
 const NINETY_DAYS = '/reports?from=2190-04-01&to=2190-06-29&group=day';
 
-async function signIn(page: Page): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(MEMBER_EMAIL);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await expect(page).toHaveURL('/');
-}
+const signIn = (page: Page): Promise<void> => signInAs(page, MEMBER_EMAIL);
 
 const ledger = (page: Page) =>
   page.getByRole('group', { name: /^Revenue for each period between/ });

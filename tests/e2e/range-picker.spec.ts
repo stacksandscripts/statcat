@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { OWNER_EMAIL } from './seed-users';
-import { signInShop } from './shop-choice';
 import { openRange, rangeButton, rangePicker } from './range';
+import { signIn as signInAs } from './sign-in';
 
 /**
  * One range picker on every page that shows a span of days.
@@ -14,14 +14,7 @@ import { openRange, rangeButton, rangePicker } from './range';
  */
 
 // The owner: Pay is the owner's alone.
-async function signIn(page: Page): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(OWNER_EMAIL);
-  await page.getByLabel('Password').fill(process.env.E2E_PASSWORD!);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await signInShop(page);
-  await expect(page).toHaveURL('/');
-}
+const signIn = (page: Page): Promise<void> => signInAs(page, OWNER_EMAIL);
 
 const PAGES = ['/reports', '/expenses', '/deliveries', '/pay'] as const;
 

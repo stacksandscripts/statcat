@@ -2,9 +2,9 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { farFutureDate } from './dates';
 import { confirmFinancialEntry, openFinancialForm } from './financial-actions';
-import { signInShop } from './shop-choice';
 import { OWNER_EMAIL } from './seed-users';
 import { E2E_PRODUCT_LABEL } from './product';
+import { signIn as signInAs } from './sign-in';
 
 /**
  * Sales tax on invoices (migration 0016): the owner adds a rate in Settings,
@@ -13,16 +13,7 @@ import { E2E_PRODUCT_LABEL } from './product';
  * other specs' invoices are as before. Every name and figure is invented.
  */
 
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
-async function signIn(page: Page): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(OWNER_EMAIL);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
-}
+const signIn = (page: Page): Promise<void> => signInAs(page, OWNER_EMAIL);
 
 async function fillLine(line: Locator, size: string, quantity: string, price: string) {
   const product = line.getByLabel('Product', { exact: true });

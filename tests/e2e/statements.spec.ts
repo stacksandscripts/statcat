@@ -4,9 +4,9 @@ import { readFile } from 'node:fs/promises';
 import { pdfText } from '../unit/pdf-text';
 import { farFutureDate } from './dates';
 import { confirmFinancialEntry, openFinancialForm } from './financial-actions';
-import { signInShop } from './shop-choice';
 import { ADMIN_EMAIL } from './seed-users';
 import { E2E_PRODUCT_LABEL } from './product';
+import { signIn as signInAs } from './sign-in';
 
 /**
  * Customer statements: a buyer's credit invoices and payments for a period,
@@ -14,16 +14,7 @@ import { E2E_PRODUCT_LABEL } from './product';
  * credit block (dates.ts); every name and figure is invented.
  */
 
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
-async function signIn(page: Page): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(ADMIN_EMAIL);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
-}
+const signIn = (page: Page): Promise<void> => signInAs(page, ADMIN_EMAIL);
 
 async function fillLine(line: Locator, quantity: string, price: string): Promise<void> {
   const product = line.getByLabel('Product', { exact: true });

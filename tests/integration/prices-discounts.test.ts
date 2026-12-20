@@ -26,6 +26,7 @@ import { addTaxRate } from '@/lib/settings/tax-rates';
 import { listShops } from '@/lib/shops/shops';
 import { deleteAuthEvents, deleteOrphanTestAudit, deleteUnreferencedLookups } from './cleanup';
 import { testType, type TestType } from './products';
+import { addUser } from '../fixtures/users';
 
 /**
  * Saved selling prices and line discounts (migration 0027). A product keeps
@@ -57,16 +58,8 @@ function nextDate(): string {
   return new Date(Date.UTC(2161, 0, 1) + dateCounter * 86_400_000).toISOString().slice(0, 10);
 }
 
-async function makeUser(role: Principal['role']): Promise<Principal> {
-  const email = `prices-${randomUUID()}@authtest.local`;
-  const { rows } = await owner.query<{ id: string }>(
-    `INSERT INTO app_users (email, role, status) VALUES ($1, $2, 'active') RETURNING id`,
-    [email, role],
-  );
-  const id = rows[0]!.id;
-  userIds.push(id);
-  return { id, email, displayName: null, role, status: 'active', mustChangePassword: false };
-}
+const makeUser = (role: Principal['role']): Promise<Principal> =>
+  addUser(owner, 'prices', role, userIds);
 
 let counter = 0;
 async function product(type: TestType = coffee): Promise<number> {

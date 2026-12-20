@@ -2,10 +2,10 @@ import { openFinancialForm } from './financial-actions';
 import { expect, test, type Page } from '@playwright/test';
 import { farFutureDate } from './dates';
 import { FIRST_SHOP } from './global-setup';
-import { signInShop } from './shop-choice';
 import { ADMIN_EMAIL } from './seed-users';
 import { choosePayee } from './payee';
 import { chooseProduct, chooseSize, E2E_PRODUCT_LABEL } from './product';
+import { signIn as signInAs } from './sign-in';
 
 /**
  * Saying what happened.
@@ -16,16 +16,7 @@ import { chooseProduct, chooseSize, E2E_PRODUCT_LABEL } from './product';
  * page arrived, which on a phone over Tailscale got a second tap.
  */
 
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
-async function signIn(page: Page): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(ADMIN_EMAIL);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
-}
+const signIn = (page: Page): Promise<void> => signInAs(page, ADMIN_EMAIL);
 
 /** Holds back the server's answer for a page, so its pending state can be seen. */
 async function slow(page: Page, path: string): Promise<() => void> {

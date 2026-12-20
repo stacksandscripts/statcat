@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { Pool } from 'pg';
 import { randomUUID } from 'node:crypto';
 import process from 'node:process';
-import { signInShop } from './shop-choice';
+import { signIn } from './sign-in';
 
 /**
  * The accounts screen, through the browser.
@@ -29,8 +29,6 @@ test.beforeAll(() => {
 const OWNER_EMAIL = process.env.E2E_OWNER_EMAIL ?? 'e2e-owner@authtest.local';
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? 'e2e-admin@authtest.local';
 const MEMBER_EMAIL = process.env.E2E_MEMBER_EMAIL ?? 'e2e-member@authtest.local';
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
 const created: string[] = [];
 
 /** Opens management from the matching account row. */
@@ -38,15 +36,6 @@ async function openPanelFor(page: Page, email: string) {
   const directory = page.getByRole('table', { name: /Every account/ });
   await directory.getByRole('link', { name: new RegExp(email) }).click();
   return page.getByRole('region', { name: 'Account details' });
-}
-
-async function signIn(page: Page, email: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await expect(page).toHaveURL('/');
 }
 
 /** A throwaway account to act on, so the shared fixtures are never disturbed. */

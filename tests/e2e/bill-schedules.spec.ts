@@ -3,8 +3,8 @@ import { formatDay } from '../../lib/reporting/days';
 import { todayIn } from '../../lib/reporting/today';
 import { openFinancialForm } from './financial-actions';
 import { E2E_LANDLORD } from './payee';
-import { signInShop } from './shop-choice';
 import { ADMIN_EMAIL, MEMBER_EMAIL } from './seed-users';
+import { signIn } from './sign-in';
 
 /**
  * Repeating bills (migration 0033): an administrator sets one up, and each
@@ -13,21 +13,10 @@ import { ADMIN_EMAIL, MEMBER_EMAIL } from './seed-users';
  * of this spec's own, and global-setup.ts sweeps them before each run.
  */
 
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
 // In order: the second test expects the first one's period to be added.
 test.describe.configure({ mode: 'serial' });
 
 const today = todayIn(process.env.APP_TIMEZONE ?? 'America/New_York');
-
-async function signIn(page: Page, email: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
-}
 
 async function setUp(page: Page, cycle: string, amount: string | null) {
   await page.goto('/bills?show=repeating');

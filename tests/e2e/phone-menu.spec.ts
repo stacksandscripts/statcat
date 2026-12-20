@@ -1,8 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { farFutureDate } from './dates';
-import { signInShop } from './shop-choice';
 import { OWNER_EMAIL } from './seed-users';
 import { todayIn } from '../../lib/reporting/today';
+import { signIn as signInAs } from './sign-in';
 
 /**
  * The first screen on a phone.
@@ -17,16 +17,7 @@ import { todayIn } from '../../lib/reporting/today';
  * the day was in a word and links to the day, where its note is.
  */
 
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
-async function signIn(page: Page): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(OWNER_EMAIL);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await expect(page).toHaveURL('/');
-}
+const signIn = (page: Page): Promise<void> => signInAs(page, OWNER_EMAIL);
 
 /** The contrast ratio of an element's text against its own background. */
 function contrast(locator: Locator): Promise<number> {

@@ -1,20 +1,14 @@
 import { openFinancialForm, confirmFinancialEntry } from './financial-actions';
 import { expect, test, type Page } from '@playwright/test';
 import { ADMIN_EMAIL } from './seed-users';
-import { signInShop } from './shop-choice';
 import { farFutureDate } from './dates';
 import { FIRST_SHOP, SECOND_SHOP } from './global-setup';
 import { choosePayee } from './payee';
 import { chooseProduct, chooseSize } from './product';
+import { signIn as signInAs } from './sign-in';
 
-async function signIn(page: Page, shop = FIRST_SHOP) {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(ADMIN_EMAIL);
-  await page.getByLabel('Password').fill(process.env.E2E_PASSWORD!);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await signInShop(page, shop);
-  await expect(page).toHaveURL('/');
-}
+const signIn = (page: Page, shop: string = FIRST_SHOP): Promise<void> =>
+  signInAs(page, ADMIN_EMAIL, shop);
 
 test('keyboard users can skip the navigation and reach the content', async ({ page }) => {
   await signIn(page);

@@ -20,6 +20,7 @@ import { addTaxRate, updateTaxRate, type TaxRate } from '@/lib/settings/tax-rate
 import { listShops } from '@/lib/shops/shops';
 import { deleteAuthEvents, deleteOrphanTestAudit, deleteUnreferencedLookups } from './cleanup';
 import { testType, type TestType } from './products';
+import { addUser } from '../fixtures/users';
 
 /**
  * Sales tax on product sales off an invoice (migration 0050).
@@ -53,16 +54,8 @@ function nextDate(): string {
   return new Date(Date.UTC(2173, 0, 1) + dateCounter * 86_400_000).toISOString().slice(0, 10);
 }
 
-async function makeUser(role: Principal['role']): Promise<Principal> {
-  const email = `sale-tax-${randomUUID()}@authtest.local`;
-  const { rows } = await owner.query<{ id: string }>(
-    `INSERT INTO app_users (email, role, status) VALUES ($1, $2, 'active') RETURNING id`,
-    [email, role],
-  );
-  const id = rows[0]!.id;
-  userIds.push(id);
-  return { id, email, displayName: null, role, status: 'active', mustChangePassword: false };
-}
+const makeUser = (role: Principal['role']): Promise<Principal> =>
+  addUser(owner, 'sale-tax', role, userIds);
 
 let counter = 0;
 async function product(type: TestType): Promise<number> {

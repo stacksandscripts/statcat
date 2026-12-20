@@ -8,6 +8,7 @@ import { ADMIN_EMAIL } from './seed-users';
 import { choosePayee } from './payee';
 import { chooseProduct, chooseSize, E2E_PRODUCT } from './product';
 import { openRange, rangeButton } from './range';
+import { signIn as signInAs } from './sign-in';
 
 /**
  * The reporting dashboard as a member uses it.
@@ -23,14 +24,7 @@ const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup
 /** A day of this spec's own; see dates.ts. */
 const nextDate = () => farFutureDate('reports');
 
-async function signIn(page: Page): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(MEMBER_EMAIL);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await expect(page).toHaveURL('/');
-}
+const signIn = (page: Page): Promise<void> => signInAs(page, MEMBER_EMAIL);
 
 async function recordDay(page: Page, date: string): Promise<void> {
   await page.goto(`/days/${date}`);

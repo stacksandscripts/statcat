@@ -24,6 +24,7 @@ import { LedgerRefusalError } from '@/lib/revenue/errors';
 import { billScheduleInput, scheduledBillInput } from '@/lib/revenue/schemas';
 import { deleteOrphanTestAudit, deleteUnreferencedLookups } from './cleanup';
 import { testPayee } from './payees';
+import { addUser } from '../fixtures/users';
 
 /**
  * Repeating bills (migration 0033): a schedule lists each period as it comes
@@ -49,16 +50,8 @@ const userIds: string[] = [];
 let member: Principal;
 let admin: Principal;
 
-async function makeUser(role: Principal['role']): Promise<Principal> {
-  const email = `schedules-${randomUUID()}@authtest.local`;
-  const { rows } = await owner.query<{ id: string }>(
-    `INSERT INTO app_users (email, role, status) VALUES ($1, $2, 'active') RETURNING id`,
-    [email, role],
-  );
-  const id = rows[0]!.id;
-  userIds.push(id);
-  return { id, email, displayName: null, role, status: 'active', mustChangePassword: false };
-}
+const makeUser = (role: Principal['role']): Promise<Principal> =>
+  addUser(owner, 'schedules', role, userIds);
 
 function schedule(extra: Record<string, unknown> = {}) {
   return billScheduleInput.parse({
