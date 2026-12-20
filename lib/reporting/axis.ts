@@ -10,6 +10,8 @@
  * every label round by construction.
  */
 
+import type { MoneyFormat } from '@/lib/money';
+
 /** Multipliers that give a step someone can do arithmetic with. */
 const STEPS = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
 
@@ -34,12 +36,12 @@ export interface MoneyAxis {
  * Always anchored at zero: a money axis that starts anywhere else exaggerates
  * the difference between two bars.
  */
-export function moneyAxis(peak: number, count = 4): MoneyAxis {
+export function moneyAxis(peak: number, money: MoneyFormat, count = 4): MoneyAxis {
   if (!Number.isFinite(peak) || peak <= 0) {
     return {
       top: count,
       ticks: Array.from({ length: count + 1 }, (_, i) => i),
-      format: exact,
+      format: exact(money),
     };
   }
 
@@ -55,21 +57,52 @@ export function moneyAxis(peak: number, count = 4): MoneyAxis {
     // Built by multiplication from the step so the last tick lands exactly on
     // the top rather than a floating-point hair away from it.
     ticks: Array.from({ length: count + 1 }, (_, index) => step * index),
-    format: top >= ABBREVIATE_ABOVE ? abbreviated : exact,
+    format: top >= ABBREVIATE_ABOVE ? abbreviated(money) : exact(money),
   };
 }
 
 /** Above this the labels would crowd the axis, so the whole axis abbreviates. */
 const ABBREVIATE_ABOVE = 2_000_000;
 
-/** Axis labels read in whole currency; the cents are in the table beneath. */
-function exact(cents: number): string {
-  return `$${Math.round(cents / 100).toLocaleString('en-US')}`;
+/**
+ * Axis labels read in whole units of the business's currency, written the way
+ * its locale writes money: "$2,000", "2.000 €". The cents are in the table
+ * beneath. These used to print "$" whatever the business traded in, while the
+ * tooltip beside them used the right sign.
+ */
+function exact(money: MoneyFormat): (cents: number) => string {
+  const whole = new Intl.NumberFormat(money.locale, {
+    style: 'currency',
+    currency: money.currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  });
+  return (cents) => whole.format(Math.round(cents / 100));
 }
 
-function abbreviated(cents: number): string {
-  // Zero is zero on any scale; "$0k" just reads as a typo.
-  if (cents === 0) return '$0';
-  const thousands = cents / 100_000;
-  return `$${thousands.toLocaleString('en-US', { maximumFractionDigits: 1 })}k`;
+/**
+ * Thousands, with the currency's sign where the locale puts it: "$25k",
+ * "25k €". One scale for the whole axis, never "k" on some ticks and "M" on
+ * others, which is why this is not the locale's compact notation.
+ */
+function abbreviated(money: MoneyFormat): (cents: number) => string {
+  const zero = exact(money);
+  const thousands = new Intl.NumberFormat(money.locale, {
+    style: 'currency',
+    currency: money.currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 1,
+  });
+  return (cents) => {
+    // Zero is zero on any scale; "$0k" just reads as a typo.
+    if (cents === 0) return zero(0);
+    const parts = thousands.formatToParts(cents / 100_000);
+    let lastDigit = -1;
+    parts.forEach((part, index) => {
+      if (part.type === 'integer' || part.type === 'fraction') lastDigit = index;
+    });
+    return parts
+      .map((part, index) => (index === lastDigit ? `${part.value}k` : part.value))
+      .join('');
+  };
 }

@@ -1,6 +1,6 @@
 import type { DaySummaryPoint, RangeBreakdown } from './summary';
 import type { CategoryRow, Grouping, ProductSalesRow, Report } from './queries';
-import { addDays, daysBetween } from './range';
+import { addDays, daysInRange } from './range';
 import { dayStatus, weekdayName } from './days';
 
 /**
@@ -23,7 +23,7 @@ export const PDF_MONTHLY_MAX_DAYS = 1100;
  * month it is 12, and every day can still go in the appendix.
  */
 export function pdfGrouping(from: string, to: string, chosen: Grouping): Grouping {
-  const days = daysBetween(from, to);
+  const days = daysInRange(from, to);
   const fits: Grouping =
     days <= PDF_DAILY_MAX_DAYS
       ? 'day'
@@ -37,7 +37,7 @@ export function pdfGrouping(from: string, to: string, chosen: Grouping): Groupin
 
 /** The same number of days just before the range: what it is compared with. */
 export function previousRange(from: string, to: string): { from: string; to: string } {
-  const days = daysBetween(from, to);
+  const days = daysInRange(from, to);
   return { from: addDays(from, -days), to: addDays(from, -1) };
 }
 

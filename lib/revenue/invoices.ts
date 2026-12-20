@@ -22,6 +22,8 @@ import {
   type InvoicePaymentInput,
   type SaleGoods,
 } from './schemas';
+import { daysApart } from '@/lib/reporting/range';
+import { centsToDecimal } from '@/lib/money';
 
 /**
  * Invoices (migrations 0008, 0013, 0016 and 0017): one sale of several lines, under one
@@ -234,11 +236,6 @@ const SUMMARY = `
 
 type SummaryRow = Omit<InvoiceSummary, 'outstandingCents' | 'status' | 'daysOverdue'>;
 
-/** Whole days from one YYYY-MM-DD to another. */
-function daysBetween(from: string, to: string): number {
-  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
-}
-
 /** Where an invoice stands on `today`, from what it records. */
 export function invoiceStatus(
   row: Pick<
@@ -281,7 +278,7 @@ function summarised<T extends SummaryRow>(row: T, today: string): T & InvoiceSum
   return {
     ...withOwed,
     status: invoiceStatus(withOwed, today),
-    daysOverdue: owed > 0 ? daysBetween(row.dueDate ?? row.businessDate, today) : null,
+    daysOverdue: owed > 0 ? daysApart(row.dueDate ?? row.businessDate, today) : null,
   };
 }
 
@@ -438,12 +435,12 @@ function draftLinesOf(input: InvoiceInput): InvoiceLineFields[] {
     variantId: text(line.variantId),
     sizeId: line.sizeId === null ? BY_WEIGHT : String(line.sizeId),
     quantity: line.sizeId === null ? null : String(line.quantity),
-    unitPriceCents: line.unitPriceCents === null ? null : (line.unitPriceCents / 100).toFixed(2),
+    unitPriceCents: line.unitPriceCents === null ? null : centsToDecimal(line.unitPriceCents),
     weight: line.weight ?? null,
     pricePerUnitCents:
       line.pricePerUnitCents === null || line.pricePerUnitCents === undefined
         ? null
-        : (line.pricePerUnitCents / 100).toFixed(2),
+        : centsToDecimal(line.pricePerUnitCents),
     ...(line.taxable === false ? { taxable: 'false' } : {}),
   }));
 }

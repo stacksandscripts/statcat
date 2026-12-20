@@ -41,6 +41,7 @@ import {
 import { ConfirmAction } from '@/components/confirm-action';
 import { NOTES_MAX } from '@/lib/text-limits';
 import { FieldError } from '@/components/field-error';
+import { centsToDecimal } from '@/lib/money';
 
 const EMPTY: FormState = {};
 
@@ -226,7 +227,7 @@ export function ReceiveStockForm({
               name="cost"
               inputMode="decimal"
               placeholder={
-                typeof chosen?.costCents === 'number' ? (chosen.costCents / 100).toFixed(2) : '0.00'
+                typeof chosen?.costCents === 'number' ? centsToDecimal(chosen.costCents) : '0.00'
               }
               disabled={pending}
               aria-describedby="receive-cost-help"
@@ -531,7 +532,7 @@ export function ProductCostForm({
         <input
           name="cost"
           inputMode="decimal"
-          defaultValue={costCents === null ? '' : (costCents / 100).toFixed(2)}
+          defaultValue={costCents === null ? '' : centsToDecimal(costCents)}
           placeholder="Not set"
           aria-label={`Cost per ${costPer(measure)} of ${label}`}
           required
@@ -610,7 +611,7 @@ export function ProductPricesForm({
                 name={`price-${row.key}`}
                 inputMode="decimal"
                 defaultValue={
-                  typeof saved?.priceCents === 'number' ? (saved.priceCents / 100).toFixed(2) : ''
+                  typeof saved?.priceCents === 'number' ? centsToDecimal(saved.priceCents) : ''
                 }
                 placeholder="Not set"
                 aria-label={`Price of ${label}, ${row.label}`}

@@ -8,7 +8,7 @@ import { FormMessage } from '@/components/form-message';
 import { ShopField, useShopLabel } from '@/components/shop-field';
 import { useEntryForm } from '@/components/use-entry-form';
 import { useKeptForm } from '@/components/use-kept-form';
-import { formatCents, parseMoneyToCents } from '@/lib/money';
+import { formatCents, parseMoneyToCents, centsToDecimal } from '@/lib/money';
 import { tillVerdictText } from '@/lib/revenue/till-verdict';
 import { NOTES_MAX, REASON_MAX, REASON_MIN } from '@/lib/text-limits';
 import { saveTillCheck, voidTillCheckAction, type FormState } from '../actions';
@@ -43,7 +43,7 @@ export function TillCheckForm({
   const shopLabel = useShopLabel();
   const format = (cents: number) => formatCents(cents, money);
   const blank = {
-    float: startCents === null ? '' : (startCents / 100).toFixed(2),
+    float: startCents === null ? '' : centsToDecimal(startCents),
     cashIn: '',
     cashOut: '',
     counted: '',

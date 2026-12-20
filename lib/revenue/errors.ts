@@ -542,3 +542,28 @@ export class CorrectionRefusedError extends Error {
     this.name = 'CorrectionRefusedError';
   }
 }
+
+/**
+ * What a save says when the books refuse it, for every refusal a save of any
+ * entry can meet; `what` names the thing in an edit conflict ("bill", "loan").
+ * Null for anything else, which the caller handles or rethrows.
+ *
+ * Each actions file used to keep its own list of these, and the lists drifted:
+ * a double submit whose first entry could not be found was explained on bills
+ * and stock but reached an error page from a day's entries, credit, loans and
+ * pay. A refusal added here is explained everywhere at once.
+ */
+export function refusalText(error: unknown, what: string): string | null {
+  if (error instanceof ConcurrentEditError) return editConflict(what);
+  if (error instanceof ClosedPeriodError) return `${error.message} ${REOPEN_FIRST}`;
+  if (
+    error instanceof EntryInAnotherShopError ||
+    error instanceof LedgerRefusalError ||
+    error instanceof CorrectionRefusedError ||
+    error instanceof EntryNotFoundAfterRetryError ||
+    error instanceof DuplicateDateError
+  ) {
+    return error.message;
+  }
+  return null;
+}

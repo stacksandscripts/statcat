@@ -83,7 +83,8 @@ function TooltipContent({
 
 export function RevenueTrend({ data }: { data: TrendPoint[] }) {
   const peak = data.reduce((max, point) => Math.max(max, point.revenue, point.expenses), 0);
-  const { top, ticks, format } = moneyAxis(peak);
+  const money = useBusinessFormat();
+  const { top, ticks, format } = moneyAxis(peak, money);
 
   return (
     <div

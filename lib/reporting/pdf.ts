@@ -15,7 +15,7 @@ import {
   STATUS_LABEL,
 } from './days';
 import { counterColumns } from './counter-columns';
-import { daysBetween } from './range';
+import { daysInRange } from './range';
 import {
   busiestWeekday,
   categoriesWithBefore,
@@ -122,7 +122,7 @@ export function buildReportPdf(input: ReportPdfInput, context: PdfContext): Prom
     createdAt: context.generatedAt,
   });
   const width = contentWidth(doc);
-  const days = daysBetween(report.from, report.to);
+  const days = daysInRange(report.from, report.to);
   const counts = countDays(breakdown.days, context.today);
   const counter = counterColumns(report.lines);
 
@@ -968,7 +968,7 @@ function periodTable(
   const periodWidth = width * (report.grouping === 'week' ? 0.24 : 0.2);
   const figureWidth = (width - periodWidth) / figures;
   const word = GROUPING_WORD[report.grouping];
-  const days = daysBetween(report.from, report.to);
+  const days = daysInRange(report.from, report.to);
   heading(
     doc,
     `Revenue by ${word}`,

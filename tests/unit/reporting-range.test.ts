@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addDays,
-  daysBetween,
+  daysInRange,
   groupingForSpan,
   matchingPresets,
   isoWeekday,
@@ -30,7 +30,7 @@ describe('isValidDate', () => {
   });
 });
 
-describe('addDays and daysBetween', () => {
+describe('addDays and daysInRange', () => {
   it('crosses month and year boundaries', () => {
     expect(addDays('2026-01-31', 1)).toBe('2026-02-01');
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
@@ -41,13 +41,13 @@ describe('addDays and daysBetween', () => {
     expect(addDays('2028-02-28', 1)).toBe('2028-02-29');
     expect(addDays('2028-02-29', 1)).toBe('2028-03-01');
     // 2028 has 366 days, so a year later is not the same date.
-    expect(daysBetween('2028-01-01', '2028-12-31')).toBe(366);
-    expect(daysBetween('2027-01-01', '2027-12-31')).toBe(365);
+    expect(daysInRange('2028-01-01', '2028-12-31')).toBe(366);
+    expect(daysInRange('2027-01-01', '2027-12-31')).toBe(365);
   });
 
   it('counts an inclusive range', () => {
-    expect(daysBetween('2026-09-10', '2026-09-10')).toBe(1);
-    expect(daysBetween('2026-09-01', '2026-09-30')).toBe(30);
+    expect(daysInRange('2026-09-10', '2026-09-10')).toBe(1);
+    expect(daysInRange('2026-09-01', '2026-09-30')).toBe(30);
   });
 
   it('is unaffected by daylight saving transitions', () => {
@@ -55,9 +55,9 @@ describe('addDays and daysBetween', () => {
     // implementation loses or gains an hour and can land on the wrong day.
     expect(addDays('2026-03-07', 1)).toBe('2026-03-08');
     expect(addDays('2026-03-08', 1)).toBe('2026-03-09');
-    expect(daysBetween('2026-03-01', '2026-03-31')).toBe(31);
+    expect(daysInRange('2026-03-01', '2026-03-31')).toBe(31);
     // ...and the autumn transition.
-    expect(daysBetween('2026-11-01', '2026-11-30')).toBe(30);
+    expect(daysInRange('2026-11-01', '2026-11-30')).toBe(30);
   });
 });
 
@@ -65,7 +65,7 @@ describe('resolveRange', () => {
   it('defaults to the last thirty days grouped daily', () => {
     const range = resolveRange({}, TODAY);
     expect(range).toEqual({ from: '2026-08-12', to: TODAY, grouping: 'day' });
-    expect(daysBetween(range.from, range.to)).toBe(30);
+    expect(daysInRange(range.from, range.to)).toBe(30);
   });
 
   it('keeps a valid explicit range', () => {
@@ -84,7 +84,7 @@ describe('resolveRange', () => {
 
   it('caps an over-long range and says so', () => {
     const range = resolveRange({ from: '2000-01-01', to: TODAY }, TODAY);
-    expect(daysBetween(range.from, range.to)).toBe(MAX_RANGE_DAYS);
+    expect(daysInRange(range.from, range.to)).toBe(MAX_RANGE_DAYS);
     expect(range.notice).toMatch(/limited to/);
   });
 
@@ -120,7 +120,7 @@ describe('presetsFor', () => {
 
   it('makes the last seven days an inclusive week', () => {
     const last7 = presetsFor('2026-09-10').find((p) => p.key === 'last7')!;
-    expect(daysBetween(last7.from, last7.to)).toBe(7);
+    expect(daysInRange(last7.from, last7.to)).toBe(7);
   });
 });
 
@@ -144,7 +144,7 @@ describe('last week', () => {
       const week = lastWeek(addDays('2026-12-20', i));
       expect(isoWeekday(week.from)).toBe(0);
       expect(isoWeekday(week.to)).toBe(6);
-      expect(daysBetween(week.from, week.to)).toBe(7);
+      expect(daysInRange(week.from, week.to)).toBe(7);
     }
   });
 
@@ -190,7 +190,7 @@ describe('all time', () => {
   it('is not cut short by the range cap, however long the history', () => {
     // Over three years of history; the cap alone would move the start.
     const first = '2020-03-01';
-    expect(daysBetween(first, TODAY)).toBeGreaterThan(MAX_RANGE_DAYS);
+    expect(daysInRange(first, TODAY)).toBeGreaterThan(MAX_RANGE_DAYS);
     const range = resolveRange({ from: first, to: TODAY, group: 'month' }, TODAY, first);
     expect(range.from).toBe(first);
     expect(range.notice).toBeUndefined();
@@ -204,7 +204,7 @@ describe('all time', () => {
 
   it('leaves the ordinary cap alone when the history is short', () => {
     const range = resolveRange({ from: '2000-01-01', to: TODAY }, TODAY, '2026-01-01');
-    expect(daysBetween(range.from, range.to)).toBe(MAX_RANGE_DAYS);
+    expect(daysInRange(range.from, range.to)).toBe(MAX_RANGE_DAYS);
     expect(range.notice).toMatch(/limited to/);
   });
 });

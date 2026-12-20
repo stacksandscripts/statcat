@@ -2,19 +2,10 @@
 
 import { featureRefusal } from '@/lib/features';
 import { revalidatePath } from 'next/cache';
-import { z } from 'zod';
 import { assertSameOrigin, authorize } from '@/lib/auth/current';
 import { addDeferredPayment, addDeferredSale, writeOffDeferredSale } from '@/lib/revenue/mutations';
 
 import { addBuyer } from '@/lib/revenue/buyers';
-import {
-  ClosedPeriodError,
-  ConcurrentEditError,
-  EntryInAnotherShopError,
-  LedgerRefusalError,
-  REOPEN_FIRST,
-  editConflict,
-} from '@/lib/revenue/errors';
 import { alreadyListed } from '@/lib/revenue/reference-messages';
 import {
   deferredPaymentInput,
@@ -25,6 +16,8 @@ import {
 import type { FormState } from '@/app/days/actions';
 import { shopForForm } from '@/lib/shops/current';
 import { refusal } from '@/lib/auth/refusals';
+import { refusalText } from '@/lib/revenue/errors';
+import { fieldErrorsFrom } from '@/lib/form-errors';
 
 /**
  * Server actions for the credit ledger.
@@ -34,31 +27,9 @@ import { refusal } from '@/lib/auth/refusals';
  * here are about a debt, and "reload the day" would be the wrong instruction.
  */
 
-function fieldErrorsFrom(error: z.ZodError): FormState {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = issue.path.join('.') || 'form';
-    fieldErrors[key] ??= issue.message;
-  }
-  return { fieldErrors };
-}
-
 function explain(error: unknown): FormState {
-  if (error instanceof EntryInAnotherShopError) return { error: error.message };
-  if (error instanceof ConcurrentEditError) {
-    return {
-      error: editConflict('entry'),
-    };
-  }
-  if (error instanceof ClosedPeriodError) {
-    return { error: `${error.message} ${REOPEN_FIRST}` };
-  }
-
-  // The ledger's own refusals, identified by their SQLSTATE in
-  // translateDatabaseError rather than by phrases in the message: repricing
-  // below what had been paid matched no phrase and reached the person as an
-  // error page, and a reworded trigger would have done the same to the rest.
-  if (error instanceof LedgerRefusalError) return { error: error.message };
+  const refused = refusalText(error, 'entry');
+  if (refused) return { error: refused };
   throw error;
 }
 

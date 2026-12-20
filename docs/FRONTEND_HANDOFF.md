@@ -147,7 +147,8 @@ Rules that must hold for any chart you add:
   small multiples, or one indexed to a common base. Both series on the current
   home chart are money, which is the only reason they share an axis.
 - **The axis starts at zero.** `moneyAxis()` in `lib/reporting/axis.ts`
-  guarantees this, and picks a round _step_ so every label is readable.
+  guarantees this, and picks a round _step_ so every label is readable. It
+  takes the business's money format, so the labels use its currency.
 - **Every chart sits above or beside a table carrying the same figures.** This
   is what makes the chart optional rather than the only way to read the data.
 - **Identity is never colour alone.** Legends are present, and the trend chips

@@ -7,17 +7,12 @@ import { buildStatementPdf } from '@/lib/revenue/statement-pdf';
 import { getStatement } from '@/lib/revenue/statements';
 import { getBusinessSettings, readCurrentLogo } from '@/lib/settings/business';
 import { currentShop } from '@/lib/shops/current';
+import { isValidDate } from '@/lib/reporting/range';
 import { downloadRefused, downloadNotFound, downloadBadRequest } from '@/lib/auth/download';
 
 export const dynamic = 'force-dynamic';
 // pdfkit reads font metrics from disk, so this runs on Node, not the edge.
 export const runtime = 'nodejs';
-
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
-
-function isDay(value: string | null): value is string {
-  return value !== null && DAY.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
-}
 
 /**
  * One buyer's statement for a period, as a PDF: `?buyer=<id>&from=<day>&to=<day>`.
@@ -37,7 +32,7 @@ export async function GET(request: NextRequest) {
   const buyer = params.get('buyer') ?? '';
   const from = params.get('from');
   const to = params.get('to');
-  if (!/^\d{1,15}$/.test(buyer) || !isDay(from) || !isDay(to) || from > to) {
+  if (!/^\d{1,15}$/.test(buyer) || !isValidDate(from) || !isValidDate(to) || from > to) {
     return downloadBadRequest('Choose a buyer, and a period that does not end before it starts.');
   }
 

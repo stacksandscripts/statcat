@@ -1,53 +1,23 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { z } from 'zod';
 import { assertSameOrigin, authorize } from '@/lib/auth/current';
-import {
-  ClosedPeriodError,
-  ConcurrentEditError,
-  CorrectionRefusedError,
-  EntryInAnotherShopError,
-  EntryNotFoundAfterRetryError,
-  LedgerRefusalError,
-  REOPEN_FIRST,
-  editConflict,
-} from '@/lib/revenue/errors';
 import { addSaleReturn, voidSaleReturn } from '@/lib/revenue/returns';
 import { saleReturnInput, voidInput } from '@/lib/revenue/schemas';
 import type { FormState } from '@/app/days/actions';
 import { shopForForm } from '@/lib/shops/current';
 import { refusal } from '@/lib/auth/refusals';
+import { refusalText } from '@/lib/revenue/errors';
+import { fieldErrorsFrom } from '@/lib/form-errors';
 
 /**
  * Server actions for returns (migration 0029). Each authorizes for itself;
  * the database works out the refund and refuses what cannot come back.
  */
 
-function fieldErrorsFrom(error: z.ZodError): FormState {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = issue.path.join('.') || 'form';
-    fieldErrors[key] ??= issue.message;
-  }
-  return { fieldErrors };
-}
-
 function explain(error: unknown): FormState {
-  if (
-    error instanceof EntryInAnotherShopError ||
-    error instanceof LedgerRefusalError ||
-    error instanceof CorrectionRefusedError ||
-    error instanceof EntryNotFoundAfterRetryError
-  ) {
-    return { error: error.message };
-  }
-  if (error instanceof ConcurrentEditError) {
-    return {
-      error: editConflict('return'),
-    };
-  }
-  if (error instanceof ClosedPeriodError) return { error: `${error.message} ${REOPEN_FIRST}` };
+  const refused = refusalText(error, 'return');
+  if (refused) return { error: refused };
   throw error;
 }
 

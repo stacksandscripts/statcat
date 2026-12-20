@@ -45,7 +45,8 @@ function TooltipContent({
 
 export function ExpenseTrend({ data }: { data: TrendPoint[] }) {
   const peak = data.reduce((max, point) => Math.max(max, point.total), 0);
-  const { top, ticks, format } = moneyAxis(peak);
+  const money = useBusinessFormat();
+  const { top, ticks, format } = moneyAxis(peak, money);
 
   if (data.every((point) => point.total === 0)) {
     return (

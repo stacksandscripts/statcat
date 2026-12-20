@@ -16,7 +16,7 @@ import {
   pdfMoney,
 } from '@/lib/pdf/kit';
 import { roomLeft } from '@/lib/pdf/table';
-import { addDays, daysBetween } from './range';
+import { addDays, daysInRange } from './range';
 import { formatDay, formatSpan } from './days';
 import { change, percentText } from './pdf-summary';
 import {
@@ -53,7 +53,7 @@ export function buildProfitPdf(
     createdAt: context.generatedAt,
   });
   const width = contentWidth(doc);
-  const days = daysBetween(pl.from, pl.to);
+  const days = daysInRange(pl.from, pl.to);
 
   // --- Header ---------------------------------------------------------------
   const top = doc.y;

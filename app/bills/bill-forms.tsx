@@ -12,7 +12,7 @@ import { FinancialAction } from '@/components/financial-action';
 import { FormMessage } from '@/components/form-message';
 import { ShopField, useShopLabel } from '@/components/shop-field';
 import { useEntryForm } from '@/components/use-entry-form';
-import { formatCents, parseMoneyToCents } from '@/lib/money';
+import { formatCents, parseMoneyToCents, centsToDecimal } from '@/lib/money';
 import { payBillAction, paySupplierAction, saveSupplierBill, voidBillAction } from './actions';
 import type { FormState } from '@/app/days/actions';
 import { NOTES_MAX, REASON_MAX, REASON_MIN } from '@/lib/text-limits';
@@ -155,7 +155,7 @@ export function PayBillForm({
     return cents.ok ? `Payment of ${formatCents(cents.cents, money)}` : null;
   });
   // Typed as the form reads money: whole units, a point, two digits of cents.
-  const left = `${Math.trunc(openCents / 100)}.${String(openCents % 100).padStart(2, '0')}`;
+  const left = centsToDecimal(openCents);
 
   return (
     <FinancialAction

@@ -113,3 +113,24 @@ test('a statement for no buyer, or a period that ends before it starts, is refus
   const missing = await page.goto('/api/statements?buyer=999999999&from=2026-01-01&to=2026-01-02');
   expect(missing!.status()).toBe(404);
 });
+
+test('a statement for a day that does not exist is refused, not an error page', async ({
+  page,
+}) => {
+  await signIn(page);
+  // 31 February passed the pattern check and reached the database, which
+  // refused it: the person saw an error page instead of a plain refusal.
+  const impossible = await page.goto(
+    '/api/statements?buyer=999999999&from=2026-02-31&to=2026-03-02',
+  );
+  expect(impossible!.status()).toBe(400);
+});
+
+test('a day page for a day that does not exist is not found, not an error page', async ({
+  page,
+}) => {
+  await signIn(page);
+  const response = await page.goto('/days/2026-02-31');
+  expect(response!.status()).toBe(404);
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+});

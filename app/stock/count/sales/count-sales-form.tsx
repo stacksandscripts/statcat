@@ -7,7 +7,7 @@ import { useBusinessFormat } from '@/components/business-format';
 import { FormMessage } from '@/components/form-message';
 import { FieldError } from '@/components/field-error';
 import { ShopField, useShopLabel } from '@/components/shop-field';
-import { formatCents, parseMoneyToCents } from '@/lib/money';
+import { formatCents, parseMoneyToCents, centsToDecimal } from '@/lib/money';
 import {
   amountText,
   priceUnitOf,
@@ -42,7 +42,7 @@ export interface CountSalesRow {
 
 /** Cents as a price field shows them: 40000 is "400.00". Whole-number arithmetic. */
 function priceText(cents: number): string {
-  return `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')}`;
+  return centsToDecimal(cents);
 }
 
 /** Thousandths of a unit, so amounts add up exactly. */

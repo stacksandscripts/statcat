@@ -2,7 +2,6 @@
 
 import { featureRefusal } from '@/lib/features';
 import { revalidatePath } from 'next/cache';
-import type { z } from 'zod';
 import { assertSameOrigin, authorize } from '@/lib/auth/current';
 import {
   type AddedProduct,
@@ -21,15 +20,6 @@ import {
   setProductPrices,
   setProductTypeTax,
 } from '@/lib/revenue/products';
-import {
-  ConcurrentEditError,
-  EntryInAnotherShopError,
-  ClosedPeriodError,
-  EntryNotFoundAfterRetryError,
-  LedgerRefusalError,
-  REOPEN_FIRST,
-  editConflict,
-} from '@/lib/revenue/errors';
 import {
   productCostInput,
   productPricesInput,
@@ -50,6 +40,8 @@ import { redirect } from 'next/navigation';
 import type { FormState } from '@/app/days/actions';
 import { shopForForm } from '@/lib/shops/current';
 import { refusal } from '@/lib/auth/refusals';
+import { refusalText } from '@/lib/revenue/errors';
+import { fieldErrorsFrom } from '@/lib/form-errors';
 
 /**
  * Server actions for the product catalog, its types and sizes, and its stock.
@@ -61,26 +53,9 @@ export interface ProductFormState extends FormState {
   readonly product?: AddedProduct;
 }
 
-function fieldErrorsFrom(error: z.ZodError): FormState {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = issue.path.join('.') || 'form';
-    fieldErrors[key] ??= issue.message;
-  }
-  return { fieldErrors };
-}
-
 function explain(error: unknown): FormState {
-  // A stock entry dated in a closed period (migration 0003).
-  if (error instanceof ClosedPeriodError) return { error: `${error.message} ${REOPEN_FIRST}` };
-  if (error instanceof LedgerRefusalError) return { error: error.message };
-  if (error instanceof EntryInAnotherShopError) return { error: error.message };
-  if (error instanceof EntryNotFoundAfterRetryError) return { error: error.message };
-  if (error instanceof ConcurrentEditError) {
-    return {
-      error: editConflict('item'),
-    };
-  }
+  const refused = refusalText(error, 'item');
+  if (refused) return { error: refused };
   throw error;
 }
 

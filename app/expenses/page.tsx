@@ -15,7 +15,7 @@ import {
   getExpenseSummary,
 } from '@/lib/reporting/expenses';
 import {
-  daysBetween,
+  daysInRange,
   matchingPresets,
   presetsFor,
   resolveRange,
@@ -99,7 +99,7 @@ export default async function ExpensesPage({
   const grouping: Grouping =
     params.group && isGrouping(params.group)
       ? params.group
-      : spendGroupingForSpan(daysBetween(range.from, range.to));
+      : spendGroupingForSpan(daysInRange(range.from, range.to));
   const shopId = (await currentShop()).id;
 
   const selectedCategory = Number(params.category);

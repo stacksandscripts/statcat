@@ -2,7 +2,7 @@
 
 import { useBusinessFormat } from '@/components/business-format';
 import { useEffect, useRef, useState } from 'react';
-import { formatCents, parseMoneyToCents } from '@/lib/money';
+import { formatCents, parseMoneyToCents, centsToDecimal } from '@/lib/money';
 import { discountCents, discountProblem, parseDiscount } from '@/lib/discount';
 import {
   BY_WEIGHT,
@@ -133,7 +133,7 @@ export function SaleGoodsFields({
     const nextChosen = nextChoices.length === 1 ? nextChoices[0]!.value : nextSizeId;
     const weighed = nextChosen === BY_WEIGHT;
     const saved = next ? savedPrice(next, weighed ? null : Number(nextChosen) || -1) : null;
-    const text = saved === null ? '' : (saved / 100).toFixed(2);
+    const text = saved === null ? '' : centsToDecimal(saved);
     if (weighed) {
       if (perUnit === filled.perUnit) {
         setPerUnit(text);
