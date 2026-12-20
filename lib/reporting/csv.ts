@@ -4,6 +4,7 @@ import { counterColumns } from './counter-columns';
 import { shopFileName } from '@/lib/shops/names';
 import { businessFileName, businessName } from '@/lib/branding';
 import type { BusinessSettings } from '@/lib/settings/options';
+import { baseUnitOf, isMeasured } from '@/lib/products';
 
 /**
  * CSV export.
@@ -199,7 +200,7 @@ export function buildReportCsv(report: Report, context: ExportContext): string {
           product.varietyName,
           product.quantity,
           product.amount,
-          product.unitKind === 'weight' ? 'g' : 'units',
+          isMeasured(product.unitKind) ? baseUnitOf(product.unitKind) : 'units',
           centsToDecimal(product.amountCents),
         ]),
       );

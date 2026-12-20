@@ -13,15 +13,17 @@ import { listPayees } from '@/lib/revenue/payees';
 import { listProducts, listProductTypes } from '@/lib/revenue/products';
 import {
   BY_WEIGHT,
-  BY_WEIGHT_LABEL,
   amountText,
+  baseUnitOf,
+  byMeasureLabel,
+  unitSymbol,
   amountUnitWord,
   fromBaseAmount,
   productLabel,
   sizeText,
   type UnitFormat,
   type UnitKind,
-  type WeightUnit,
+  type MeasureUnit,
 } from '@/lib/products';
 import type { FieldSpec } from './fields';
 import type { EntryKind } from './kinds';
@@ -138,7 +140,7 @@ async function goodsFields(
  */
 async function weighedFields(row: GoodsRow, format: UnitFormat): Promise<FieldSpec[]> {
   const [product] = await goodsFields(row, format);
-  const unit = row.price_unit ?? row.measure_unit ?? 'g';
+  const unit = unitSymbol(row.price_unit ?? row.measure_unit ?? baseUnitOf(row.unitKind));
   return [
     product!,
     {
@@ -146,12 +148,12 @@ async function weighedFields(row: GoodsRow, format: UnitFormat): Promise<FieldSp
       label: 'Size',
       type: 'select',
       value: BY_WEIGHT,
-      options: [{ value: BY_WEIGHT, label: BY_WEIGHT_LABEL }],
+      options: [{ value: BY_WEIGHT, label: byMeasureLabel(row.unitKind) }],
       required: true,
     },
     {
       name: 'weight',
-      label: `Weight (${unit})`,
+      label: `${row.unitKind === 'volume' ? 'Amount' : 'Weight'} (${unit})`,
       type: 'text',
       value: fromBaseAmount(row.size_amount, row, format.gramsPerOunce),
       required: true,
@@ -276,7 +278,7 @@ interface GoodsRow {
   size_id: number | null;
   size_label: string;
   size_amount: string;
-  price_unit: WeightUnit | null;
+  price_unit: MeasureUnit | null;
   price_per_unit_cents: number | null;
   /** Null for a product sold as one thing, and for a delivery check. */
   variant_id: number | null;
@@ -285,9 +287,9 @@ interface GoodsRow {
   discount_percent: string | null;
   discount_cents: number;
   unitKind: UnitKind;
-  measureUnit: WeightUnit | null;
-  costUnit: WeightUnit | null;
-  measure_unit: WeightUnit | null;
+  measureUnit: MeasureUnit | null;
+  costUnit: MeasureUnit | null;
+  measure_unit: MeasureUnit | null;
 }
 
 function closedBecause(
@@ -692,8 +694,8 @@ async function loadEntry(
         amount: string;
         to_shop: string | null;
         unit_kind: UnitKind;
-        measure_unit: WeightUnit | null;
-        cost_unit: WeightUnit | null;
+        measure_unit: MeasureUnit | null;
+        cost_unit: MeasureUnit | null;
         notes: string | null;
         product: string;
         voided_at: Date | null;

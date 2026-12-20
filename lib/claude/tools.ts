@@ -8,7 +8,7 @@ import { isEntryKind, KIND_NAME, type EntryKind } from '@/lib/corrections/kinds'
 import { listCorrections } from '@/lib/corrections/log';
 import { parseCorrection } from '@/lib/corrections/parse';
 import { normalizeKey } from '@/lib/normalize';
-import { amountText, goodsLabel, productLabel } from '@/lib/products';
+import { amountText, baseUnitOf, goodsLabel, productLabel } from '@/lib/products';
 import { getCategoryBreakdown, getExpenseEntries } from '@/lib/reporting/expenses';
 import { getProfitAndLoss } from '@/lib/reporting/profit';
 import { getReport, isGrouping, type Grouping } from '@/lib/reporting/queries';
@@ -630,7 +630,7 @@ export function buildClaudeServer(ctx: ClaudeContext): McpServer {
                 type: product.typeName,
                 onHand: amountText(product.onHand, product, format),
                 onHandBase: product.onHand,
-                baseUnit: product.unitKind === 'count' ? 'unit' : 'g',
+                baseUnit: product.unitKind === 'count' ? 'unit' : baseUnitOf(product.unitKind),
                 variants: (product.variants ?? []).map((variant) => ({
                   label: variant.label,
                   onHand: amountText(variant.onHand, product, format),

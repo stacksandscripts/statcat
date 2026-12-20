@@ -1,7 +1,7 @@
 import { withActor } from '@/lib/db/tx';
 import { getPool } from '@/lib/db/client';
 import { require_, type Principal } from '@/lib/auth/authorize';
-import type { UnitKind, WeightUnit } from '@/lib/products';
+import type { UnitKind, MeasureUnit } from '@/lib/products';
 import { EntryNotFoundAfterRetryError, translateDatabaseError } from './errors';
 import { baseAmount, productForSale } from './product-cost';
 import type { StocktakeInput } from './schemas';
@@ -126,8 +126,8 @@ export async function listStocktakes(shopId: number, limit = 20): Promise<Stockt
 export interface StocktakeLine {
   readonly productLabel: string;
   readonly unitKind: UnitKind;
-  readonly measureUnit: WeightUnit | null;
-  readonly costUnit: WeightUnit | null;
+  readonly measureUnit: MeasureUnit | null;
+  readonly costUnit: MeasureUnit | null;
   /** In the product's base unit. */
   readonly expected: number;
   readonly counted: number;

@@ -42,7 +42,7 @@ import {
   type ProductForSale,
   type SaleLine,
 } from './product-cost';
-import type { UnitKind, WeightUnit } from '@/lib/products';
+import type { UnitKind, MeasureUnit } from '@/lib/products';
 import type { CounterLineAmount } from './line-amounts';
 
 // Re-exported so existing callers and tests keep one import site.
@@ -1252,8 +1252,8 @@ export async function correctStockMovement(
         // Typed in the product type's unit, as the form shows it; stored in grams.
         const measure = await client.query<{
           unitKind: UnitKind;
-          measureUnit: WeightUnit | null;
-          costUnit: WeightUnit | null;
+          measureUnit: MeasureUnit | null;
+          costUnit: MeasureUnit | null;
         }>(
           `SELECT t.unit_kind AS "unitKind", t.measure_unit AS "measureUnit",
                   t.cost_unit AS "costUnit"

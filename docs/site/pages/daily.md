@@ -75,7 +75,8 @@ on the day's page with **Record sale**.
   quantity. The form starts with the product's saved selling price, which you
   can change for this sale.
 - A product sold by weight can be sold by its actual weight at a price per
-  unit. The form shows the rounded total before you save.
+  unit, and one sold by volume by the amount poured (1.5 fl oz at a price per
+  fl oz). The form shows the rounded total before you save.
 - A line can take a **discount**, as an amount or a percent.
 - If the product's type [charges a sales tax](stock.html#sales-tax-on-a-product-type),
   the sale carries it: added on top of the price, or taken out of it when your

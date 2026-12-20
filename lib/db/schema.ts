@@ -1404,8 +1404,8 @@ export const billScheduleSkips = pgTable(
  * What kind of thing a product is, and how it is measured.
  *
  * Every type is the owner's to create; none is seeded. `unit_kind` says
- * whether its products are sold by weight, in grams, or by count, in units,
- * and is fixed once a product uses the type (SC021): changing it would turn
+ * whether its products are sold by weight, in grams, by volume, in
+ * millilitres (migration 0052), or by count, in units, and is fixed once a product uses the type (SC021): changing it would turn
  * every gram of stock into a unit or the other way round.
  */
 export const productTypes = pgTable(
@@ -1437,10 +1437,10 @@ export const productTypes = pgTable(
   },
   (table) => [
     uniqueIndex('product_types_key_uq').on(table.normalizedKey),
-    check('product_types_unit_kind', sql`${table.unitKind} in ('weight', 'count')`),
+    check('product_types_unit_kind', sql`${table.unitKind} in ('weight', 'volume', 'count')`),
     check(
       'product_types_weight_units',
-      sql`(${table.unitKind} = 'count' and ${table.measureUnit} is null and ${table.costUnit} is null) or (${table.unitKind} = 'weight' and ${table.measureUnit} in ('g', 'kg', 'oz', 'lb') and ${table.costUnit} in ('g', 'kg', 'oz', 'lb'))`,
+      sql`(${table.unitKind} = 'count' and ${table.measureUnit} is null and ${table.costUnit} is null) or (${table.unitKind} = 'weight' and ${table.measureUnit} in ('g', 'kg', 'oz', 'lb') and ${table.costUnit} in ('g', 'kg', 'oz', 'lb')) or (${table.unitKind} = 'volume' and ${table.measureUnit} in ('ml', 'l', 'floz') and ${table.costUnit} in ('ml', 'l', 'floz'))`,
     ),
     check('product_types_text_len', sql`char_length(${table.name}) <= 200`),
   ],
@@ -1986,7 +1986,7 @@ export const bulkSales = pgTable(
     ),
     check(
       'bulk_sales_by_weight',
-      sql`${table.chargeLabel} is not null or ((${table.sizeId} is not null and ${table.priceUnit} is null and ${table.pricePerUnitCents} is null) or (${table.sizeId} is null and ${table.quantity} = 1 and ${table.priceUnit} is not null and ${table.priceUnit} in ('g', 'kg', 'oz', 'lb') and ${table.pricePerUnitCents} is not null and ${table.pricePerUnitCents} >= 0))`,
+      sql`${table.chargeLabel} is not null or ((${table.sizeId} is not null and ${table.priceUnit} is null and ${table.pricePerUnitCents} is null) or (${table.sizeId} is null and ${table.quantity} = 1 and ${table.priceUnit} is not null and ${table.priceUnit} in ('g', 'kg', 'oz', 'lb', 'ml', 'l', 'floz') and ${table.pricePerUnitCents} is not null and ${table.pricePerUnitCents} >= 0))`,
     ),
     check(
       // A charge was only ever on an invoice until migration 0051 let one be
@@ -2451,7 +2451,7 @@ export const deferredSales = pgTable(
     index('deferred_sales_invoice_idx').on(table.invoiceId),
     check(
       'deferred_sales_by_weight',
-      sql`${table.chargeLabel} is not null or ((${table.sizeId} is not null and ${table.priceUnit} is null and ${table.pricePerUnitCents} is null) or (${table.sizeId} is null and ${table.quantity} = 1 and ${table.priceUnit} is not null and ${table.priceUnit} in ('g', 'kg', 'oz', 'lb') and ${table.pricePerUnitCents} is not null and ${table.pricePerUnitCents} > 0))`,
+      sql`${table.chargeLabel} is not null or ((${table.sizeId} is not null and ${table.priceUnit} is null and ${table.pricePerUnitCents} is null) or (${table.sizeId} is null and ${table.quantity} = 1 and ${table.priceUnit} is not null and ${table.priceUnit} in ('g', 'kg', 'oz', 'lb', 'ml', 'l', 'floz') and ${table.pricePerUnitCents} is not null and ${table.pricePerUnitCents} > 0))`,
     ),
     check(
       'deferred_sales_charge',

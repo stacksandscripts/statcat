@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { discountProblem, parseDiscount, type Discount } from '@/lib/discount';
 import { MAX_MONEY_CENTS, parseMoneyToCents } from '@/lib/money';
-import { ADJUSTMENT_REASONS, BY_WEIGHT } from '@/lib/products';
+import { ADJUSTMENT_REASONS, BY_WEIGHT, unitsOf } from '@/lib/products';
 import { MAX_CHARGE_LABEL } from './invoice-text';
 import { LIST_NAME_MAX, NOTES_MAX, REASON_MAX, REASON_MIN } from '@/lib/text-limits';
 
@@ -339,8 +339,8 @@ const saleGoodsFields = {
 const saleWeight = z
   .string()
   .trim()
-  .regex(/^\d{1,8}(\.\d{1,3})?$/, 'Enter the weight as a number, with at most three decimals.')
-  .refine((value) => Number(value) > 0, 'Enter a weight above zero.');
+  .regex(/^\d{1,8}(\.\d{1,3})?$/, 'Enter the amount sold as a number, with at most three decimals.')
+  .refine((value) => Number(value) > 0, 'Enter an amount above zero.');
 
 /**
  * The goods of a sale, checked the way they were sold. `positive` is for a
@@ -386,12 +386,12 @@ function soldGoods(
   };
 
   if (value.sizeId === null) {
-    const weight = check(saleWeight, value.weight, 'weight', 'Enter the weight sold.');
+    const weight = check(saleWeight, value.weight, 'weight', 'Enter how much was sold.');
     const perUnit = check(
       price,
       value.pricePerUnitCents,
       'pricePerUnitCents',
-      'Enter the price per unit of weight.',
+      'Enter the price per unit.',
     );
     if (weight === undefined || perUnit === undefined || !parsedDiscount.ok) return z.NEVER;
     // What a weighed line comes to is known once its weight is in grams, so
@@ -610,20 +610,39 @@ export const productCostInput = z.object({
   costCents: moneyCents.refine((cents) => cents >= 0, 'Cost cannot be negative.'),
 });
 
-/** A product type: its name, and whether it is sold by weight or by count. */
-const weightUnit = z.enum(['g', 'kg', 'oz', 'lb'], { error: 'Choose a unit.' });
+/** A unit a weight or volume type is shown and costed in. */
+const measureUnit = z.enum(['g', 'kg', 'oz', 'lb', 'ml', 'l', 'floz'], {
+  error: 'Choose a unit.',
+});
 
 /**
- * A product type: its name, whether it is sold by weight or by count, and for
- * a weight type the unit amounts are shown in and the one cost is per. Left
- * out, the database makes them grams and pounds, as every weight type was.
+ * A product type: its name, whether it is sold by weight, by volume or by
+ * count, and for a weight or volume type the unit amounts are shown in and
+ * the one cost is per, both of its own kind. Left out, the database makes
+ * them grams and pounds for weight, millilitres and litres for volume.
  */
-export const productTypeInput = z.object({
-  name: nameField('product type'),
-  unitKind: z.enum(['weight', 'count'], { error: 'Choose how this type is measured.' }),
-  measureUnit: weightUnit.optional(),
-  costUnit: weightUnit.optional(),
-});
+export const productTypeInput = z
+  .object({
+    name: nameField('product type'),
+    unitKind: z.enum(['weight', 'volume', 'count'], {
+      error: 'Choose how this type is measured.',
+    }),
+    measureUnit: measureUnit.optional(),
+    costUnit: measureUnit.optional(),
+  })
+  .superRefine((value, context) => {
+    const allowed = unitsOf(value.unitKind).map((unit) => unit.value);
+    for (const field of ['measureUnit', 'costUnit'] as const) {
+      const unit = value[field];
+      if (unit !== undefined && value.unitKind !== 'count' && !allowed.includes(unit)) {
+        context.addIssue({
+          code: 'custom',
+          path: [field],
+          message: `Choose a unit of ${value.unitKind}.`,
+        });
+      }
+    }
+  });
 
 /**
  * An amount of stock as typed, in the product type's unit: grams, kilograms,

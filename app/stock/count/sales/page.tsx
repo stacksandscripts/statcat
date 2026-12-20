@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { AppShell } from '@/components/app-shell';
 import { requireCapability } from '@/lib/auth/current';
 import { requireFeature } from '@/lib/features';
-import { productLabel, savedPrice } from '@/lib/products';
+import { isMeasured, productLabel, savedPrice } from '@/lib/products';
 import { listProducts, listProductTypes } from '@/lib/revenue/products';
 import { stockOnHandOn } from '@/lib/revenue/stocktakes';
 import { businessToday } from '@/lib/reporting/today';
@@ -53,8 +53,8 @@ export default async function CountSalesPage({
       costUnit: product.costUnit,
     };
     const each = product.unitKind === 'count' ? (eachOf.get(product.typeId) ?? null) : null;
-    const sellable = product.unitKind === 'weight' || each !== null;
-    const price = savedPrice(product, product.unitKind === 'weight' ? null : (each ?? -1));
+    const sellable = isMeasured(product.unitKind) || each !== null;
+    const price = savedPrice(product, isMeasured(product.unitKind) ? null : (each ?? -1));
     const base = {
       productId: product.id,
       label: productLabel(product),
