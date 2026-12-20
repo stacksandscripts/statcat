@@ -1,5 +1,5 @@
 import { getPool } from '@/lib/db/client';
-import type { UnitKind, WeightUnit } from '@/lib/products';
+import type { UnitKind, MeasureUnit } from '@/lib/products';
 
 /**
  * Inventory analysis.
@@ -81,8 +81,8 @@ export interface PackReceiptRow {
   varietyName: string;
   typeName: string;
   unitKind: UnitKind;
-  measureUnit?: WeightUnit | null;
-  costUnit?: WeightUnit | null;
+  measureUnit?: MeasureUnit | null;
+  costUnit?: MeasureUnit | null;
   sizeLabel: string;
   /** One pack's amount in the product's base unit: grams, or units. */
   sizeAmount: number;

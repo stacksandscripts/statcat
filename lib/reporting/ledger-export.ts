@@ -90,17 +90,18 @@ const RECORDED_BY = `coalesce(u.display_name, u.email)`;
 export const LISTINGS: Record<LedgerKind, Listing> = {
   counter: {
     title: 'Counter revenue',
-    note: 'One row per day: the counter takings recorded for it, the sales tax in them, and the revenue left.',
+    note: 'One row per day: the counter takings recorded for it, the sales tax in them, what was held for others such as tips, and the revenue left.',
     columns: [
       { header: 'Date', key: 'date' },
       { header: 'Takings', key: 'amount', money: true },
       { header: 'Sales tax in takings', key: 'tax', money: true },
+      { header: 'Held for others', key: 'held', money: true },
       { header: 'Revenue', key: 'revenue', money: true },
       { header: 'Notes', key: 'notes' },
       { header: 'Recorded by', key: 'by' },
     ],
     sql: `SELECT r.business_date::text AS date, r.amount_cents AS amount,
-                 c.tax_cents AS tax, c.amount_cents AS revenue, r.notes,
+                 c.tax_cents AS tax, c.held_cents AS held, c.amount_cents AS revenue, r.notes,
                  ${RECORDED_BY} AS by
             FROM daily_revenue r
             JOIN counter_revenue c ON c.id = r.id
@@ -133,7 +134,7 @@ export const LISTINGS: Record<LedgerKind, Listing> = {
   },
   'money-in': {
     title: 'Other money in',
-    note: 'One row per amount that came in and is not a sale: put in by the owner, borrowed, refunded by a supplier, or other. None of it is revenue. A refund names the supplier and the expense category it comes off.',
+    note: 'One row per amount that came in and is not a sale: put in by the owner, borrowed, refunded by a supplier, other income, or other. Only other income, such as rent received, is revenue. A refund names the supplier and the expense category it comes off.',
     columns: [
       { header: 'Date', key: 'date' },
       { header: 'Kind', key: 'kind' },
@@ -146,7 +147,8 @@ export const LISTINGS: Record<LedgerKind, Listing> = {
     sql: `SELECT m.business_date::text AS date,
                  CASE m.kind WHEN 'capital' THEN 'Put in by the owner' WHEN 'borrowed' THEN 'Borrowed'
                              WHEN 'refund' THEN 'Refund from a supplier'
-                             WHEN 'other' THEN 'Other money in' ELSE m.kind END AS kind,
+                             WHEN 'other' THEN 'Other money in'
+                             WHEN 'income' THEN 'Other income' ELSE m.kind END AS kind,
                  m.amount_cents AS amount, p.name AS supplier, c.name AS category, m.notes,
                  ${RECORDED_BY} AS by
             FROM money_in m
@@ -413,7 +415,7 @@ export const LISTINGS: Record<LedgerKind, Listing> = {
                              ELSE m.kind END AS kind,
                  t.name AS type, ${PRODUCT} AS product, w.label AS variant,
                  m.amount::text AS amount,
-                 CASE WHEN t.unit_kind = 'weight' THEN 'g' ELSE 'units' END AS unit,
+                 CASE t.unit_kind WHEN 'weight' THEN 'g' WHEN 'volume' THEN 'ml' ELSE 'units' END AS unit,
                  m.reason,
                  CASE WHEN m.to_shop_id <> $1 THEN o.name END AS "toShop",
                  CASE WHEN m.to_shop_id = $1 THEN f.name END AS "fromShop",

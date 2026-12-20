@@ -187,6 +187,7 @@ describe('money in that is not revenue', () => {
       borrowedCents: 100000,
       refundCents: 0,
       otherCents: 1250,
+      incomeCents: 0,
     });
   });
 

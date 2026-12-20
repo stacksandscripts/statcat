@@ -101,6 +101,7 @@ export function WelcomeForm({
   const [shops, setShops] = useState<number[]>([0]);
   const categoriesBox = useRef<HTMLTextAreaElement>(null);
   const payCategoryBox = useRef<HTMLInputElement>(null);
+  const stockCategoriesBox = useRef<HTMLTextAreaElement>(null);
   const [categorySet, setCategorySet] = useState<string | null>(null);
 
   /** Fills the categories box from a set, or empties it; the box stays editable. */
@@ -110,6 +111,9 @@ export function WelcomeForm({
     const set = CATEGORY_SETS.find((each) => each.key === key);
     box.value = set ? set.categories.join('\n') : '';
     if (payCategoryBox.current) payCategoryBox.current.value = set ? set.payCategory : '';
+    if (stockCategoriesBox.current) {
+      stockCategoriesBox.current.value = set ? set.stockCategories.join('\n') : '';
+    }
     setCategorySet(key);
     // Focus would leave the caret, and so the view, at the last row.
     box.setSelectionRange(0, 0);
@@ -464,6 +468,24 @@ export function WelcomeForm({
           <p className="welcome-hint">
             An expense in this category names the person paid, and only you see who was paid what.
             Add the people later, on the Lists page.
+          </p>
+          <label htmlFor="welcome-stock-categories">
+            Stock you buy is filed under{' '}
+            <span className="welcome-optional">optional, one per row</span>
+          </label>
+          <textarea
+            ref={stockCategoriesBox}
+            id="welcome-stock-categories"
+            name="stockCategories"
+            rows={2}
+            maxLength={WELCOME_MAX_CATEGORIES * (CATEGORY_NAME_MAX + 2)}
+            aria-describedby="welcome-stock-categories-help"
+            {...field('stockCategories')}
+          />
+          {fieldError('stockCategories')}
+          <p id="welcome-stock-categories-help" className="welcome-hint">
+            Profit and loss counts what is spent in these as the cost of the goods sold, not as a
+            running cost. Change it later on the Lists page.
           </p>
         </fieldset>
 

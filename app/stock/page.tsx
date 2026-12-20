@@ -2,6 +2,7 @@ import { countOf } from '@/lib/count';
 import { getFeatures, requireFeature } from '@/lib/features';
 import { randomUUID } from 'node:crypto';
 import { getBusinessSettings } from '@/lib/settings/business';
+import { listTaxRates } from '@/lib/settings/tax-rates';
 import Link from 'next/link';
 import { Day } from '@/components/day';
 import { CorrectionNotice } from '@/components/correction-notice';
@@ -25,11 +26,17 @@ import { tradingShops } from '@/lib/shops/shops';
 import {
   ADJUSTMENT_REASON_TEXT,
   amountText,
+  amountUnitSymbol,
+  byMeasureLabel,
   costBasis,
   costPer,
+  costUnitSymbol,
+  isMeasured,
   priceUnitOf,
   productLabel,
   sizeText,
+  unitSymbol,
+  type Measure,
   type ProductVariant,
   type UnitKind,
 } from '@/lib/products';
@@ -43,7 +50,12 @@ import {
   TransferStockForm,
   VariantsPanel,
 } from './stock-forms';
-import { AddProductSizeForm, AddProductTypeForm, CatalogRowActiveForm } from './type-forms';
+import {
+  AddProductSizeForm,
+  AddProductTypeForm,
+  CatalogRowActiveForm,
+  ProductTypeTaxForm,
+} from './type-forms';
 
 export const dynamic = 'force-dynamic';
 
@@ -90,14 +102,14 @@ const MOVEMENT_COLUMNS: Column[] = [
  * units, and the two are never added together. What each product costs, and
  * stock valued at it, are the owner's to see.
  */
-/** "kg, cost per kg" or "g, cost per lb": a weight type's two units. */
 /** A product's variants as the catalog lists them: the ones still offered. */
 function activeVariants(product: { variants?: readonly ProductVariant[] | undefined }) {
   return (product.variants ?? []).filter((variant) => variant.isActive);
 }
 
-function typeUnits(type: { measureUnit: string | null; costUnit: string | null }): string {
-  return `${type.measureUnit ?? 'g'}, cost per ${type.costUnit ?? 'lb'}`;
+/** "kg, cost per kg" or "ml, cost per L": a measured type's two units. */
+function typeUnits(type: Measure): string {
+  return `${amountUnitSymbol(type)}, cost per ${costUnitSymbol(type)}`;
 }
 
 export default async function StockPage({
@@ -172,6 +184,15 @@ export default async function StockPage({
     measureUnit: weightUnits.size === 1 ? [...weightUnits][0]! : ('g' as const),
     costUnit: 'g' as const,
   };
+  // Volume the same way, in millilitres when mixed; shown only when there is any.
+  const volumeTypes = active.filter((p) => p.unitKind === 'volume');
+  const volumeUnits = new Set(volumeTypes.map((p) => p.measureUnit ?? 'ml'));
+  const volumeMeasure = {
+    unitKind: 'volume' as const,
+    measureUnit: volumeUnits.size === 1 ? [...volumeUnits][0]! : ('ml' as const),
+    costUnit: 'ml' as const,
+  };
+  const onHandMillilitres = onHandOf('volume');
   const onHandUnits = onHandOf('count');
   const outOfStock = active.filter((product) => product.onHand <= 0).length;
   const valueOf = (product: (typeof products)[number]) =>
@@ -186,6 +207,15 @@ export default async function StockPage({
   const mayCorrect = can(user, 'revenue:correct');
   const mayRetire = can(user, 'reference:edit');
   const mayPrice = can(user, 'prices:edit');
+  // Sales tax on a type is the owner's choice, as every tax choice is.
+  const mayTax = can(user, 'settings:edit');
+  const taxRates = await listTaxRates();
+
+  /** The tax a type's sales charge off an invoice, said after how it is sold. */
+  function taxOf(type: { taxRateId: number | null }): string {
+    const rate = taxRates.find((r) => r.id === type.taxRateId);
+    return rate ? ` · ${rate.name} ${rate.percent}%` : '';
+  }
 
   return (
     <AppShell user={user}>
@@ -254,6 +284,13 @@ export default async function StockPage({
             note={`on hand at ${shop.name}`}
             lead
           />
+          {volumeTypes.length > 0 ? (
+            <Stat
+              label="By volume"
+              value={amountText(onHandMillilitres, volumeMeasure, business)}
+              note={`on hand at ${shop.name}`}
+            />
+          ) : null}
           <Stat
             label="By count"
             value={amountText(onHandUnits, 'count', business)}
@@ -406,7 +443,12 @@ export default async function StockPage({
                               sizes={(
                                 allTypes.find((type) => type.id === product.typeId)?.sizes ?? []
                               ).filter((size) => size.isActive)}
-                              perUnit={product.unitKind === 'weight' ? priceUnitOf(product) : null}
+                              perUnit={
+                                isMeasured(product.unitKind)
+                                  ? unitSymbol(priceUnitOf(product))
+                                  : null
+                              }
+                              measureLabel={byMeasureLabel(product.unitKind)}
                               prices={product.prices ?? []}
                             />
                           ) : null}
@@ -445,7 +487,7 @@ export default async function StockPage({
                 <FinancialAction
                   trigger="Add type"
                   title="Add a product type"
-                  description="A type groups products and says whether they are sold by weight or by count."
+                  description="A type groups products and says whether they are sold by weight, by volume or by count."
                 >
                   <AddProductTypeForm />
                 </FinancialAction>
@@ -456,7 +498,7 @@ export default async function StockPage({
             cardsUntil="tablet"
             empty={
               mayRetire
-                ? 'No product types yet. Add one, such as Coffee by weight or Soap by count, before adding products.'
+                ? 'No product types yet. Add one, such as Coffee by weight, Olive oil by volume or Soap by count, before adding products.'
                 : 'No product types yet.'
             }
             rows={allTypes
@@ -471,7 +513,7 @@ export default async function StockPage({
                       {type.name} <span className="badge">Retired</span>
                     </>
                   ),
-                  unit: type.unitKind === 'weight' ? `By weight · ${typeUnits(type)}` : 'By count',
+                  unit: `${isMeasured(type.unitKind) ? `${byMeasureLabel(type.unitKind)} · ${typeUnits(type)}` : 'By count'}${taxOf(type)}`,
                   sizes:
                     type.sizes.length === 0 ? (
                       <span className="muted">None yet</span>
@@ -488,8 +530,8 @@ export default async function StockPage({
                       trigger="Manage type"
                       title={type.name}
                       description={
-                        type.unitKind === 'weight'
-                          ? `Sold by weight (${typeUnits(type)}), in the sizes below.`
+                        isMeasured(type.unitKind)
+                          ? `Sold by ${type.unitKind} (${typeUnits(type)}), in the sizes below.`
                           : 'Sold by count: each, and in the packs below.'
                       }
                     >
@@ -524,6 +566,16 @@ export default async function StockPage({
                             measure={type}
                           />
                         </section>
+                        {mayTax && taxRates.length > 0 ? (
+                          <ProductTypeTaxForm
+                            typeId={type.id}
+                            typeName={type.name}
+                            version={type.version}
+                            taxRateId={type.taxRateId}
+                            rates={taxRates}
+                            pricesIncludeTax={business.pricesIncludeTax}
+                          />
+                        ) : null}
                         <div className="size-row size-row-type">
                           <span className="muted small">
                             {type.isActive
@@ -574,8 +626,7 @@ export default async function StockPage({
                         {seesCost && typeof movement.costCents === 'number' ? (
                           <span className="muted">
                             {' '}
-                            · {formatCents(movement.costCents, business)}/
-                            {movement.unitKind === 'weight' ? (movement.costUnit ?? 'lb') : 'unit'}
+                            · {formatCents(movement.costCents, business)}/{costUnitSymbol(movement)}
                           </span>
                         ) : null}
                       </>

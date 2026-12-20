@@ -13,7 +13,14 @@ import { describeExpense, moneyOf, priceOfSale, unitsOfProduct } from '@/compone
 import { SaleGoodsFields } from '@/components/sale-goods';
 import type { Catalog } from '@/components/product-picker';
 import Link from 'next/link';
-import { saveCounterRevenue, saveExpense, saveBulkSale, type FormState } from '../actions';
+import {
+  saveChargeSale,
+  saveCounterRevenue,
+  saveExpense,
+  saveBulkSale,
+  type FormState,
+} from '../actions';
+import { MAX_CHARGE_LABEL } from '@/lib/revenue/invoice-text';
 import { ShopField, useShopLabel } from '@/components/shop-field';
 import { lineField, type RevenueLine } from '@/lib/revenue/line-amounts';
 import { formatCents, parseMoneyToCents } from '@/lib/money';
@@ -56,7 +63,7 @@ export function CounterRevenueForm({
   existing: {
     amountCents: number;
     notes: string | null;
-    lines: { lineId: number; amountCents: number; taxCents: number }[];
+    lines: { lineId: number; amountCents: number; taxCents: number; heldCents?: number }[];
   } | null;
   lines: readonly RevenueLine[];
   correctHref: string | null;
@@ -87,6 +94,8 @@ export function CounterRevenueForm({
   if (existing) {
     // What of the takings is sales tax, at the rates the day was recorded under.
     const taxCents = existing.lines.reduce((sum, each) => sum + each.taxCents, 0);
+    // And what is held for others, such as tips (migration 0053).
+    const heldCents = existing.lines.reduce((sum, each) => sum + (each.heldCents ?? 0), 0);
     return (
       <div className="stack recorded-entry" aria-label="Recorded counter revenue">
         <dl className="recorded-figures">
@@ -106,16 +115,22 @@ export function CounterRevenueForm({
             <dd>{formatCents(existing.amountCents, money)}</dd>
           </div>
           {taxCents > 0 ? (
-            <>
-              <div>
-                <dt>Sales tax in the takings</dt>
-                <dd>{formatCents(taxCents, money)}</dd>
-              </div>
-              <div>
-                <dt>Revenue after tax</dt>
-                <dd>{formatCents(existing.amountCents - taxCents, money)}</dd>
-              </div>
-            </>
+            <div>
+              <dt>Sales tax in the takings</dt>
+              <dd>{formatCents(taxCents, money)}</dd>
+            </div>
+          ) : null}
+          {heldCents > 0 ? (
+            <div>
+              <dt>Held for others</dt>
+              <dd>{formatCents(heldCents, money)}</dd>
+            </div>
+          ) : null}
+          {taxCents > 0 || heldCents > 0 ? (
+            <div>
+              <dt>{heldCents > 0 ? 'Revenue' : 'Revenue after tax'}</dt>
+              <dd>{formatCents(existing.amountCents - taxCents - heldCents, money)}</dd>
+            </div>
           ) : null}
           {existing.notes ? (
             <div className="wide">
@@ -165,9 +180,15 @@ export function CounterRevenueForm({
                   }}
                   required
                   disabled={disabled || pending}
-                  aria-describedby={line.tax ? `counter-${lineField(line.id)}-tax` : undefined}
+                  aria-describedby={
+                    line.tax || line.held ? `counter-${lineField(line.id)}-tax` : undefined
+                  }
                 />
-                {line.tax ? (
+                {line.held ? (
+                  <p id={`counter-${lineField(line.id)}-tax`} className="muted small">
+                    Held for others, such as tips: in the till, not revenue.
+                  </p>
+                ) : line.tax ? (
                   <p id={`counter-${lineField(line.id)}-tax`} className="muted small">
                     As taken, with {line.tax.name} at {line.tax.percent}% in it.
                   </p>
@@ -335,6 +356,138 @@ export function BulkSaleForm({
       <FormMessage {...message} />
       <div className="form-actions">
         <button type="submit" disabled={disabled || pending}>
+          {pending ? 'Saving…' : shopLabel('Record sale')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** A sales tax rate a charge can be rung up with. */
+export interface ChargeTaxRate {
+  readonly id: number;
+  readonly name: string;
+  readonly percent: number;
+}
+
+/**
+ * A sale without stock (migration 0051): a service, or an item the shop does
+ * not keep in stock. What it was, how many, the price of one, a discount,
+ * and the sales tax it is rung up with. Labels sold before are offered as
+ * the label is typed, so the same service is named the same way.
+ */
+export function ChargeSaleForm({
+  businessDate,
+  submissionKey,
+  disabled,
+  taxRates,
+  pricesIncludeTax,
+  pastLabels,
+}: {
+  businessDate: string;
+  submissionKey: string;
+  disabled: boolean;
+  taxRates: readonly ChargeTaxRate[];
+  pricesIncludeTax: boolean;
+  pastLabels: readonly string[];
+}) {
+  const money = useBusinessFormat();
+  const { state, pending, form, message } = useEntryForm(saveChargeSale, EMPTY, (data) => {
+    const label = String(data.get('charge') ?? '').trim();
+    const quantity = String(data.get('quantity') ?? '').trim();
+    const price = parseMoneyToCents(String(data.get('unitPrice') ?? ''));
+    return `Sale of ${quantity} × ${label}${price.ok ? ` at ${formatCents(price.cents, money)} each` : ''}`;
+  });
+  const shopLabel = useShopLabel();
+  const off = disabled || pending;
+
+  return (
+    <form
+      {...form}
+      aria-busy={pending}
+      className="stack entry-form entry-form-sale"
+      aria-label="Add a sale without stock"
+    >
+      <ShopField />
+      <input type="hidden" name="businessDate" value={businessDate} />
+      <KeyField value={submissionKey} />
+      <div className="fields">
+        <div className="field wide">
+          <label htmlFor="charge-label">What was sold</label>
+          <input
+            id="charge-label"
+            name="charge"
+            list="charge-label-past"
+            maxLength={MAX_CHARGE_LABEL}
+            placeholder="A service, or an item not kept in stock"
+            autoComplete="off"
+            required
+            disabled={off}
+          />
+          <datalist id="charge-label-past">
+            {pastLabels.map((label) => (
+              <option key={label} value={label} />
+            ))}
+          </datalist>
+          <FieldError message={state.fieldErrors?.charge} />
+        </div>
+        <div className="field">
+          <label htmlFor="charge-quantity">Quantity</label>
+          <input
+            id="charge-quantity"
+            name="quantity"
+            inputMode="numeric"
+            defaultValue="1"
+            required
+            disabled={off}
+          />
+          <FieldError message={state.fieldErrors?.quantity} />
+        </div>
+        <div className="field">
+          <label htmlFor="charge-price">Unit price</label>
+          <input
+            id="charge-price"
+            name="unitPrice"
+            inputMode="decimal"
+            placeholder="0.00"
+            required
+            disabled={off}
+          />
+          <FieldError message={state.fieldErrors?.unitPriceCents} />
+        </div>
+        <div className="field">
+          <label htmlFor="charge-discount">Discount (amount or %)</label>
+          <input id="charge-discount" name="discount" placeholder="None" disabled={off} />
+          <FieldError message={state.fieldErrors?.discount} />
+        </div>
+        {taxRates.length > 0 ? (
+          <div className="field">
+            <label htmlFor="charge-tax">Sales tax</label>
+            <select
+              id="charge-tax"
+              name="taxRateId"
+              defaultValue=""
+              disabled={off}
+              aria-describedby="charge-tax-help"
+            >
+              <option value="">None</option>
+              {taxRates.map((rate) => (
+                <option key={rate.id} value={rate.id}>
+                  {rate.name} ({rate.percent}%)
+                </option>
+              ))}
+            </select>
+            <p id="charge-tax-help" className="muted small">
+              {pricesIncludeTax ? 'The price includes it.' : 'It is added on top of the price.'}
+            </p>
+            <FieldError message={state.fieldErrors?.taxRateId} />
+          </div>
+        ) : null}
+      </div>
+
+      <FormMessage {...message} />
+      <div className="form-actions">
+        <button type="submit" disabled={off}>
           {pending ? 'Saving…' : shopLabel('Record sale')}
         </button>
       </div>

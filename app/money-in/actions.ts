@@ -18,7 +18,7 @@ import type { FormState } from '@/app/days/actions';
 import { shopForForm } from '@/lib/shops/current';
 
 /**
- * Server actions for money in that is not revenue (migration 0044). Each
+ * Server actions for money in that is not a sale (migration 0044). Each
  * authorizes for itself; the database keeps an entry fixed once written.
  */
 

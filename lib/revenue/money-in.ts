@@ -11,12 +11,13 @@ import { voidReason } from './mutations';
 import type { MoneyInInput, MoneyInKind } from './schemas';
 
 /**
- * Money in that is not revenue (migration 0044): what the owner put into the
- * business, money it borrowed, a refund from a supplier, or anything else
- * that is not a sale.
+ * Money in that is not a sale (migration 0044): what the owner put into the
+ * business, money it borrowed, a refund from a supplier, anything else, or
+ * other income such as rent received, fees or commissions (migration 0054).
  *
- * None of it is revenue, so the day, Reports and the revenue of profit and
- * loss leave it out. A supplier's refund comes off the expense category it
+ * Only other income is revenue: the day, Reports and profit and loss count
+ * it with loan interest as "Other income" (the other_income view). The rest
+ * is not revenue, so they leave it out. A supplier's refund comes off the expense category it
  * was first spent under in profit and loss; the rest is listed under the
  * result. An entry is fixed once recorded: a wrong one is voided with a
  * reason and recorded again (SC090). Recording is an administrator's or the
@@ -27,6 +28,7 @@ export const MONEY_IN_LABELS: Record<MoneyInKind, string> = {
   borrowed: 'Borrowed',
   refund: 'Refund from a supplier',
   other: 'Other money in',
+  income: 'Other income',
 };
 
 export interface MoneyIn {
@@ -148,6 +150,8 @@ export interface MoneyInTotals {
   readonly borrowedCents: number;
   readonly refundCents: number;
   readonly otherCents: number;
+  /** Counted as revenue (migration 0054). */
+  readonly incomeCents: number;
 }
 
 /** What came in over a range, by kind, voided entries left out. */
@@ -168,5 +172,6 @@ export async function getMoneyInTotals(
     borrowedCents: of('borrowed'),
     refundCents: of('refund'),
     otherCents: of('other'),
+    incomeCents: of('income'),
   };
 }

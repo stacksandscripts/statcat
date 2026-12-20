@@ -24,7 +24,7 @@ administrators included, works in the shops the owner gives them.
 | Close and reopen periods                                          |        |      Yes      |  Yes  |
 | Import entries from a CSV file                                    |        |      Yes      |  Yes  |
 | Download every entry as CSV files for the accountant              |        |      Yes      |  Yes  |
-| Record money in that is not revenue, and void it                  |        |      Yes      |  Yes  |
+| Record money in that is not a sale, and void it                   |        |      Yes      |  Yes  |
 | Void a till check so the till can be counted again                |        |      Yes      |  Yes  |
 | Set selling prices and set up repeating bills                     |        |      Yes      |  Yes  |
 | Merge two list entries into one                                   |        |      Yes      |  Yes  |

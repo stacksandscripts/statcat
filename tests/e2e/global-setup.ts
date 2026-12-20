@@ -209,10 +209,17 @@ export default async function globalSetup(): Promise<void> {
       await pool.query('ALTER TABLE business_settings ENABLE TRIGGER business_settings_no_delete');
     }
 
-    // Sales tax rates a run added (sales-tax.spec.ts, shop-management.spec.ts),
+    // Sales tax rates a run added (sales-tax.spec.ts, shop-management.spec.ts,
+    // product-sale-tax.spec.ts),
     // once the settings no longer name one and no invoice or counter line
     // left charges it. A line's shop goes further down, so its rate goes on
     // the run after.
+    // A product type a run taxed (product-sale-tax.spec.ts) lets its rate go;
+    // its sales keep the tax by name and percent.
+    await pool.query(
+      `UPDATE product_types SET tax_rate_id = NULL
+        WHERE tax_rate_id IN (SELECT id FROM tax_rates WHERE name LIKE 'Invented tax %')`,
+    );
     await pool.query('ALTER TABLE tax_rates DISABLE TRIGGER tax_rates_no_delete');
     try {
       await pool.query(

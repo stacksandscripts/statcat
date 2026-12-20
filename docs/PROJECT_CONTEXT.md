@@ -470,7 +470,13 @@ On the development machine, on `development`, before merging it into `main`:
   never rounded. A sale of a weight type can be sold by its actual weight
   at a price per unit (`drizzle/0006_sold_by_weight.sql`); the database
   prices that line, rounded half up to the cent, and the form shows the
-  rounded total first. An invoice (`drizzle/0008_invoices.sql`) groups
+  rounded total first. A type may also be sold by volume
+  (`drizzle/0052_volume_units.sql`): stock in millilitres, shown and costed
+  in ml, L or US fl oz (29.57 ml, one decimal), sold in sizes or by the
+  amount poured exactly as a weight type is; a volume type's units are of
+  volume only (CHECK), and a sale's price unit must be of the product's own
+  measure (SC094). `isMeasured(kind)` in `lib/products.ts` is "weight or
+  volume"; `milligramsPer` gives microlitres for a volume unit. An invoice (`drizzle/0008_invoices.sql`) groups
   several such sales under one number from one series for the business
   (owner-set prefix and first number, never reused), cash or on credit,
   with a PDF; its lines stay ordinary sales, kept in agreement with it by
@@ -491,7 +497,26 @@ On the development machine, on `development`, before merging it into `main`:
   with the tax in them, a trigger copies the line's rate onto each day's
   `counter_revenue_lines` row when it is first written and keeps it from then
   on, `tax_cents` is generated from it, and reports read counter revenue
-  after tax from the `counter_revenue` view. An invoice may also bill
+  after tax from the `counter_revenue` view. Product sales off an invoice
+  can carry tax too (`drizzle/0050_product_sale_tax.sql`): the owner sets a
+  rate on a product type (`product_types.tax_rate_id`, Stock page) and says
+  whether prices include tax (`business_settings.prices_include_tax`); the
+  `stamp_product_sale_tax` trigger copies the name, percent and inclusion
+  onto each sale when it is written and keeps them, and the generated
+  `line_total_cents` stays revenue before tax (a price with tax in it has
+  it taken out) with `tax_cents` beside it. A charge may also be sold on
+  the day's page with no invoice (`drizzle/0051_day_charges.sql`): a
+  service or an item not kept in stock, taken with Products & stock
+  switched off, with the tax chosen on the form (`bulk_sales.tax_rate_id`,
+  stamped like a product's, SC093 for a rate no longer charged); it is
+  corrected as a charge (quantity, price, discount) and its label stays
+  fixed. A counter line may be held for others, such as tips
+  (`drizzle/0053_tips_held.sql`, `revenue_lines.held_for_others`, owner's,
+  no tax): each entry keeps `held` from its line, its takings are counted
+  with the day but not revenue (`counter_revenue_lines.revenue_cents`,
+  `held_cents`; the `counter_revenue` view subtracts them), and Reports
+  lists them apart; paying them out is an expense in a category that is not
+  a cost (0042). An invoice may also bill
   charges that are not stock (`drizzle/0017_charge_lines.sql`: delivery, a
   service, a fee): a line with a label in place of a product, taxed, owed
   and counted as revenue like goods, taking no stock. A product may keep a
@@ -559,7 +584,11 @@ On the development machine, on `development`, before merging it into `main`:
   `drizzle/0044_money_in.sql`, SC090, `lib/revenue/money-in.ts`,
   `/money-in`, `money-in:write` for an administrator and the owner: put in
   by the owner, borrowed, a supplier's refund, other) is never revenue; an
-  entry is fixed once recorded and only voided. A refund names its supplier
+  entry is fixed once recorded and only voided. Its kind `income`
+  (`drizzle/0054_other_income.sql`: rent received, fees, commissions) is the
+  exception: the `other_income` view (loan interest received plus those
+  entries) is the "Other income" line of revenue on the day, Reports and
+  profit and loss. A refund names its supplier
   and category and profit and loss takes it off that category's cost; the
   other kinds are in no figure and are listed under net profit (`paidIn`).
   The business's day may end after midnight (`business_settings.day_ends_hour`,

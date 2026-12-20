@@ -7,6 +7,14 @@ credit payments.
 ## Finding a day
 
 - **Record today** in the menu opens today's page for your shop.
+- The **Yesterday** card at the top of the menu shows what the shop took
+  yesterday against the same day the week before, and whether that day's till
+  was checked. Select the figure to open yesterday's page, or the till line to
+  go straight to its till check.
+- A number beside **Bills**, **Invoices** or **AI access** in the menu counts
+  what is waiting: bills late or due within a week, invoices overdue, and
+  drafts from an assistant waiting to be confirmed. There is no number when
+  nothing waits.
 - **Days** lists every day with its revenue and expenses. Select a day to open
   it.
 
@@ -26,7 +34,9 @@ when the day is counted.
    day's total is their sum. Type what was taken, tax included: where the
    owner has said a line's takings have
    [sales tax in them](shops.html#sales-tax-in-a-lines-takings), the form says
-   so under the field, and the day shows its revenue after the tax.
+   so under the field, and the day shows its revenue after the tax. A line
+   [held for others](shops.html#tips-and-money-held-for-others), such as tips,
+   says so too: it is counted with the day but is not revenue.
 3. Add a note if something about the day is worth remembering, then save.
 
 Each day holds one counter revenue entry per shop. Once it is recorded, the
@@ -67,8 +77,13 @@ on the day's page with **Record sale**.
   quantity. The form starts with the product's saved selling price, which you
   can change for this sale.
 - A product sold by weight can be sold by its actual weight at a price per
-  unit. The form shows the rounded total before you save.
+  unit, and one sold by volume by the amount poured (1.5 fl oz at a price per
+  fl oz). The form shows the rounded total before you save.
 - A line can take a **discount**, as an amount or a percent.
+- If the product's type [charges a sales tax](stock.html#sales-tax-on-a-product-type),
+  the sale carries it: added on top of the price, or taken out of it when your
+  prices include tax (Settings → Sales tax). The line shows its total before
+  tax, with the tax beside it. The tax is not revenue.
 - The quantity sold comes out of that shop's stock. A sale that would take
   stock below zero is refused.
 - A shop that does not write sales down as it goes can use **From a count**
@@ -77,6 +92,24 @@ on the day's page with **Record sale**.
 
 Several products for one buyer, or a sale that needs a document, is better
 recorded as an [invoice](invoices.html).
+
+## Sales without stock
+
+A service, such as a haircut or a repair, or an item the shop does not keep
+in stock, is recorded on the day's page with **Other sale** (or **Record
+sale** when Products & stock is switched off, where the section is just
+**Sales**).
+
+- Say what was sold, how many, and the price of one. What you have sold
+  before is offered as you type, so the same service keeps the same name.
+- A line can take a **discount**, as an amount or a percent.
+- If the business charges sales tax, choose the tax the sale carries, or
+  none. It is added on top of the price, or taken out of it when your prices
+  include tax (Settings → Sales tax). The tax is not revenue.
+- Nothing comes out of stock, and it counts in the day's sales.
+- **Correct or void** changes how many, the price and the discount. What was
+  sold and its tax stay as recorded: void the sale and record it again to
+  change them.
 
 ## Returns
 

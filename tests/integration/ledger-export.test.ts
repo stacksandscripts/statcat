@@ -378,6 +378,7 @@ describe('GET /api/exports/[kind]', () => {
         Date: '2093-03-02',
         Takings: '1234.56',
         'Sales tax in takings': '0.00',
+        'Held for others': '0.00',
         Revenue: '1234.56',
         Notes: "'=cmd",
         'Recorded by': '',
@@ -654,7 +655,7 @@ describe('GET /api/profit/csv', () => {
     expect(text).toContain('Revenue,Counter revenue,1234.56');
     expect(text).toContain('Revenue,Product sales,19.00');
     expect(text).toContain('Revenue,Credit sales,40.00');
-    expect(text).toContain('Revenue,Loan interest,4.00');
+    expect(text).toContain('Revenue,Other income,4.00');
     expect(text).toContain('Revenue,Total revenue,1297.56');
     // Five moved in and three out, at 1.50, are neither bought nor sold.
     expect(text).toContain('Cost of goods sold,"Stock moved in from other shops, at cost",7.50');

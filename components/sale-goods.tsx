@@ -9,6 +9,7 @@ import {
   amountOfSale,
   amountText,
   priceUnitOf,
+  unitSymbol,
   savedPrice,
   toBaseAmount,
   unitCostCents,
@@ -118,7 +119,10 @@ export function SaleGoodsFields({
   const size = byWeight ? undefined : type?.sizes.find((each) => String(each.id) === chosen);
   // How the product is measured: kilograms, grams with pounds, units…
   const measure = type ?? product;
-  const unit = measure ? priceUnitOf(measure) : 'g';
+  const priceUnit = measure ? priceUnitOf(measure) : 'g';
+  const unit = unitSymbol(priceUnit);
+  // A volume type's goods are poured or filled, not weighed (migration 0052).
+  const byVolume = measure?.unitKind === 'volume';
 
   // A saved selling price (migration 0027) fills the price when the product
   // or how it is sold changes, unless the person has typed their own.
@@ -150,7 +154,7 @@ export function SaleGoodsFields({
   const perUnitPrice = parseMoneyToCents(perUnit);
   const weighed =
     weighedGrams !== null && perUnitPrice.ok && perUnitPrice.cents >= 0
-      ? weighedPrice(weighedGrams, perUnitPrice.cents, unit, money.gramsPerOunce)
+      ? weighedPrice(weighedGrams, perUnitPrice.cents, priceUnit, money.gramsPerOunce)
       : null;
 
   const taken = byWeight ? weighedGrams : amountOfSale(size?.amount, quantity);
@@ -229,7 +233,9 @@ export function SaleGoodsFields({
       {byWeight ? (
         <>
           <div className="field">
-            <label htmlFor={`${idPrefix}-weight`}>Weight ({unit})</label>
+            <label htmlFor={`${idPrefix}-weight`}>
+              {byVolume ? 'Amount' : 'Weight'} ({unit})
+            </label>
             <input
               id={`${idPrefix}-weight`}
               name={`${namePrefix}weight`}
@@ -316,7 +322,9 @@ export function SaleGoodsFields({
       {byWeight && measure && grams === null && weight.trim() !== '' ? (
         <div className="field wide sale-outcome" aria-live="polite">
           <span className="badge is-critical">
-            Enter the weight with fewer decimals: at most three for g or kg, two for lb, one for oz.
+            {byVolume
+              ? 'Enter the amount with fewer decimals: at most three for ml or L, one for fl oz.'
+              : 'Enter the weight with fewer decimals: at most three for g or kg, two for lb, one for oz.'}
           </span>
         </div>
       ) : null}

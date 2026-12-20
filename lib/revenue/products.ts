@@ -21,7 +21,8 @@ import {
   type ProductType,
   type ProductVariant,
   type UnitKind,
-  type WeightUnit,
+  type MeasureUnit,
+  isMeasured,
 } from '@/lib/products';
 import type {
   ProductCostInput,
@@ -60,7 +61,8 @@ export async function listProductTypes({ active = true }: { active?: boolean } =
   const [types, sizes] = await Promise.all([
     pool.query<Omit<ProductType, 'sizes'>>(
       `SELECT id::int, name, unit_kind AS "unitKind", measure_unit AS "measureUnit",
-              cost_unit AS "costUnit", is_active AS "isActive", version
+              cost_unit AS "costUnit", tax_rate_id::int AS "taxRateId",
+              is_active AS "isActive", version
          FROM product_types
         WHERE is_active OR NOT $1
         ORDER BY lower(name)`,
@@ -281,8 +283,8 @@ export async function addProductType(
         input.unitKind,
         principal.id,
         // None given: the database's grams and pounds, as before units.
-        input.unitKind === 'weight' ? (input.measureUnit ?? null) : null,
-        input.unitKind === 'weight' ? (input.costUnit ?? null) : null,
+        isMeasured(input.unitKind) ? (input.measureUnit ?? null) : null,
+        isMeasured(input.unitKind) ? (input.costUnit ?? null) : null,
       ],
     );
     if (inserted.rows[0]) return { id: inserted.rows[0].id, created: true };
@@ -307,8 +309,8 @@ export async function addProductSize(
       const key = normalizeKey(input.label);
       const type = await client.query<{
         unitKind: UnitKind;
-        measureUnit: WeightUnit | null;
-        costUnit: WeightUnit | null;
+        measureUnit: MeasureUnit | null;
+        costUnit: MeasureUnit | null;
       }>(
         `SELECT unit_kind AS "unitKind", measure_unit AS "measureUnit", cost_unit AS "costUnit"
            FROM product_types WHERE id = $1`,
@@ -359,6 +361,41 @@ export async function setCatalogRowActive(
 }
 
 /**
+ * Says what sales tax a sale of a product type charges off an invoice, or
+ * that there is none (migration 0050). Each sale keeps the rate it was
+ * written under, so this changes the sales recorded from now on and none
+ * before. Whether a price has the tax in it is a business setting. Owner
+ * only, like every tax choice; a rate no longer charged cannot be chosen,
+ * unless it is the type's own already.
+ */
+export async function setProductTypeTax(
+  principal: Principal,
+  id: number,
+  version: number,
+  taxRateId: number | null,
+): Promise<void> {
+  require_(principal, 'settings:edit');
+  await withActor(principal, async (client) => {
+    if (taxRateId !== null) {
+      const rate = await client.query(
+        `SELECT 1 FROM tax_rates t
+          WHERE t.id = $1
+            AND (t.is_active OR EXISTS (
+                  SELECT 1 FROM product_types y WHERE y.id = $2 AND y.tax_rate_id = t.id))`,
+        [taxRateId, id],
+      );
+      if (!rate.rowCount) throw new LedgerRefusalError('tax_rate_unknown');
+    }
+    const { rowCount } = await client.query(
+      `UPDATE product_types SET tax_rate_id = $3, updated_by = $4
+        WHERE id = $1 AND version = $2`,
+      [id, version, taxRateId, principal.id],
+    );
+    if (rowCount === 0) throw new ConcurrentEditError();
+  });
+}
+
+/**
  * Sets a product's cost, per pound or per unit as its type is measured, and
  * the first time it is set, costs the sales made before it.
  *
@@ -378,7 +415,7 @@ async function writeCost(
   const { rows } = await client.query<{
     hadCost: boolean;
     unitKind: UnitKind;
-    costUnit: WeightUnit | null;
+    costUnit: MeasureUnit | null;
   }>(
     `UPDATE products p
         SET cost_cents = $2, updated_by = $3
@@ -417,8 +454,8 @@ export interface AddedProduct {
   readonly typeId: number;
   readonly typeName: string;
   readonly unitKind: UnitKind;
-  readonly measureUnit: WeightUnit | null;
-  readonly costUnit: WeightUnit | null;
+  readonly measureUnit: MeasureUnit | null;
+  readonly costUnit: MeasureUnit | null;
   /** False when the type, brand and name were already a product, which is returned. */
   readonly created: boolean;
 }
@@ -703,8 +740,8 @@ export interface StockMovementRow {
   readonly reason?: AdjustmentReason | null;
   readonly productLabel: string;
   readonly unitKind: UnitKind;
-  readonly measureUnit: WeightUnit | null;
-  readonly costUnit: WeightUnit | null;
+  readonly measureUnit: MeasureUnit | null;
+  readonly costUnit: MeasureUnit | null;
   /** In the product's base unit: grams or units. */
   readonly amount: number;
   readonly notes: string | null;

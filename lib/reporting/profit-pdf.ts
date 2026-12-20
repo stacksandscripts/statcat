@@ -260,8 +260,8 @@ export function buildProfitPdf(
   row('Counter sales', pl.counterCents, previous?.counterCents ?? null);
   row('Product sales', pl.productSalesCents, previous?.productSalesCents ?? null);
   row(CREDIT_SALES_LABEL, pl.creditCents, previous?.creditCents ?? null);
-  if (pl.interestCents !== 0 || (previous && previous.interestCents !== 0)) {
-    row('Loan interest', pl.interestCents, previous?.interestCents ?? null);
+  if (pl.otherIncomeCents !== 0 || (previous && previous.otherIncomeCents !== 0)) {
+    row('Other income', pl.otherIncomeCents, previous?.otherIncomeCents ?? null);
   }
   row('Total revenue', pl.revenueCents, previous?.revenueCents ?? null, 'total');
 

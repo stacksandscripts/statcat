@@ -5,17 +5,49 @@ Products & stock is a feature the owner can switch on or off. With it on, the
 
 ## How products are described
 
-| Part         | What it is                                                                    | Example                             |
-| ------------ | ----------------------------------------------------------------------------- | ----------------------------------- |
-| Product type | A group of products, and whether they are sold **by weight** or **by count**. | Coffee beans (weight), Mugs (count) |
-| Unit         | For a weight type, the unit stock is shown and typed in: g, kg, oz or lb.     | kg                                  |
-| Size         | What a sale can be of. Count types sell each, and in any packs you add.       | 250 g bag, Each, Case of 12         |
-| Product      | One thing the shop sells: a name, a brand, a type and a cost.                 | House blend, by Northside           |
-| Variant      | An optional split of one product, each with its own stock.                    | Small, Medium, Large                |
+| Part         | What it is                                                                                                   | Example                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| Product type | A group of products, and whether they are sold **by weight**, **by volume** or **by count**.                 | Coffee beans (weight), Olive oil (volume), Mugs (count) |
+| Unit         | For a weight type, the unit stock is shown and typed in: g, kg, oz or lb. For a volume type: ml, L or fl oz. | kg, fl oz                                               |
+| Size         | What a sale can be of. Count types sell each, and in any packs you add.                                      | 250 g bag, Each, Case of 12                             |
+| Product      | One thing the shop sells: a name, a brand, a type and a cost.                                                | House blend, by Northside                               |
+| Variant      | An optional split of one product, each with its own stock.                                                   | Small, Medium, Large                                    |
 
 Start by adding a **product type**, then its sizes, then products of that
-type. Whether a type is sold by weight or by count, and its unit, are fixed
-once a product uses it.
+type. Whether a type is sold by weight, by volume or by count, and its unit,
+are fixed once a product uses it.
+
+### Products sold by volume
+
+Choose **By volume (ml, L, fl oz)** under **Sold** when adding a type, for
+anything poured or filled: spirits, oils, syrups, tinctures. Pick what amounts
+are typed in (millilitres, litres or fluid ounces) and what the cost is per.
+Stock is kept in millilitres, so a 750 ml bottle and 25.4 fl oz are the same
+kind of amount and add up.
+
+A fluid ounce here is the US one, taken as 29.57 ml so that amounts stay
+exact: up to one decimal (1.5 fl oz). Millilitres and litres take up to three.
+A volume type can have sizes (a 750 ml bottle, a 1 L carton), and can be sold
+by the amount poured at a price per unit, as a weight type is sold by weight.
+
+### Sales tax on a product type
+
+If the business charges sales tax (Settings → Sales tax), the owner can say
+which tax a type's sales charge: **Manage type**, then **Sales tax**, then
+**Save tax**. Every product sale of that type off an invoice then carries it.
+Invoices keep their own tax.
+
+Settings → Sales tax → **Prices** says how a price is read:
+
+- **Have the tax added on top** (as with US sales tax): a $10.00 sale at 8%
+  is $10.00 of revenue and $0.80 of tax.
+- **Already include the tax** (as with VAT or GST): a $10.80 sale at 8% is
+  $10.00 of revenue and $0.80 of tax.
+
+Each sale keeps the tax it was made under, so changing the type's tax, the
+rate, or how prices are read changes only the sales recorded after it. The tax
+is shown in the report's **Sales tax collected**, and a cash refund takes its
+share back off.
 
 Brand is required on every product. Brands and product names are kept on the
 Lists page, so the same spelling is used everywhere.

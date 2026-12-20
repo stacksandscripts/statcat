@@ -54,7 +54,7 @@ test('fifty bottles in, none left at close: fifty sold at the price, on that day
   await receive.getByLabel('Date received').fill(date);
   await receive.getByLabel('Units received').fill('50');
   await receive.getByRole('button', { name: /^Receive stock/ }).click();
-  await expect(receive.getByRole('status')).toContainText('Received 50 units');
+  await expect(receive.getByRole('status')).toContainText('Receipt of 50 units');
 
   // From the day's page, so the count goes on that day.
   await page.goto(`/days/${date}`);
@@ -75,6 +75,9 @@ test('fifty bottles in, none left at close: fifty sold at the price, on that day
   await expect(row).toContainText('50 units');
   await expect(row).toContainText('$20,000.00');
   await expect(form).toContainText('1 counted, 1 sold, $20,000.00 in sales.');
+  // Two of them were given away: counted, but sold at nothing.
+  await row.getByLabel(new RegExp(`^Given away of .*${name}`)).fill('2');
+  await expect(row).toContainText('$19,200.00');
 
   // Kept in this browser until it is saved.
   await page.reload();
@@ -91,7 +94,9 @@ test('fifty bottles in, none left at close: fifty sold at the price, on that day
   await page.getByRole('link', { name: 'Open the day' }).click();
   await expect(page).toHaveURL(new RegExp(`/days/${date}`));
   const sold = page.getByRole('row', { name: new RegExp(name) });
-  await expect(sold).toContainText('$20,000.00');
+  await expect(sold.filter({ hasText: '$19,200.00' })).not.toContainText('given away');
+  // What was given away says so, rather than reading as a sale at $0.00.
+  await expect(sold.filter({ hasNotText: '$19,200.00' })).toContainText('given away');
 
   await page.goto('/stock');
   await expect(

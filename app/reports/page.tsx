@@ -91,7 +91,7 @@ export default async function ReportsPage({
     counter: period.counterRevenueCents,
     weight: period.bulkRevenueCents,
     credit: period.deferredRevenueCents,
-    interest: period.interestRevenueCents,
+    interest: period.otherIncomeCents,
     isPartial: period.isPartial,
   }));
 
@@ -130,15 +130,16 @@ export default async function ReportsPage({
   // says what was spent on rather than crowding this one with two more columns.
   // A shop that counts in lines has a column per line in place of Counter.
   const counter = counterColumns(report.lines);
-  const hasInterest = report.totals.interestRevenueCents !== 0;
+  const hasInterest = report.totals.otherIncomeCents !== 0;
   const periodColumns: Column[] = [
     { key: 'period', header: isDaily ? 'Day' : 'Period', lead: true },
     ...counter.map((column) => ({ key: column.key, header: column.header, numeric: true })),
     { key: 'weight', header: 'Product sales', numeric: true },
     { key: 'credit', header: 'Credit', numeric: true },
-    // Only for a range in which a loan earned interest; otherwise a column of
+    // Only for a range with other income (loan interest, rent received and
+    // the like, migration 0054); otherwise a column of
     // zeros on every report.
-    ...(hasInterest ? [{ key: 'interest', header: 'Loan interest', numeric: true }] : []),
+    ...(hasInterest ? [{ key: 'interest', header: 'Other income', numeric: true }] : []),
     { key: 'revenue', header: 'Revenue', numeric: true },
     ...(isDaily ? [{ key: 'status', header: 'Status' }] : []),
   ];
@@ -296,9 +297,9 @@ export default async function ReportsPage({
             />
             {hasInterest ? (
               <Stat
-                label="Loan interest"
-                cents={report.totals.interestRevenueCents}
-                note="received"
+                label="Other income"
+                cents={report.totals.otherIncomeCents}
+                note="interest, rent, fees and the like"
               />
             ) : null}
           </div>
@@ -398,7 +399,7 @@ export default async function ReportsPage({
                   ),
                   weight: quiet(period.bulkRevenueCents),
                   credit: quiet(period.deferredRevenueCents),
-                  interest: quiet(period.interestRevenueCents),
+                  interest: quiet(period.otherIncomeCents),
                   revenue: quiet(period.totalRevenueCents),
                   status: remark ?? '',
                 },
@@ -414,7 +415,7 @@ export default async function ReportsPage({
               ),
               weight: formatCents(report.totals.bulkRevenueCents, business),
               credit: formatCents(report.totals.deferredRevenueCents, business),
-              interest: formatCents(report.totals.interestRevenueCents, business),
+              interest: formatCents(report.totals.otherIncomeCents, business),
               revenue: formatCents(report.totals.totalRevenueCents, business),
             }}
           />
@@ -442,6 +443,30 @@ export default async function ReportsPage({
                 tax: 'Held for the tax office, apart from revenue',
                 amount: formatCents(
                   report.tax.reduce((sum, row) => sum + row.cents, 0),
+                  business,
+                ),
+              }}
+            />
+          </section>
+        ) : null}
+
+        {report.held && report.held.length > 0 ? (
+          <section>
+            <DataTable
+              title="Held for others"
+              caption={`Takings held for others between ${range.from} and ${range.to}, such as tips, not counted as revenue`}
+              columns={[
+                { key: 'line', header: 'Counter line', lead: true },
+                { key: 'amount', header: 'Taken in', numeric: true },
+              ]}
+              rows={report.held.map((row) => ({
+                key: String(row.lineId),
+                cells: { line: row.name, amount: formatCents(row.cents, business) },
+              }))}
+              footer={{
+                line: 'In the till for others, apart from revenue',
+                amount: formatCents(
+                  report.held.reduce((sum, row) => sum + row.cents, 0),
                   business,
                 ),
               }}

@@ -19,6 +19,7 @@ import {
   setProductActive,
   setProductCost,
   setProductPrices,
+  setProductTypeTax,
 } from '@/lib/revenue/products';
 import {
   ConcurrentEditError,
@@ -491,6 +492,48 @@ export async function saveCatalogRowActive(
   }
   revalidate();
   return { ok: true };
+}
+
+/**
+ * Says what sales tax a sale of a product type charges off an invoice, from
+ * now on (migration 0050). Owner only, like every tax choice.
+ */
+export async function saveProductTypeTax(
+  _prev: FormState & { readonly notice?: string },
+  formData: FormData,
+): Promise<FormState & { readonly notice?: string }> {
+  await assertSameOrigin();
+  const auth = await authorize('settings:edit');
+  if (!auth.ok) return { error: refusal(auth, 'settings:edit', 'choose the sales tax on a type') };
+  const off = await featureRefusal('stock');
+  if (off) return off;
+  const inShop = await shopForForm(formData);
+  if (!inShop.ok) return { error: inShop.error };
+  const id = Number(formData.get('id'));
+  const version = Number(formData.get('version'));
+  const raw = String(formData.get('taxRateId') ?? '');
+  const taxRateId = raw === '' ? null : Number(raw);
+  if (
+    !Number.isSafeInteger(id) ||
+    !Number.isSafeInteger(version) ||
+    (taxRateId !== null && !(Number.isSafeInteger(taxRateId) && taxRateId > 0))
+  ) {
+    return { error: 'This page is out of date, so nothing was saved. Reload it and try again.' };
+  }
+
+  try {
+    await setProductTypeTax(auth.principal, id, version, taxRateId);
+  } catch (error) {
+    return explain(error);
+  }
+  revalidate();
+  return {
+    ok: true,
+    notice:
+      taxRateId === null
+        ? 'Saved. Sales of this type carry no sales tax from now on.'
+        : 'Saved. Sales of this type recorded from now on charge this tax.',
+  };
 }
 
 /**

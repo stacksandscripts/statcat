@@ -113,12 +113,14 @@ export type LedgerRefusal =
   | 'product_unknown'
   | 'product_type_unknown'
   | 'product_type_retired'
+  | 'tax_rate_unknown'
   | 'size_not_of_type'
   | 'size_retired'
   | 'unit_fixed'
   | 'whole_units'
   | 'unit_precision'
   | 'not_by_weight'
+  | 'wrong_measure'
   | 'discount_too_large'
   | 'prices_admin'
   | 'return_too_many'
@@ -219,6 +221,8 @@ export const LEDGER_MESSAGES: Record<LedgerRefusal, string> = {
     'That product type is not in the catalog. Reload the page and choose it again.',
   product_type_retired:
     'That product type has been retired, so no new product can be added to it. Reactivate it under Stock → Product types first.',
+  tax_rate_unknown:
+    'That sales tax is not charged any more, or is not on the list. Reload the page and choose another.',
   size_not_of_type:
     "That size is not one of this product's type. Reload the page and choose the size again.",
   size_retired:
@@ -227,9 +231,11 @@ export const LEDGER_MESSAGES: Record<LedgerRefusal, string> = {
     'How this is measured is fixed once it has products, stock or sales, so it cannot change. Add a new product type instead.',
   whole_units: 'This product is counted in whole units. Enter a whole number.',
   unit_precision:
-    'Enter that with fewer decimals: at most three for grams or kilograms, two for pounds and one for ounces.',
+    'Enter that with fewer decimals: at most three for grams, kilograms, millilitres or litres, two for pounds and one for ounces or fluid ounces.',
   not_by_weight:
-    'That product is sold by count, so it cannot be sold by weight. Choose one of its sizes instead.',
+    'That product is sold by count, so it cannot be sold by weight or volume. Choose one of its sizes instead.',
+  wrong_measure:
+    'That product is measured by weight or by volume, and the price is per a unit of the other. Price it per a unit of its own measure.',
   discount_too_large:
     'A discount cannot be more than the line comes to, and on a credit sale it must leave something owed. Lower the discount, or correct the quantity or price.',
   prices_admin: 'Only an administrator or the owner sets selling prices.',
@@ -399,6 +405,8 @@ const LEDGER_CODES: Record<string, LedgerRefusal> = {
   SC090: 'money_in_rules',
   SC091: 'till_check_rules',
   SC092: 'count_sales_rules',
+  SC093: 'tax_rate_unknown',
+  SC094: 'wrong_measure',
 };
 
 /** The checks that keep a discount within its line (migration 0027). */

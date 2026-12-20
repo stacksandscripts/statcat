@@ -1,4 +1,4 @@
-import type { UnitKind, WeightUnit } from '@/lib/products';
+import type { UnitKind, MeasureUnit } from '@/lib/products';
 import { getPool } from '@/lib/db/client';
 import { listRevenueLines, type RevenueLine } from '@/lib/revenue/lines';
 
@@ -76,7 +76,7 @@ export interface PeriodRow {
   /** Credit payments received in this period. */
   deferredRevenueCents: number;
   /** Interest received on cash loans in this period. The loans themselves are not revenue. */
-  interestRevenueCents: number;
+  otherIncomeCents: number;
   totalRevenueCents: number;
   expensesCents: number;
   netCents: number;
@@ -92,7 +92,7 @@ export interface ReportTotals {
   /** Credit payments received in the range. */
   deferredRevenueCents: number;
   /** Interest received on cash loans in the range. */
-  interestRevenueCents: number;
+  otherIncomeCents: number;
   totalRevenueCents: number;
   expensesCents: number;
   netCents: number;
@@ -115,8 +115,8 @@ export interface ProductSalesRow {
   varietyName: string;
   typeName: string;
   unitKind: UnitKind;
-  measureUnit?: WeightUnit | null;
-  costUnit?: WeightUnit | null;
+  measureUnit?: MeasureUnit | null;
+  costUnit?: MeasureUnit | null;
   quantity: number;
   amount: number;
   amountCents: number;
@@ -134,6 +134,18 @@ export interface Report {
   products: ProductSalesRow[];
   /** Sales tax collected in the period, kept out of revenue (migration 0016). */
   tax: TaxCollectedRow[];
+  /**
+   * Takings held for others, such as tips, by line (migration 0053): in the
+   * till, kept out of revenue. Empty for a shop with no such line.
+   */
+  held?: HeldRow[];
+}
+
+/** What one counter line held for others took in a period. */
+export interface HeldRow {
+  lineId: number;
+  name: string;
+  cents: number;
 }
 
 /** Sales tax collected under one name and percent in a period. */
@@ -184,7 +196,7 @@ export async function getPeriods(
      interest AS (
        SELECT date_trunc('${unit}', business_date)::date AS bucket_start,
               sum(amount_cents)::bigint AS cents
-       FROM loan_interest_received
+       FROM other_income
        WHERE shop_id = $1 AND business_date BETWEEN $2 AND $3
        GROUP BY 1
      ),
@@ -198,7 +210,7 @@ export async function getPeriods(
      lines AS (
        SELECT bucket_start, jsonb_object_agg(line_id, cents) AS cents FROM (
          SELECT date_trunc('${unit}', l.business_date)::date AS bucket_start, l.line_id,
-                sum(l.amount_cents - l.tax_cents)::bigint AS cents
+                sum(l.revenue_cents)::bigint AS cents
          FROM counter_revenue_lines l
          JOIN daily_revenue r ON r.id = l.daily_revenue_id
          WHERE l.shop_id = $1 AND r.voided_at IS NULL AND l.business_date BETWEEN $2 AND $3
@@ -213,7 +225,7 @@ export async function getPeriods(
             coalesce(lines.cents, '{}'::jsonb) AS "lineCents",
             coalesce(weight.cents, 0)::bigint AS "bulkRevenueCents",
             coalesce(deferred.cents, 0)::bigint AS "deferredRevenueCents",
-            coalesce(interest.cents, 0)::bigint AS "interestRevenueCents",
+            coalesce(interest.cents, 0)::bigint AS "otherIncomeCents",
             (coalesce(counter.cents, 0) + coalesce(weight.cents, 0)
              + coalesce(deferred.cents, 0) + coalesce(interest.cents, 0))::bigint AS "totalRevenueCents",
             coalesce(spend.cents, 0)::bigint AS "expensesCents",
@@ -269,7 +281,7 @@ export async function getTotals(shopId: number, from: string, to: string): Promi
            SELECT business_date, amount_cents FROM credit_payment_revenue
             WHERE shop_id = $1 AND business_date BETWEEN $2 AND $3
            UNION ALL
-           SELECT business_date, amount_cents FROM loan_interest_received
+           SELECT business_date, amount_cents FROM other_income
             WHERE shop_id = $1 AND business_date BETWEEN $2 AND $3
          ) money
          GROUP BY business_date
@@ -288,7 +300,7 @@ export async function getTotals(shopId: number, from: string, to: string): Promi
      ),
      interest AS (
        SELECT coalesce(sum(amount_cents), 0)::bigint AS cents
-       FROM loan_interest_received
+       FROM other_income
        WHERE shop_id = $1 AND business_date BETWEEN $2 AND $3
      ),
      spend AS (
@@ -298,7 +310,7 @@ export async function getTotals(shopId: number, from: string, to: string): Promi
      ),
      lines AS (
        SELECT coalesce(jsonb_object_agg(line_id, cents), '{}'::jsonb) AS cents FROM (
-         SELECT l.line_id, sum(l.amount_cents - l.tax_cents)::bigint AS cents
+         SELECT l.line_id, sum(l.revenue_cents)::bigint AS cents
          FROM counter_revenue_lines l
          JOIN daily_revenue r ON r.id = l.daily_revenue_id
          WHERE l.shop_id = $1 AND r.voided_at IS NULL AND l.business_date BETWEEN $2 AND $3
@@ -309,7 +321,7 @@ export async function getTotals(shopId: number, from: string, to: string): Promi
             lines.cents AS "lineCents",
             weight.cents AS "bulkRevenueCents",
             deferred.cents AS "deferredRevenueCents",
-            interest.cents AS "interestRevenueCents",
+            interest.cents AS "otherIncomeCents",
             (counter.cents + weight.cents + deferred.cents + interest.cents)::bigint
               AS "totalRevenueCents",
             spend.cents AS "expensesCents",
@@ -375,8 +387,9 @@ export async function getBulkSalesByProduct(
 /**
  * Sales tax collected in a period, by the name and percent it was charged
  * under: a cash invoice's tax on its date, a credit invoice's as each
- * payment brings it in (deferred_payment_revenue), and the tax in counter
- * takings on their day (migration 0046). It is held for the tax
+ * payment brings it in (deferred_payment_revenue), a product sale's off an
+ * invoice on its day (migration 0050), and the tax in counter takings on
+ * their day (migration 0046). It is held for the tax
  * authority, so it is not revenue.
  */
 export async function getTaxCollected(
@@ -399,6 +412,19 @@ export async function getTaxCollected(
        ) x
        JOIN invoices i ON i.id = x.invoice_id
         UNION ALL
+        -- Product sales off an invoice, at the rate each sale was made under
+        -- (migration 0050), less the tax paid back with their cash refunds.
+        SELECT b.tax_name, b.tax_percent, b.tax_cents
+          FROM bulk_sales b
+         WHERE b.shop_id = $1 AND b.invoice_id IS NULL AND b.voided_at IS NULL
+           AND b.tax_cents <> 0 AND b.business_date BETWEEN $2 AND $3
+        UNION ALL
+        SELECT b.tax_name, b.tax_percent, -c.tax_cents
+          FROM cash_refunds c
+          JOIN bulk_sales b ON b.id = c.bulk_sale_id
+         WHERE c.shop_id = $1 AND b.invoice_id IS NULL AND c.tax_cents <> 0
+           AND c.business_date BETWEEN $2 AND $3
+        UNION ALL
         -- The tax in counter takings, at the rate each entry was taken under.
         SELECT l.tax_name, l.tax_percent, l.tax_cents
           FROM counter_revenue_lines l
@@ -413,21 +439,46 @@ export async function getTaxCollected(
   return rows;
 }
 
+/**
+ * Takings held for others in a period, by line (migration 0053): tips and
+ * the like, counted in the till on their day but not the business's revenue.
+ * Paid out with an expense in a category that is not a cost (0042).
+ */
+export async function getHeldForOthers(
+  shopId: number,
+  from: string,
+  to: string,
+): Promise<HeldRow[]> {
+  const { rows } = await getPool().query<HeldRow>(
+    `SELECT rl.id::int AS "lineId", rl.name, sum(l.held_cents)::bigint::float8 AS cents
+       FROM counter_revenue_lines l
+       JOIN daily_revenue d ON d.id = l.daily_revenue_id
+       JOIN revenue_lines rl ON rl.id = l.line_id
+      WHERE l.shop_id = $1 AND d.voided_at IS NULL AND l.held
+        AND l.business_date BETWEEN $2 AND $3
+      GROUP BY rl.id, rl.name, rl.sort_order
+      ORDER BY rl.sort_order, lower(rl.name), rl.id`,
+    [shopId, from, to],
+  );
+  return rows;
+}
+
 export async function getReport(
   shopId: number,
   from: string,
   to: string,
   grouping: Grouping,
 ): Promise<Report> {
-  const [lines, periods, totals, categories, products, tax] = await Promise.all([
+  const [lines, periods, totals, categories, products, tax, held] = await Promise.all([
     listRevenueLines(shopId, { from, to }),
     getPeriods(shopId, from, to, grouping),
     getTotals(shopId, from, to),
     getExpensesByCategory(shopId, from, to),
     getBulkSalesByProduct(shopId, from, to),
     getTaxCollected(shopId, from, to),
+    getHeldForOthers(shopId, from, to),
   ]);
-  return { from, to, grouping, lines, periods, totals, categories, products, tax };
+  return { from, to, grouping, lines, periods, totals, categories, products, tax, held };
 }
 
 /**
@@ -443,7 +494,7 @@ export async function getFirstRecordedDate(shopId: number): Promise<string | nul
        UNION ALL SELECT min(business_date) FROM bulk_sales WHERE shop_id = $1 AND voided_at IS NULL
        UNION ALL SELECT min(business_date) FROM expenses WHERE shop_id = $1 AND voided_at IS NULL
        UNION ALL SELECT min(business_date) FROM deferred_payments WHERE shop_id = $1 AND voided_at IS NULL
-       UNION ALL SELECT min(business_date) FROM loan_interest_received WHERE shop_id = $1
+       UNION ALL SELECT min(business_date) FROM other_income WHERE shop_id = $1
      ) firsts`,
     [shopId],
   );

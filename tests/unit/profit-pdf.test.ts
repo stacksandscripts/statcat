@@ -9,7 +9,7 @@ const pl: ProfitAndLoss = {
   counterCents: 9_000_00,
   productSalesCents: 2_000_00,
   creditCents: 500_00,
-  interestCents: 0,
+  otherIncomeCents: 0,
   revenueCents: 11_500_00,
   openingStock: { cents: 3_000_00, uncosted: 2, belowZero: 0 },
   purchases: [{ categoryName: 'Stock purchases', amountCents: 4_000_00, entries: 6 }],

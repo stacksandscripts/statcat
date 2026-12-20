@@ -49,6 +49,8 @@ The owner switches these on or off: **Products & stock**, **Delivery checks**,
 - Everything it already recorded stays in reports and search, and can still be
   corrected.
 - Credit and Delivery checks need Products & stock.
+- With Products & stock switched off, a day's page still takes
+  [sales without stock](daily.html#sales-without-stock), such as services.
 - Credit and Loans cannot be switched off while money is owed on them.
 
 ## Invoices and tax
@@ -58,7 +60,11 @@ The owner switches these on or off: **Products & stock**, **Delivery checks**,
 - **Sales tax rates:** the rates an invoice can charge, and which one a new
   invoice starts with. The same rates are offered for the
   [tax in a counter line's takings](shops.html#sales-tax-in-a-lines-takings),
-  chosen on the Shops page.
+  chosen on the Shops page, and for the
+  [tax on a product type](stock.html#sales-tax-on-a-product-type).
+- **Prices:** whether a product's price already includes its sales
+  tax (VAT, GST) or has the tax added on top (US sales tax). Sales already
+  recorded keep the tax they had.
 
 See [Invoices](invoices.html).
 

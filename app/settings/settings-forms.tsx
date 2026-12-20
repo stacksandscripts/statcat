@@ -562,7 +562,8 @@ export function TaxRatesForm({
 
       {rates.length > 0 && settings.version === 0 ? (
         <p className="muted small">
-          Save the business settings once to choose the tax a new invoice starts with.
+          Save the business settings once to choose the tax a new invoice starts with, and whether
+          product prices include tax.
         </p>
       ) : null}
       {rates.length > 0 && settings.version > 0 ? (
@@ -571,7 +572,7 @@ export function TaxRatesForm({
           {...form}
           aria-busy={pending}
           className="entry-form settings-form"
-          aria-label="Default sales tax"
+          aria-label="Sales tax choices"
         >
           <input type="hidden" name="version" value={settings.version} />
           <div className="fields">
@@ -591,10 +592,27 @@ export function TaxRatesForm({
                 ))}
               </select>
             </div>
+            <div className="field">
+              <label htmlFor="settings-prices-include-tax">Prices</label>
+              <select
+                id="settings-prices-include-tax"
+                name="pricesIncludeTax"
+                defaultValue={settings.pricesIncludeTax ? 'included' : 'added'}
+                aria-describedby="settings-prices-include-tax-help"
+                disabled={pending}
+              >
+                <option value="added">Have the tax added on top</option>
+                <option value="included">Already include the tax</option>
+              </select>
+              <p id="settings-prices-include-tax-help" className="muted small">
+                For sales off an invoice that charge a tax: products whose type charges one, and
+                sales without stock. Sales already recorded keep the tax they had.
+              </p>
+            </div>
           </div>
           <div className="form-actions">
             <button type="submit" disabled={pending}>
-              {pending ? 'Saving…' : 'Save default'}
+              {pending ? 'Saving…' : 'Save tax choices'}
             </button>
           </div>
           <Feedback state={state} />

@@ -1,5 +1,5 @@
 import { formatCents, type MoneyFormat } from '@/lib/money';
-import { amountText, goodsLabel, type UnitFormat } from '@/lib/products';
+import { amountText, goodsLabel, unitSymbol, type UnitFormat } from '@/lib/products';
 import type { AgeBucket, InvoiceKind, InvoiceLine, InvoiceStatus } from './invoices';
 
 /**
@@ -101,6 +101,6 @@ export function invoiceLinePrice(
   money: (cents: number) => string = (cents) => formatCents(cents, format),
 ): string {
   return line.priceUnit && line.pricePerUnitCents !== null
-    ? `${money(line.pricePerUnitCents)} per ${line.priceUnit}`
+    ? `${money(line.pricePerUnitCents)} per ${unitSymbol(line.priceUnit)}`
     : money(line.unitPriceCents);
 }

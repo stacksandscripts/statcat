@@ -3,7 +3,8 @@
 import { useBusinessFormat } from '@/components/business-format';
 import {
   BY_WEIGHT,
-  BY_WEIGHT_LABEL,
+  byMeasureLabel,
+  isMeasured,
   sizeOptionsFor,
   sizeText,
   type ProductType,
@@ -26,9 +27,9 @@ export function sizeChoices(
     value: String(size.id),
     text: sizeText(size, type, format),
   }));
-  return byWeight && type.unitKind === 'weight'
-    ? [...sizes, { value: BY_WEIGHT, text: `${BY_WEIGHT_LABEL} (enter the weight)` }]
-    : sizes;
+  if (!byWeight || !isMeasured(type.unitKind)) return sizes;
+  const what = type.unitKind === 'volume' ? 'the amount' : 'the weight';
+  return [...sizes, { value: BY_WEIGHT, text: `${byMeasureLabel(type.unitKind)} (enter ${what})` }];
 }
 
 /**
@@ -79,7 +80,7 @@ export function SizeField({
             {label}
           </span>
           <p className="muted" aria-labelledby={id}>
-            {only.value === BY_WEIGHT ? BY_WEIGHT_LABEL : only.text}
+            {only.value === BY_WEIGHT && type ? byMeasureLabel(type.unitKind) : only.text}
           </p>
         </>
       ) : (

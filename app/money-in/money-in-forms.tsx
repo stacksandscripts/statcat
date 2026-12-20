@@ -29,9 +29,14 @@ const KINDS = [
     'Money a supplier gave back. Profit and loss takes it off the category it was spent under.',
   ],
   [
+    'income',
+    'Other income',
+    'Earned, though not from a sale: rent received, a fee or a commission. Counted as revenue. Say what in the notes.',
+  ],
+  [
     'other',
     'Other money in',
-    'Anything else that came in and is not a sale. Say what in the notes.',
+    'Anything else that came in and is not a sale or income. Say what in the notes.',
   ],
 ] as const;
 
@@ -135,7 +140,7 @@ export function MoneyInForm({
               ))}
             </select>
             <p id="money-in-kind-hint" className="muted small">
-              {chosen ? chosen[2] : 'None of these is revenue.'}
+              {chosen ? chosen[2] : 'Only other income counts as revenue.'}
             </p>
             <FieldError message={state.fieldErrors?.kind} />
           </div>

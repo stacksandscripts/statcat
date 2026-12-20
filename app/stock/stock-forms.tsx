@@ -15,7 +15,9 @@ import {
   ADJUSTMENT_REASONS,
   ADJUSTMENT_REASON_TEXT,
   amountUnitWord,
+  baseUnitOf,
   costPer,
+  isMeasured,
   fromBaseAmount,
   productLabel,
   toBaseAmount,
@@ -82,7 +84,7 @@ function unitWord(measure: Measure | undefined): string {
   return measure ? amountUnitWord(measure) : 'Amount';
 }
 
-/** "Received 448 g of Brand · Name (Type)", "Adjusted -3 units of …". */
+/** "Receipt of 448 g of Brand · Name (Type)", "Adjustment of -3 units of …". */
 function describe(products: readonly ProductChoice[], data: FormData, what: string): string {
   const product = products.find((each) => each.id === Number(data.get('productId')));
   const amount = textOf(data, 'amount');
@@ -120,7 +122,7 @@ export function ReceiveStockForm({
 }) {
   const { products, seesCost } = catalog;
   const { state, pending, form, message } = useEntryForm(saveStockReceipt, EMPTY, (data) =>
-    describe(products, data, 'Received'),
+    describe(products, data, 'Receipt of'),
   );
   const shopLabel = useShopLabel();
   const { productId, chosen, choose, variantId, setVariantId, anchor } = useProductChoice(
@@ -133,7 +135,7 @@ export function ReceiveStockForm({
   // Adding a size at a time helps where sizes are many grams or a pack of
   // several units, such as a case of 12; single units are typed.
   const quickSizes = sizeOptionsFor(type).filter(
-    (size) => unitKind === 'weight' || (unitKind === 'count' && size.amount > 1),
+    (size) => (unitKind !== undefined && isMeasured(unitKind)) || size.amount > 1,
   );
 
   // A size is stored in grams; the field is in the type's unit (kilograms…).
@@ -262,7 +264,7 @@ export function AdjustStockForm({
 }) {
   const { products } = catalog;
   const { state, pending, form, message } = useEntryForm(saveStockAdjustment, EMPTY, (data) =>
-    describe(products, data, 'Adjusted'),
+    describe(products, data, 'Adjustment of'),
   );
   const shopLabel = useShopLabel();
   const { productId, chosen, choose, variantId, setVariantId, anchor } = useProductChoice(
@@ -312,7 +314,13 @@ export function AdjustStockForm({
             id="adjust-amount"
             name="amount"
             inputMode="decimal"
-            placeholder={chosen?.unitKind === 'weight' && chosen.measureUnit === 'g' ? '-28' : '-1'}
+            placeholder={
+              chosen &&
+              isMeasured(chosen.unitKind) &&
+              chosen.measureUnit === baseUnitOf(chosen.unitKind)
+                ? '-28'
+                : '-1'
+            }
             required
             disabled={pending}
             aria-describedby="adjust-amount-help"
@@ -373,7 +381,7 @@ export function TransferStockForm({
   const { products } = catalog;
   const { state, pending, form, message } = useEntryForm(saveStockTransfer, EMPTY, (data) => {
     const to = shops.find((each) => each.id === Number(data.get('toShopId')));
-    return [describe(products, data, 'Moved'), to ? `to ${to.name}` : null]
+    return [describe(products, data, 'Transfer of'), to ? `to ${to.name}` : null]
       .filter(Boolean)
       .join(' ');
   });
@@ -559,6 +567,7 @@ export function ProductPricesForm({
   label,
   sizes,
   perUnit,
+  measureLabel = 'By weight',
   prices,
 }: {
   productId: number;
@@ -567,13 +576,15 @@ export function ProductPricesForm({
   sizes: readonly { id: number; label: string }[];
   /** For a weight type, the unit a price by weight is per; null for a count type. */
   perUnit: string | null;
+  /** "By weight" or "By volume", before the unit. */
+  measureLabel?: string;
   prices: readonly ProductPrice[];
 }) {
   const rows = [
     ...sizes.map((size) => ({ key: String(size.id), sizeId: size.id, label: size.label })),
     ...(perUnit === null
       ? []
-      : [{ key: 'weight', sizeId: null, label: `By weight, per ${perUnit}` }]),
+      : [{ key: 'weight', sizeId: null, label: `${measureLabel}, per ${perUnit}` }]),
   ];
   const { state, pending, form } = useKeptForm(saveProductPrices, EMPTY, {
     values: JSON.stringify(prices),

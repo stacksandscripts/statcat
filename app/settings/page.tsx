@@ -134,22 +134,23 @@ export default async function SettingsPage() {
           </section>
         ) : null}
 
-        {business.features.stock ? (
-          <section className="panel" aria-labelledby="settings-sales-tax">
-            <header className="panel-head">
-              <div>
-                <h2 id="settings-sales-tax">Sales tax</h2>
-                <p className="muted small">
-                  The rates an invoice can charge. Tax is collected for the tax office, so reports
-                  show it apart from revenue.
-                </p>
-              </div>
-            </header>
-            <div className="panel-body">
-              <TaxRatesForm settings={business} rates={taxRates} />
+        {/* Shown with Products & stock off too: counter takings (0046) and
+            sales without stock (0051) carry these rates as well. */}
+        <section className="panel" aria-labelledby="settings-sales-tax">
+          <header className="panel-head">
+            <div>
+              <h2 id="settings-sales-tax">Sales tax</h2>
+              <p className="muted small">
+                The rates the business charges: on invoices, product types, sales without stock and
+                counter takings. Tax is collected for the tax office, so reports show it apart from
+                revenue.
+              </p>
             </div>
-          </section>
-        ) : null}
+          </header>
+          <div className="panel-body">
+            <TaxRatesForm settings={business} rates={taxRates} />
+          </div>
+        </section>
 
         <section className="panel" aria-labelledby="settings-logo">
           <header className="panel-head">

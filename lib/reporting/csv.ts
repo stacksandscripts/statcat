@@ -4,6 +4,7 @@ import { counterColumns } from './counter-columns';
 import { shopFileName } from '@/lib/shops/names';
 import { businessFileName, businessName } from '@/lib/branding';
 import type { BusinessSettings } from '@/lib/settings/options';
+import { baseUnitOf, isMeasured } from '@/lib/products';
 
 /**
  * CSV export.
@@ -118,7 +119,7 @@ export function buildReportCsv(report: Report, context: ExportContext): string {
       ...counterLines.map((column) => column.header),
       'Product sales revenue',
       'Credit payments received',
-      'Loan interest received',
+      'Other income',
       'Total revenue',
       'Expenses',
       'Net',
@@ -136,7 +137,7 @@ export function buildReportCsv(report: Report, context: ExportContext): string {
         ...counterLines.map((column) => centsToDecimal(column.cents(period))),
         centsToDecimal(period.bulkRevenueCents),
         centsToDecimal(period.deferredRevenueCents),
-        centsToDecimal(period.interestRevenueCents),
+        centsToDecimal(period.otherIncomeCents),
         centsToDecimal(period.totalRevenueCents),
         centsToDecimal(period.expensesCents),
         centsToDecimal(period.netCents),
@@ -153,7 +154,7 @@ export function buildReportCsv(report: Report, context: ExportContext): string {
     ),
     toCsvRow(['Product sales revenue', centsToDecimal(report.totals.bulkRevenueCents)]),
     toCsvRow(['Credit payments received', centsToDecimal(report.totals.deferredRevenueCents)]),
-    toCsvRow(['Loan interest received', centsToDecimal(report.totals.interestRevenueCents)]),
+    toCsvRow(['Other income', centsToDecimal(report.totals.otherIncomeCents)]),
     toCsvRow(['Total revenue', centsToDecimal(report.totals.totalRevenueCents)]),
     toCsvRow(['Expenses', centsToDecimal(report.totals.expensesCents)]),
     toCsvRow(['Net', centsToDecimal(report.totals.netCents)]),
@@ -199,7 +200,7 @@ export function buildReportCsv(report: Report, context: ExportContext): string {
           product.varietyName,
           product.quantity,
           product.amount,
-          product.unitKind === 'weight' ? 'g' : 'units',
+          isMeasured(product.unitKind) ? baseUnitOf(product.unitKind) : 'units',
           centsToDecimal(product.amountCents),
         ]),
       );

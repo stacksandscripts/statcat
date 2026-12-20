@@ -150,7 +150,7 @@ describe('a shop that counts in lines', () => {
     const day = await getDay(shop, date);
     expect(day.counterRevenueCents).toBe(150_000);
     expect(day.counterRevenue!.lines).toEqual(
-      lines.map((line) => ({ ...line, taxCents: 0, taxPercent: 0 })),
+      lines.map((line) => ({ ...line, taxCents: 0, taxPercent: 0, heldCents: 0 })),
     );
   });
 

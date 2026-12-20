@@ -212,6 +212,8 @@ describe('a charge on a cash invoice', () => {
     );
     const invoice = (await getInvoice(shopId, id))!;
     expect(invoice).toMatchObject({ subtotalCents: 40_50, taxCents: 3_80, totalCents: 44_30 });
+    // The tax is on the taxed lines only, not on the untaxed fee.
+    expect(invoice.taxedCents).toBe(38_00);
     expect(invoice.lines.map((each) => each.chargeLabel ?? null)).toEqual([
       null,
       'Delivery',
@@ -329,7 +331,7 @@ describe('a draft with a charge', () => {
 });
 
 describe('the database', () => {
-  it('keeps a charge on an invoice, with no product, and never turns it into goods (SC036)', async () => {
+  it('keeps a charge free of a product, and never turns it into goods (SC036)', async () => {
     const goods = await product();
     const date = nextDate();
     const { id } = await addInvoice(
@@ -344,12 +346,14 @@ describe('the database', () => {
       [id, goods],
     );
     const { id: chargeId } = rows[0]!;
-    // Off an invoice, or naming a product as well, is refused.
+    // Naming a product as well is refused. (Off an invoice it may now be
+    // sold on the day's page, migration 0051: tests/integration/day-charges.test.ts.)
     await expect(
       owner.query(
-        `INSERT INTO bulk_sales (shop_id, business_date, charge_label, quantity, unit_price_cents)
-         VALUES ($1, $2, 'Delivery', 1, 500)`,
-        [shopId, date],
+        `INSERT INTO bulk_sales (shop_id, business_date, charge_label, product_id, quantity,
+                                 unit_price_cents)
+         VALUES ($1, $2, 'Delivery', $3, 1, 500)`,
+        [shopId, date, goods],
       ),
     ).rejects.toMatchObject({ code: '23514', constraint: 'bulk_sales_charge' });
     await expect(

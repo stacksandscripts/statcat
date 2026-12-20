@@ -13,14 +13,15 @@ exact From and To dates.
 ## The Reports page
 
 - **Totals** for the range: revenue, expenses, product sales, credit
-  collected and loan interest.
+  collected and other income (loan interest, and money in recorded as other
+  income, such as rent received).
 - **Revenue by period**, as a chart and as a table holding the same figures.
   Group by day, week, month, quarter or year. Weeks run Monday to Sunday.
 - **Operating metrics:** the average, median, best and weakest counter day,
   and expenses as a share of revenue.
 - **Expenses by category** and **product sales by product**.
-- **Sales tax collected**, shown apart from revenue: the tax on invoices and
-  the tax in counter takings, by rate. Use it for the tax return.
+- **Sales tax collected**, shown apart from revenue: the tax on invoices, on
+  product sales, and in counter takings, by rate. Use it for the tax return.
 - **Till checks**, if the till was [checked](daily.html#till-check) on any day
   in the range: what it should have held, what was counted, and the net amount
   over or short.
@@ -31,7 +32,7 @@ exact From and To dates.
 | Money                     | Counted as revenue                                    |
 | ------------------------- | ----------------------------------------------------- |
 | Counter revenue           | On its day, less any sales tax in the takings.        |
-| Product sales for cash    | On the day of the sale, less any cash refunds.        |
+| Product sales for cash    | On the day of the sale, before tax, less refunds.     |
 | Credit sales and invoices | On the day each payment arrives, not the day of sale. |
 | Loan repayments           | Never. Only interest received counts.                 |
 | Sales tax                 | Never. It is shown on its own line.                   |
@@ -53,20 +54,20 @@ Administrators and the owner also see **For your accountant** on the Reports
 page: a button for each kind of entry, which downloads every entry of that
 kind in the chosen range as a CSV file, one row per entry.
 
-| File            | One row per                                                                   |
-| --------------- | ----------------------------------------------------------------------------- |
-| Counter revenue | Day's counter takings, the sales tax in them, and the revenue left.           |
-| Till checks     | Day the till was checked, with what it should have held and the difference.   |
-| Product sales   | Line sold for cash, with its discount, total and tax.                         |
-| Returns         | Return, with its refund and whether the goods went back in stock.             |
-| Credit sales    | Line sold on credit, with what has been paid and returned to date.            |
-| Credit payments | Payment received, split into revenue and tax.                                 |
-| Supplier bills  | Bill, with what has been paid and what is still owed.                         |
-| Other money in  | Entry of money in that is not revenue, with its kind.                         |
-| Cash loans      | Loan given, with what has been repaid.                                        |
-| Loan repayments | Repayment, with how much of it was interest.                                  |
-| Stock entries   | Stock received, adjusted, sent to or received from another shop, or returned. |
-| Expenses        | Expense, with its category and who it paid.                                   |
+| File            | One row per                                                                                   |
+| --------------- | --------------------------------------------------------------------------------------------- |
+| Counter revenue | Day's counter takings, the sales tax in them, what was held for others, and the revenue left. |
+| Till checks     | Day the till was checked, with what it should have held and the difference.                   |
+| Product sales   | Line sold for cash, with its discount, total and tax.                                         |
+| Returns         | Return, with its refund and whether the goods went back in stock.                             |
+| Credit sales    | Line sold on credit, with what has been paid and returned to date.                            |
+| Credit payments | Payment received, split into revenue and tax.                                                 |
+| Supplier bills  | Bill, with what has been paid and what is still owed.                                         |
+| Other money in  | Entry of money in that is not a sale, with its kind. Only other income is revenue.            |
+| Cash loans      | Loan given, with what has been repaid.                                                        |
+| Loan repayments | Repayment, with how much of it was interest.                                                  |
+| Stock entries   | Stock received, adjusted, sent to or received from another shop, or returned.                 |
+| Expenses        | Expense, with its category and who it paid.                                                   |
 
 Files for a feature that is switched off in Settings are not offered. Voided
 entries are left out, and a corrected entry shows its corrected figures. What
@@ -79,7 +80,7 @@ with who took it and when.
 
 ![Profit and loss: revenue, cost of goods sold, gross and net profit](shots/profit.png 'Profit and loss, seen by the owner.')
 
-- **Revenue.** Counter sales, product sales and loan interest as on the
+- **Revenue.** Counter sales, product sales and other income as on the
   Reports page, and **credit sales on the day they were sold**, less what
   came back, whether or not the buyer has paid yet.
 - **Cost of goods sold:** stock at the start, plus what was spent buying
@@ -120,8 +121,9 @@ shown, in every period.
 
 Some money that comes in is not revenue either: what the owner puts in, money
 borrowed, a supplier's refund. It is recorded on the **Other money in** page
-(see [Expenses and bills](bills.html#other-money-in)) and is never counted as
-revenue. A **supplier's refund** is taken off the cost of the category it was
+(see [Expenses and bills](bills.html#other-money-in)) and is not counted as
+revenue. The one kind there that is revenue is **Other income**, such as rent
+received or a commission: it is a line of revenue, with loan interest. A **supplier's refund** is taken off the cost of the category it was
 spent under, so the profit rises by it; the category's line says how much was
 refunded. The other kinds are in no figure, and are listed under net profit as
 **Paid in, not revenue**.

@@ -95,7 +95,7 @@ test('a tee comes in two variants, received and sold by variant', async ({ page 
     await form.getByLabel('Units received').fill(units);
     await form.getByRole('button', { name: /^Receive stock/ }).click();
     await expect(form.getByRole('status')).toContainText(
-      `Received ${units} units of ${label} · ${variant}`,
+      `Receipt of ${units} units of ${label} · ${variant}`,
     );
     await page
       .getByRole('dialog', { name: 'Receive stock', exact: true })
@@ -124,6 +124,15 @@ test('a tee comes in two variants, received and sold by variant', async ({ page 
   const sold = page.getByRole('row', { name: new RegExp(name) });
   await expect(sold).toContainText('L / Blue');
   await expect(sold).toContainText('$36.00');
+
+  // Its Return names the variant, so the right one comes back.
+  await page
+    .getByRole('dialog', { name: 'Add a product sale', exact: true })
+    .getByRole('button', { name: 'Close', exact: true })
+    .click();
+  await sold.getByRole('button', { name: 'Return', exact: true }).click();
+  await expect(page.getByRole('form', { name: `Return ${name} · L / Blue (Each)` })).toBeVisible();
+  await page.keyboard.press('Escape');
 
   await page.goto('/stock');
   await expect(row).toContainText('3 units');

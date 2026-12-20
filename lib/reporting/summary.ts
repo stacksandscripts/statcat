@@ -42,7 +42,7 @@ export interface RangeBreakdown {
   /** Credit payments received in the range. */
   deferredRevenueCents: number;
   /** Interest received on cash loans in the range. */
-  interestRevenueCents: number;
+  otherIncomeCents: number;
   totalExpensesCents: number;
   netCents: number;
   /** Counter revenue averaged over counter days. */
@@ -99,7 +99,7 @@ export async function getRangeBreakdown(
      ) d ON d.business_date = spine.d
      LEFT JOIN (
        SELECT business_date, sum(amount_cents)::bigint AS total
-       FROM loan_interest_received WHERE shop_id = $1 GROUP BY business_date
+       FROM other_income WHERE shop_id = $1 GROUP BY business_date
      ) i ON i.business_date = spine.d
      LEFT JOIN (
        SELECT business_date, sum(amount_cents)::bigint AS total
@@ -131,9 +131,9 @@ export async function getRangeBreakdown(
   const counterRevenueCents = rows.reduce((sum, row) => sum + row.counterCents, 0);
   const bulkRevenueCents = rows.reduce((sum, row) => sum + row.bulkCents, 0);
   const deferredRevenueCents = rows.reduce((sum, row) => sum + row.deferredCents, 0);
-  const interestRevenueCents = rows.reduce((sum, row) => sum + row.interestCents, 0);
+  const otherIncomeCents = rows.reduce((sum, row) => sum + row.interestCents, 0);
   const totalRevenueCents =
-    counterRevenueCents + bulkRevenueCents + deferredRevenueCents + interestRevenueCents;
+    counterRevenueCents + bulkRevenueCents + deferredRevenueCents + otherIncomeCents;
   const totalExpensesCents = days.reduce((sum, day) => sum + day.expensesCents, 0);
 
   const sorted = [...counterDays].sort((a, b) => a.counterCents - b.counterCents);
@@ -156,7 +156,7 @@ export async function getRangeBreakdown(
     counterRevenueCents,
     bulkRevenueCents,
     deferredRevenueCents,
-    interestRevenueCents,
+    otherIncomeCents,
     totalExpensesCents,
     netCents: totalRevenueCents - totalExpensesCents,
     averageCounterDayCents:

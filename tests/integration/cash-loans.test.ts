@@ -204,28 +204,28 @@ describe('lending and being paid back', () => {
     // $20 back: all interest, and the loan is paid off.
     await repay(loan, third, 20_00);
 
-    expect((await getDay(shopId, first)).interestRevenueCents).toBe(0);
+    expect((await getDay(shopId, first)).otherIncomeCents).toBe(0);
     const secondDay = await getDay(shopId, second);
-    expect(secondDay.interestRevenueCents).toBe(30_00);
+    expect(secondDay.otherIncomeCents).toBe(30_00);
     expect(secondDay.totalRevenueCents).toBe(30_00);
-    expect((await getDay(shopId, third)).interestRevenueCents).toBe(20_00);
+    expect((await getDay(shopId, third)).otherIncomeCents).toBe(20_00);
 
     const totals = await getTotals(shopId, out, third);
-    expect(totals.interestRevenueCents).toBe(50_00);
+    expect(totals.otherIncomeCents).toBe(50_00);
     expect(totals.totalRevenueCents).toBe(50_00);
     expect(totals.netCents).toBe(50_00);
     // Days interest arrived on are days money came in.
     expect(totals.tradingDays).toBe(2);
 
     const periods = await getPeriods(shopId, out, third, 'day');
-    expect(periods.map((period) => period.interestRevenueCents)).toEqual([0, 0, 30_00, 20_00]);
+    expect(periods.map((period) => period.otherIncomeCents)).toEqual([0, 0, 30_00, 20_00]);
 
     const breakdown = await getRangeBreakdown(shopId, out, third);
-    expect(breakdown.interestRevenueCents).toBe(50_00);
+    expect(breakdown.otherIncomeCents).toBe(50_00);
     expect(breakdown.totalRevenueCents).toBe(50_00);
 
     const recent = await getRecentDays(shopId, 4, third);
-    expect(recent.map((day) => day.interestRevenueCents)).toEqual([20_00, 30_00, 0, 0]);
+    expect(recent.map((day) => day.otherIncomeCents)).toEqual([20_00, 30_00, 0, 0]);
     expect(recent[1]!.traded).toBe(true);
 
     const repayments = await getRecentRepayments(shopId, 50);
@@ -239,11 +239,11 @@ describe('lending and being paid back', () => {
     const loan = await lend(out, 100_00, 10_00);
     const early = await repay(loan, first, 60_00);
     await repay(loan, second, 50_00);
-    expect((await getDay(shopId, second)).interestRevenueCents).toBe(10_00);
+    expect((await getDay(shopId, second)).otherIncomeCents).toBe(10_00);
 
     await voidRow(admin, shopId, 'loan_repayments', early, 1, 'Never arrived', first);
     // Only $50 is back now, short of the $100 lent: no interest yet.
-    expect((await getDay(shopId, second)).interestRevenueCents).toBe(0);
+    expect((await getDay(shopId, second)).otherIncomeCents).toBe(0);
   });
 
   it('refuses a repayment past what is owed', async () => {

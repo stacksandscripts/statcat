@@ -115,7 +115,7 @@ export default async function InvoicesPage({
                 trigger="New invoice"
                 title="Record an invoice"
                 anchor="new-invoice"
-                description="Issue it now, or save it as a draft to finish later. Each line leaves stock when it is issued. A credit invoice is counted as revenue when it is paid."
+                description="Issue it now, or save it as a draft to finish later. Each line leaves stock when it is issued. A credit invoice counts in profit and loss on its date, and in takings as it is paid."
               >
                 <InvoiceForm
                   submissionKey={randomUUID()}

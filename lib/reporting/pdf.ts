@@ -246,9 +246,9 @@ export function buildReportPdf(input: ReportPdfInput, context: PdfContext): Prom
       beforeCents: previous?.report.totals.deferredRevenueCents ?? null,
     },
     {
-      name: 'Loan interest',
-      cents: report.totals.interestRevenueCents,
-      beforeCents: previous?.report.totals.interestRevenueCents ?? null,
+      name: 'Other income',
+      cents: report.totals.otherIncomeCents,
+      beforeCents: previous?.report.totals.otherIncomeCents ?? null,
     },
   ];
   const categories = categoriesWithBefore(report.categories, previous?.report.categories ?? null);
@@ -960,7 +960,7 @@ function periodTable(
   money: (cents: number) => string,
 ): void {
   const { report, breakdown } = input;
-  const hasInterest = report.totals.interestRevenueCents !== 0;
+  const hasInterest = report.totals.otherIncomeCents !== 0;
   const revenueFigures = counter.length + 3 + (hasInterest ? 1 : 0);
   // Expenses and net beside revenue while the row has room for them.
   const withNet = revenueFigures + 2 <= 8;
@@ -1012,7 +1012,7 @@ function periodTable(
         ...counter.map((column) => money(column.cents(period))),
         money(period.bulkRevenueCents),
         money(period.deferredRevenueCents),
-        ...(hasInterest ? [money(period.interestRevenueCents)] : []),
+        ...(hasInterest ? [money(period.otherIncomeCents)] : []),
         money(period.totalRevenueCents),
         ...(withNet ? [money(period.expensesCents), money(period.netCents)] : []),
       ];
@@ -1031,7 +1031,7 @@ function periodTable(
       ...counter.map((column) => money(column.cents(report.totals))),
       money(report.totals.bulkRevenueCents),
       money(report.totals.deferredRevenueCents),
-      ...(hasInterest ? [money(report.totals.interestRevenueCents)] : []),
+      ...(hasInterest ? [money(report.totals.otherIncomeCents)] : []),
       money(report.totals.totalRevenueCents),
       ...(withNet ? [money(report.totals.expensesCents), money(report.totals.netCents)] : []),
     ],

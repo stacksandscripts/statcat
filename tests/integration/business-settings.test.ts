@@ -15,6 +15,7 @@ import {
   removeLogo,
   replaceLogo,
   saveBusinessSettings,
+  saveDefaultTaxRate,
   saveInvoiceDetails,
   saveInvoiceNumbering,
   SettingsRefusedError,
@@ -168,6 +169,7 @@ describe('before the owner saves', () => {
         invoiceFooter: null,
       },
       defaultTaxRateId: null,
+      pricesIncludeTax: false,
       version: 0,
     });
   });
@@ -212,6 +214,18 @@ describe('saving', () => {
     expect(await refusal(saveBusinessSettings(owner, INPUT, version))).toBe('stale');
     // A second first save, from a form opened before there was a row.
     expect(await refusal(saveBusinessSettings(owner, INPUT, 0))).toBe('stale');
+  });
+
+  it('saves whether product prices include tax, with the invoice default (migration 0050)', async () => {
+    expect((await readBusinessSettings()).pricesIncludeTax).toBe(false);
+    const version = await settingsVersion();
+    expect(await refusal(saveDefaultTaxRate(administrator, null, true, version))).toBe(
+      'owner_only',
+    );
+    const saved = await saveDefaultTaxRate(owner, null, true, version);
+    expect(saved).toMatchObject({ pricesIncludeTax: true, defaultTaxRateId: null });
+    await saveDefaultTaxRate(owner, null, false, saved.version);
+    expect((await readBusinessSettings()).pricesIncludeTax).toBe(false);
   });
 
   it('refuses a timezone the database does not know (SC026)', async () => {

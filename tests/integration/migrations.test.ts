@@ -224,6 +224,8 @@ describe('schema objects', () => {
           ...(table === 'bulk_sales' ? ['bulk_sales_count'] : []),
           // Migration 0029: a sale keeps what came back of it.
           ...(table === 'bulk_sales' ? ['bulk_sales_returns'] : []),
+          // Migration 0050: a sale off an invoice keeps its type's tax.
+          ...(table === 'bulk_sales' ? ['bulk_sales_tax'] : []),
           // A retired shop takes no new entries. Not on a
           // day's line amounts, which follow their day.
           ...(table === 'counter_revenue_lines' ? [] : [`${table}_shop_trading`]),
@@ -575,6 +577,10 @@ describe('schema objects', () => {
         'record_product_cost',
         // Migration 0046: a counter entry keeps its line's tax rate.
         'stamp_counter_line_tax',
+        // Migration 0050: a product sale keeps its type's tax.
+        'stamp_product_sale_tax',
+        // Migration 0052: which measure a unit is of, weight or volume.
+        'measure_unit_kind',
         // Migration 0047: a till check is made once a day and is fixed.
         'enforce_till_check',
         // Migration 0032: supplier bills and their payments.

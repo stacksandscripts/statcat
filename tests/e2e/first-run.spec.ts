@@ -146,6 +146,8 @@ test('a business set up in the browser records staff pay, naming the person', as
   await expect(payCategory).toHaveValue('');
   await page.getByRole('button', { name: 'General retail' }).click();
   await expect(payCategory).toHaveValue('Wages');
+  // And which it files stock bought under, so profit counts it as cost of goods.
+  await expect(page.getByLabel(/Stock you buy is filed under/)).toHaveValue('Stock purchases');
   await page.getByRole('button', { name: 'Open the books' }).click();
   await expect(page).toHaveURL('/');
 
