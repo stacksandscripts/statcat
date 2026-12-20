@@ -212,6 +212,51 @@ INSERT INTO bank_balances (account_id, balance_cents, available_cents, balance_a
   SELECT id, b.cents, b.cents - 5000, b.at FROM bank_accounts,
     (VALUES (230000, timestamptz '2197-01-19 18:00Z'), (240000, timestamptz '2197-01-20 18:00Z')) AS b (cents, at);
 
+-- What the six-business fixes added (0050 to 0054).
+
+-- Prices that include sales tax, a product type taxed at sale, and a charge
+-- rung up on the day with no stock.
+UPDATE business_settings SET prices_include_tax = true WHERE id = 1;
+UPDATE product_types SET tax_rate_id = (SELECT id FROM tax_rates LIMIT 1) WHERE name = 'Candle';
+INSERT INTO bulk_sales (shop_id, business_date, product_id, brand_id, variety_id, size_id, size_label, size_amount, quantity, unit_price_cents)
+  SELECT (SELECT id FROM shops WHERE name = 'Upgrade North'), date '2197-01-19', p.id, p.brand_id, p.variety_id,
+         s.id, s.label, s.amount, 2, 1075
+    FROM products p JOIN product_sizes s ON s.product_type_id = p.product_type_id
+    JOIN product_types t ON t.id = p.product_type_id WHERE t.name = 'Candle';
+INSERT INTO bulk_sales (shop_id, business_date, charge_label, quantity, unit_price_cents, tax_rate_id)
+  SELECT id, date '2197-01-19', 'Gift wrapping', 3, 250, (SELECT id FROM tax_rates LIMIT 1)
+    FROM shops WHERE name = 'Upgrade South';
+
+-- A type measured by volume, received and sold by the bottle.
+INSERT INTO product_types (name, normalized_key, unit_kind) VALUES ('Olive Oil', 'olive oil', 'volume');
+INSERT INTO product_sizes (product_type_id, label, normalized_key, amount, sort_order)
+  SELECT id, 'Bottle', 'bottle', 500, 1 FROM product_types WHERE name = 'Olive Oil';
+INSERT INTO varieties (canonical_name, normalized_key) VALUES ('Extra Virgin', 'extra virgin');
+INSERT INTO products (product_type_id, brand_id, variety_id, cost_cents)
+  SELECT t.id, (SELECT id FROM brands LIMIT 1), v.id, 1400
+    FROM product_types t, varieties v WHERE t.name = 'Olive Oil' AND v.canonical_name = 'Extra Virgin';
+INSERT INTO stock_movements (shop_id, business_date, product_id, kind, amount, cost_cents)
+  SELECT (SELECT id FROM shops WHERE name = 'Upgrade North'), date '2197-01-15', p.id, 'receipt', 6000, 8400
+    FROM products p JOIN product_types t ON t.id = p.product_type_id WHERE t.name = 'Olive Oil';
+INSERT INTO bulk_sales (shop_id, business_date, product_id, brand_id, variety_id, size_id, size_label, size_amount, quantity, unit_price_cents)
+  SELECT (SELECT id FROM shops WHERE name = 'Upgrade North'), date '2197-01-17', p.id, p.brand_id, p.variety_id,
+         s.id, s.label, s.amount, 3, 1600
+    FROM products p JOIN product_sizes s ON s.product_type_id = p.product_type_id
+    JOIN product_types t ON t.id = p.product_type_id WHERE t.name = 'Olive Oil';
+
+-- Tips taken at South's counter and held for the staff, not revenue.
+INSERT INTO revenue_lines (shop_id, name, normalized_key, sort_order, held_for_others)
+  SELECT id, 'Tips', 'tips', 2, true FROM shops WHERE name = 'Upgrade South';
+INSERT INTO daily_revenue (shop_id, business_date, amount_cents)
+  SELECT id, date '2197-01-12', 9500 FROM shops WHERE name = 'Upgrade South';
+INSERT INTO counter_revenue_lines (daily_revenue_id, line_id, shop_id, business_date, amount_cents)
+  SELECT r.id, l.id, r.shop_id, r.business_date, CASE l.name WHEN 'Tips' THEN 1500 ELSE 8000 END
+    FROM daily_revenue r JOIN revenue_lines l ON l.shop_id = r.shop_id WHERE r.business_date = date '2197-01-12';
+
+-- Income that is revenue but not a sale.
+INSERT INTO money_in (shop_id, business_date, kind, amount_cents, notes)
+  SELECT id, date '2197-01-18', 'income', 6000, 'Booking fee' FROM shops WHERE name = 'Upgrade North';
+
 -- A pack receipt, and the first week closed.
 INSERT INTO pack_receipts (shop_id, business_date, brand_id, variety_id, product_id, size_id, size_label, size_amount, expected_quantity, actual_quantity)
   SELECT (SELECT id FROM shops WHERE name = 'Upgrade North'), date '2197-01-08', p.brand_id, p.variety_id, p.id,
