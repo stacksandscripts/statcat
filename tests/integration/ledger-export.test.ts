@@ -378,6 +378,7 @@ describe('GET /api/exports/[kind]', () => {
         Date: '2093-03-02',
         Takings: '1234.56',
         'Sales tax in takings': '0.00',
+        'Held for others': '0.00',
         Revenue: '1234.56',
         Notes: "'=cmd",
         'Recorded by': '',

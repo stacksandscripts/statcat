@@ -63,7 +63,7 @@ export function CounterRevenueForm({
   existing: {
     amountCents: number;
     notes: string | null;
-    lines: { lineId: number; amountCents: number; taxCents: number }[];
+    lines: { lineId: number; amountCents: number; taxCents: number; heldCents?: number }[];
   } | null;
   lines: readonly RevenueLine[];
   correctHref: string | null;
@@ -94,6 +94,8 @@ export function CounterRevenueForm({
   if (existing) {
     // What of the takings is sales tax, at the rates the day was recorded under.
     const taxCents = existing.lines.reduce((sum, each) => sum + each.taxCents, 0);
+    // And what is held for others, such as tips (migration 0053).
+    const heldCents = existing.lines.reduce((sum, each) => sum + (each.heldCents ?? 0), 0);
     return (
       <div className="stack recorded-entry" aria-label="Recorded counter revenue">
         <dl className="recorded-figures">
@@ -113,16 +115,22 @@ export function CounterRevenueForm({
             <dd>{formatCents(existing.amountCents, money)}</dd>
           </div>
           {taxCents > 0 ? (
-            <>
-              <div>
-                <dt>Sales tax in the takings</dt>
-                <dd>{formatCents(taxCents, money)}</dd>
-              </div>
-              <div>
-                <dt>Revenue after tax</dt>
-                <dd>{formatCents(existing.amountCents - taxCents, money)}</dd>
-              </div>
-            </>
+            <div>
+              <dt>Sales tax in the takings</dt>
+              <dd>{formatCents(taxCents, money)}</dd>
+            </div>
+          ) : null}
+          {heldCents > 0 ? (
+            <div>
+              <dt>Held for others</dt>
+              <dd>{formatCents(heldCents, money)}</dd>
+            </div>
+          ) : null}
+          {taxCents > 0 || heldCents > 0 ? (
+            <div>
+              <dt>{heldCents > 0 ? 'Revenue' : 'Revenue after tax'}</dt>
+              <dd>{formatCents(existing.amountCents - taxCents - heldCents, money)}</dd>
+            </div>
           ) : null}
           {existing.notes ? (
             <div className="wide">
@@ -172,9 +180,15 @@ export function CounterRevenueForm({
                   }}
                   required
                   disabled={disabled || pending}
-                  aria-describedby={line.tax ? `counter-${lineField(line.id)}-tax` : undefined}
+                  aria-describedby={
+                    line.tax || line.held ? `counter-${lineField(line.id)}-tax` : undefined
+                  }
                 />
-                {line.tax ? (
+                {line.held ? (
+                  <p id={`counter-${lineField(line.id)}-tax`} className="muted small">
+                    Held for others, such as tips: in the till, not revenue.
+                  </p>
+                ) : line.tax ? (
                   <p id={`counter-${lineField(line.id)}-tax`} className="muted small">
                     As taken, with {line.tax.name} at {line.tax.percent}% in it.
                   </p>

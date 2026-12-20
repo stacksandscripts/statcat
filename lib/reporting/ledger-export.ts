@@ -90,17 +90,18 @@ const RECORDED_BY = `coalesce(u.display_name, u.email)`;
 export const LISTINGS: Record<LedgerKind, Listing> = {
   counter: {
     title: 'Counter revenue',
-    note: 'One row per day: the counter takings recorded for it, the sales tax in them, and the revenue left.',
+    note: 'One row per day: the counter takings recorded for it, the sales tax in them, what was held for others such as tips, and the revenue left.',
     columns: [
       { header: 'Date', key: 'date' },
       { header: 'Takings', key: 'amount', money: true },
       { header: 'Sales tax in takings', key: 'tax', money: true },
+      { header: 'Held for others', key: 'held', money: true },
       { header: 'Revenue', key: 'revenue', money: true },
       { header: 'Notes', key: 'notes' },
       { header: 'Recorded by', key: 'by' },
     ],
     sql: `SELECT r.business_date::text AS date, r.amount_cents AS amount,
-                 c.tax_cents AS tax, c.amount_cents AS revenue, r.notes,
+                 c.tax_cents AS tax, c.held_cents AS held, c.amount_cents AS revenue, r.notes,
                  ${RECORDED_BY} AS by
             FROM daily_revenue r
             JOIN counter_revenue c ON c.id = r.id

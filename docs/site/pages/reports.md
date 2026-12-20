@@ -53,20 +53,20 @@ Administrators and the owner also see **For your accountant** on the Reports
 page: a button for each kind of entry, which downloads every entry of that
 kind in the chosen range as a CSV file, one row per entry.
 
-| File            | One row per                                                                   |
-| --------------- | ----------------------------------------------------------------------------- |
-| Counter revenue | Day's counter takings, the sales tax in them, and the revenue left.           |
-| Till checks     | Day the till was checked, with what it should have held and the difference.   |
-| Product sales   | Line sold for cash, with its discount, total and tax.                         |
-| Returns         | Return, with its refund and whether the goods went back in stock.             |
-| Credit sales    | Line sold on credit, with what has been paid and returned to date.            |
-| Credit payments | Payment received, split into revenue and tax.                                 |
-| Supplier bills  | Bill, with what has been paid and what is still owed.                         |
-| Other money in  | Entry of money in that is not revenue, with its kind.                         |
-| Cash loans      | Loan given, with what has been repaid.                                        |
-| Loan repayments | Repayment, with how much of it was interest.                                  |
-| Stock entries   | Stock received, adjusted, sent to or received from another shop, or returned. |
-| Expenses        | Expense, with its category and who it paid.                                   |
+| File            | One row per                                                                                   |
+| --------------- | --------------------------------------------------------------------------------------------- |
+| Counter revenue | Day's counter takings, the sales tax in them, what was held for others, and the revenue left. |
+| Till checks     | Day the till was checked, with what it should have held and the difference.                   |
+| Product sales   | Line sold for cash, with its discount, total and tax.                                         |
+| Returns         | Return, with its refund and whether the goods went back in stock.                             |
+| Credit sales    | Line sold on credit, with what has been paid and returned to date.                            |
+| Credit payments | Payment received, split into revenue and tax.                                                 |
+| Supplier bills  | Bill, with what has been paid and what is still owed.                                         |
+| Other money in  | Entry of money in that is not revenue, with its kind.                                         |
+| Cash loans      | Loan given, with what has been repaid.                                                        |
+| Loan repayments | Repayment, with how much of it was interest.                                                  |
+| Stock entries   | Stock received, adjusted, sent to or received from another shop, or returned.                 |
+| Expenses        | Expense, with its category and who it paid.                                                   |
 
 Files for a feature that is switched off in Settings are not offered. Voided
 entries are left out, and a corrected entry shows its corrected figures. What

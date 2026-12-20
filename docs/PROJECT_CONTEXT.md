@@ -510,7 +510,13 @@ On the development machine, on `development`, before merging it into `main`:
   switched off, with the tax chosen on the form (`bulk_sales.tax_rate_id`,
   stamped like a product's, SC093 for a rate no longer charged); it is
   corrected as a charge (quantity, price, discount) and its label stays
-  fixed. An invoice may also bill
+  fixed. A counter line may be held for others, such as tips
+  (`drizzle/0053_tips_held.sql`, `revenue_lines.held_for_others`, owner's,
+  no tax): each entry keeps `held` from its line, its takings are counted
+  with the day but not revenue (`counter_revenue_lines.revenue_cents`,
+  `held_cents`; the `counter_revenue` view subtracts them), and Reports
+  lists them apart; paying them out is an expense in a category that is not
+  a cost (0042). An invoice may also bill
   charges that are not stock (`drizzle/0017_charge_lines.sql`: delivery, a
   service, a fee): a line with a label in place of a product, taxed, owed
   and counted as revenue like goods, taking no stock. A product may keep a

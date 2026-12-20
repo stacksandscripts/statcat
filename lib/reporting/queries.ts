@@ -134,6 +134,18 @@ export interface Report {
   products: ProductSalesRow[];
   /** Sales tax collected in the period, kept out of revenue (migration 0016). */
   tax: TaxCollectedRow[];
+  /**
+   * Takings held for others, such as tips, by line (migration 0053): in the
+   * till, kept out of revenue. Empty for a shop with no such line.
+   */
+  held?: HeldRow[];
+}
+
+/** What one counter line held for others took in a period. */
+export interface HeldRow {
+  lineId: number;
+  name: string;
+  cents: number;
 }
 
 /** Sales tax collected under one name and percent in a period. */
@@ -198,7 +210,7 @@ export async function getPeriods(
      lines AS (
        SELECT bucket_start, jsonb_object_agg(line_id, cents) AS cents FROM (
          SELECT date_trunc('${unit}', l.business_date)::date AS bucket_start, l.line_id,
-                sum(l.amount_cents - l.tax_cents)::bigint AS cents
+                sum(l.revenue_cents)::bigint AS cents
          FROM counter_revenue_lines l
          JOIN daily_revenue r ON r.id = l.daily_revenue_id
          WHERE l.shop_id = $1 AND r.voided_at IS NULL AND l.business_date BETWEEN $2 AND $3
@@ -298,7 +310,7 @@ export async function getTotals(shopId: number, from: string, to: string): Promi
      ),
      lines AS (
        SELECT coalesce(jsonb_object_agg(line_id, cents), '{}'::jsonb) AS cents FROM (
-         SELECT l.line_id, sum(l.amount_cents - l.tax_cents)::bigint AS cents
+         SELECT l.line_id, sum(l.revenue_cents)::bigint AS cents
          FROM counter_revenue_lines l
          JOIN daily_revenue r ON r.id = l.daily_revenue_id
          WHERE l.shop_id = $1 AND r.voided_at IS NULL AND l.business_date BETWEEN $2 AND $3
@@ -427,21 +439,46 @@ export async function getTaxCollected(
   return rows;
 }
 
+/**
+ * Takings held for others in a period, by line (migration 0053): tips and
+ * the like, counted in the till on their day but not the business's revenue.
+ * Paid out with an expense in a category that is not a cost (0042).
+ */
+export async function getHeldForOthers(
+  shopId: number,
+  from: string,
+  to: string,
+): Promise<HeldRow[]> {
+  const { rows } = await getPool().query<HeldRow>(
+    `SELECT rl.id::int AS "lineId", rl.name, sum(l.held_cents)::bigint::float8 AS cents
+       FROM counter_revenue_lines l
+       JOIN daily_revenue d ON d.id = l.daily_revenue_id
+       JOIN revenue_lines rl ON rl.id = l.line_id
+      WHERE l.shop_id = $1 AND d.voided_at IS NULL AND l.held
+        AND l.business_date BETWEEN $2 AND $3
+      GROUP BY rl.id, rl.name, rl.sort_order
+      ORDER BY rl.sort_order, lower(rl.name), rl.id`,
+    [shopId, from, to],
+  );
+  return rows;
+}
+
 export async function getReport(
   shopId: number,
   from: string,
   to: string,
   grouping: Grouping,
 ): Promise<Report> {
-  const [lines, periods, totals, categories, products, tax] = await Promise.all([
+  const [lines, periods, totals, categories, products, tax, held] = await Promise.all([
     listRevenueLines(shopId, { from, to }),
     getPeriods(shopId, from, to, grouping),
     getTotals(shopId, from, to),
     getExpensesByCategory(shopId, from, to),
     getBulkSalesByProduct(shopId, from, to),
     getTaxCollected(shopId, from, to),
+    getHeldForOthers(shopId, from, to),
   ]);
-  return { from, to, grouping, lines, periods, totals, categories, products, tax };
+  return { from, to, grouping, lines, periods, totals, categories, products, tax, held };
 }
 
 /**

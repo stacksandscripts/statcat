@@ -157,21 +157,21 @@ test('the owner says a line’s takings have sales tax in them, and a day splits
     await form.getByRole('button', { name: 'Add line' }).click();
     await expect(card.getByLabel(`Name of the line ${line}`)).toBeVisible();
   }
-  const taxForm = card.getByRole('form', { name: 'Sales tax in the takings of Shelf' });
-  await taxForm.getByLabel('Sales tax in its takings').selectOption({ label: `${tax} (10%)` });
-  await taxForm.getByRole('button', { name: 'Save tax' }).click();
+  const taxForm = card.getByRole('form', { name: 'What the takings of Shelf are' });
+  await taxForm.getByLabel('Takings of Shelf').selectOption({ label: `Sales with ${tax} (10%)` });
+  await taxForm.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(card.getByText(/take this tax out/)).toHaveRole('status');
   // Saved, and still chosen after a reload.
   await page.reload();
   await expect(
     shopCard(page, shop)
-      .getByRole('form', { name: 'Sales tax in the takings of Shelf' })
+      .getByRole('form', { name: 'What the takings of Shelf are' })
       .locator('select option:checked'),
-  ).toHaveText(`${tax} (10%)`);
+  ).toHaveText(`Sales with ${tax} (10%)`);
   // At desk width a line is one row: its name and its tax side by side.
   const lineName = (await shopCard(page, shop).getByLabel('Name of the line Shelf').boundingBox())!;
   const lineTax = (await shopCard(page, shop)
-    .getByRole('form', { name: 'Sales tax in the takings of Shelf' })
+    .getByRole('form', { name: 'What the takings of Shelf are' })
     .locator('select')
     .boundingBox())!;
   expect(Math.abs(lineName.y - lineTax.y)).toBeLessThan(8);
@@ -199,6 +199,49 @@ test('the owner says a line’s takings have sales tax in them, and a day splits
   const collected = page.getByRole('table', { name: /Sales tax collected/ });
   await expect(collected).toContainText(tax);
   await expect(collected).toContainText('$10.00');
+});
+
+test('the owner holds a line’s takings for others, and a day keeps them out of revenue', async ({
+  page,
+}) => {
+  const shop = named('Tips Till');
+  await signIn(page, OWNER_EMAIL);
+  await addShop(page, shop);
+  const card = shopCard(page, shop);
+  for (const line of ['Food', 'Tips']) {
+    const form = card.getByRole('form', { name: `Add a line to ${shop}` });
+    await form.getByLabel('New line').fill(line);
+    await form.getByRole('button', { name: 'Add line' }).click();
+    await expect(card.getByLabel(`Name of the line ${line}`)).toBeVisible();
+  }
+  const takings = card.getByRole('form', { name: 'What the takings of Tips are' });
+  await takings
+    .getByLabel('Takings of Tips')
+    .selectOption({ label: 'Held for others, such as tips' });
+  await takings.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(card.getByText(/hold this line’s takings for others/)).toHaveRole('status');
+
+  await changeShop(page, shop, PASSWORD);
+  const date = nextDate();
+  await page.goto(`/days/${date}`);
+  const form = page.getByRole('form', { name: 'Record counter revenue' });
+  await expect(form).toContainText('Held for others, such as tips: in the till, not revenue.');
+  await form.getByLabel('Food', { exact: true }).fill('100.00');
+  await form.getByLabel('Tips', { exact: true }).fill('15.00');
+  await page.getByRole('button', { name: `Record revenue at ${shop}` }).click();
+  await expect(page.getByText(`Saved to ${shop}.`)).toHaveRole('status');
+  // $115.00 was taken; $15.00 of it is tips for staff, so $100.00 is revenue.
+  const recorded = page.getByLabel('Recorded counter revenue');
+  await expect(recorded).toContainText('Counted total$115.00');
+  await expect(recorded).toContainText('Held for others$15.00');
+  await expect(recorded).toContainText('Revenue$100.00');
+  const totals = page.getByRole('region', { name: 'Totals for the day' });
+  await expect(totals).toContainText('Revenue$100.00');
+
+  await page.goto(`/reports?from=${date}&to=${date}`);
+  const heldTable = page.getByRole('table', { name: /Takings held for others/ });
+  await expect(heldTable).toContainText('Tips');
+  await expect(heldTable).toContainText('$15.00');
 });
 
 test('a retired shop keeps its days, takes no new ones, and leaves the sign-in', async ({

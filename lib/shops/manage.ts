@@ -26,6 +26,8 @@ export interface ManagedLine {
   readonly daysUsed: number;
   /** The sales tax in its takings (migration 0046); null for none. */
   readonly taxRateId: number | null;
+  /** Takings held for others, such as tips (migration 0053). */
+  readonly heldForOthers: boolean;
 }
 
 export interface ManagedShop {
@@ -70,9 +72,10 @@ export async function listManagedShops(): Promise<ManagedShop[]> {
       version: number;
       days: number;
       tax_rate_id: number | null;
+      held_for_others: boolean;
     }>(
       `SELECT l.id::int, l.shop_id::int, l.name, l.is_active, l.version,
-              l.tax_rate_id::int, count(c.id)::int AS days
+              l.tax_rate_id::int, l.held_for_others, count(c.id)::int AS days
          FROM revenue_lines l
          LEFT JOIN counter_revenue_lines c ON c.line_id = l.id
         GROUP BY l.id
@@ -97,6 +100,7 @@ export async function listManagedShops(): Promise<ManagedShop[]> {
         version: line.version,
         daysUsed: line.days,
         taxRateId: line.tax_rate_id,
+        heldForOthers: line.held_for_others,
       })),
   }));
 }
@@ -304,8 +308,23 @@ export async function setLineTax(
       );
       if (!rate.rowCount) throw new ShopRefusedError('not_found');
     }
-    await updateLineRow(client, id, version, 'tax_rate_id = $3', [taxRateId]);
+    // A line with tax in its takings is the business's own sales.
+    await updateLineRow(client, id, version, 'tax_rate_id = $3, held_for_others = false', [
+      taxRateId,
+    ]);
   });
+}
+
+/**
+ * Says a line's takings are held for others, such as tips for staff
+ * (migration 0053): counted in the till, not revenue, and carrying no sales
+ * tax. Each day's entry keeps what its line was when it was recorded, so
+ * this changes the days recorded from now on and none before.
+ */
+export async function setLineHeld(principal: Principal, id: number, version: number) {
+  return asOwner(principal, (client) =>
+    updateLineRow(client, id, version, 'tax_rate_id = NULL, held_for_others = true', []),
+  );
 }
 
 /**

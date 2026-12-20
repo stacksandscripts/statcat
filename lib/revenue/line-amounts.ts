@@ -13,6 +13,11 @@ export interface RevenueLine {
   readonly name: string;
   /** The sales tax a new day's takings on it include (migration 0046), if any. */
   readonly tax?: { readonly name: string; readonly percent: number };
+  /**
+   * Takings held for others, such as tips (migration 0053): counted with
+   * the day but not revenue.
+   */
+  readonly held?: true;
 }
 
 /** One line's amount on a day. */
