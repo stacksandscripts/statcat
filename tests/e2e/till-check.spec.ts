@@ -1,8 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { farFutureDate } from './dates';
 import { openFinancialForm } from './financial-actions';
 import { ADMIN_EMAIL, MEMBER_EMAIL } from './seed-users';
-import { signInShop } from './shop-choice';
+import { signIn } from './sign-in';
 
 /**
  * The daily till check (migration 0047): a member types the cash the till
@@ -10,17 +10,6 @@ import { signInShop } from './shop-choice';
  * over or short, Reports lists it, and an administrator voids a wrong check
  * so the till can be counted again. Every figure is invented.
  */
-
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
-async function signIn(page: Page, email: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
-}
 
 test('a member checks the till, the day says it is short, and an administrator voids the check', async ({
   page,

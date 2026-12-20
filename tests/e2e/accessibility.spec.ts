@@ -1,20 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { OWNER_EMAIL } from './seed-users';
-import { signInShop } from './shop-choice';
+import { signIn as signInAs } from './sign-in';
 
 /**
  * The accessibility review before launch (WCAG 2.1 AA), in the browser. The
  * stylesheet and source rules are in tests/unit/accessibility.test.ts.
  */
 
-async function signIn(page: Page) {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(OWNER_EMAIL);
-  await page.getByLabel('Password').fill(process.env.E2E_PASSWORD!);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await expect(page).toHaveURL('/');
-}
+const signIn = (page: Page): Promise<void> => signInAs(page, OWNER_EMAIL);
 
 /** The colour a token resolves to on this page, as the browser writes it. */
 function tokenColour(page: Page, token: string): Promise<string> {

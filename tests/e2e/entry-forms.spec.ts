@@ -1,10 +1,10 @@
 import { openFinancialForm, confirmFinancialEntry } from './financial-actions';
 import { expect, test, type Page } from '@playwright/test';
 import { farFutureDate } from './dates';
-import { signInShop } from './shop-choice';
 import { ADMIN_EMAIL } from './seed-users';
 import { choosePayee } from './payee';
 import { chooseProduct, chooseSize } from './product';
+import { signIn as signInAs } from './sign-in';
 
 /**
  * What an entry form does with what was typed.
@@ -18,16 +18,7 @@ import { chooseProduct, chooseSize } from './product';
  * be, so an expense saved in a hurry was filed under it.
  */
 
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
-async function signIn(page: Page): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(ADMIN_EMAIL);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
-}
+const signIn = (page: Page): Promise<void> => signInAs(page, ADMIN_EMAIL);
 
 test('a refused credit sale keeps every field, and a saved one clears them', async ({ page }) => {
   // Borrowed from the credit block: dates.ts hands each worker its own days.

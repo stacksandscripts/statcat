@@ -1,9 +1,9 @@
 import { openFinancialForm } from './financial-actions';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { farFutureDate } from './dates';
-import { signInShop } from './shop-choice';
 import { OWNER_EMAIL } from './seed-users';
+import { signIn } from './sign-in';
 
 /**
  * A clothing shop's sizes and colours (migration 0009): a plain tee in
@@ -11,18 +11,7 @@ import { OWNER_EMAIL } from './seed-users';
  * with its own stock. Every name and figure is invented.
  */
 
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
 const nextDate = () => farFutureDate('daily-workflow');
-
-async function signIn(page: Page, email: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
-}
 
 test('a tee comes in two variants, received and sold by variant', async ({ page }) => {
   const date = nextDate();

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openAdminMenu } from './menu';
-import { signInShop } from './shop-choice';
 import { ADMIN_EMAIL, MEMBER_EMAIL, OWNER_EMAIL } from './seed-users';
+import { signIn } from './sign-in';
 
 /**
  * The business settings, as the owner changes them (Phase 1).
@@ -12,8 +12,6 @@ import { ADMIN_EMAIL, MEMBER_EMAIL, OWNER_EMAIL } from './seed-users';
  * before each run in case it did not.
  */
 
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
 const NAME = 'Invented Goods Company';
 const SHORT = 'Invented';
 
@@ -23,15 +21,6 @@ const PNG = Buffer.from(
     '0000000d49444154789c63d0aa48fb0f0003e00208c695c9dc0000000049454e44ae426082',
   'hex',
 );
-
-async function signIn(page: Page, email: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await expect(page).toHaveURL('/');
-}
 
 async function save(page: Page, name: string, shortName: string): Promise<void> {
   await page.goto('/settings');

@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { Pool } from 'pg';
 import { randomBytes } from 'node:crypto';
-import { signInShop } from './shop-choice';
 import { ADMIN_EMAIL, OWNER_EMAIL } from './seed-users';
 import { FIRST_SHOP, SECOND_SHOP } from './global-setup';
+import { signIn } from './sign-in';
 
 /**
  * Bank balances (migration 0035): the owner starts from Settings, sees each
@@ -15,8 +15,6 @@ import { FIRST_SHOP, SECOND_SHOP } from './global-setup';
  * Runs in the serial "settings" project, because an open connection adds the
  * Bank link to every page the owner opens.
  */
-
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
 
 function pool(): Pool {
   return new Pool({
@@ -52,15 +50,6 @@ async function seedConnection(db: Pool): Promise<void> {
       [link, remote, name, currency, balance, available],
     );
   }
-}
-
-async function signIn(page: Page, email: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
 }
 
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' });

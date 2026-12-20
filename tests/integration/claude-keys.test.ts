@@ -15,6 +15,7 @@ import {
 import { closeDatabase } from '@/lib/db/client';
 import { withActor } from '@/lib/db/tx';
 import { deleteOrphanTestAudit } from './cleanup';
+import { addUser } from '../fixtures/users';
 
 /**
  * Claude keys (migration 0036): the owner makes a key for Claude, which reads
@@ -37,22 +38,8 @@ let admin: Principal;
 let harbour: number;
 let mill: number;
 
-async function makeUser(role: Principal['role']): Promise<Principal> {
-  const email = `claude-${randomUUID()}@authtest.local`;
-  const { rows } = await owner.query<{ id: string }>(
-    `INSERT INTO app_users (email, role, status) VALUES ($1, $2, 'active') RETURNING id`,
-    [email, role],
-  );
-  userIds.push(rows[0]!.id);
-  return {
-    id: rows[0]!.id,
-    email,
-    displayName: null,
-    role,
-    status: 'active',
-    mustChangePassword: false,
-  };
-}
+const makeUser = (role: Principal['role']): Promise<Principal> =>
+  addUser(owner, 'claude', role, userIds);
 
 async function makeShop(name: string): Promise<number> {
   const { rows } = await owner.query<{ id: number }>(

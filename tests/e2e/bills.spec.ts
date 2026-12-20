@@ -2,28 +2,17 @@ import { expect, test, type Page } from '@playwright/test';
 import { farFutureDate } from './dates';
 import { openFinancialForm } from './financial-actions';
 import { E2E_PAYEE } from './payee';
-import { signInShop } from './shop-choice';
 import { ADMIN_EMAIL, MEMBER_EMAIL } from './seed-users';
+import { signIn } from './sign-in';
 
 /**
  * Supplier bills (migration 0032): a bill is owed until it is paid, and each
  * payment is an expense on the day the money went out.
  */
 
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
 // One worker, in order: paying a supplier settles their oldest bills, so
 // another test's open bill to the same supplier must not be in reach.
 test.describe.configure({ mode: 'serial' });
-
-async function signIn(page: Page, email: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
-}
 
 async function recordBill(page: Page, date: string, amount: string, number: string) {
   await page.goto('/bills');

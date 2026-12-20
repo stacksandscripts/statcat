@@ -1,9 +1,10 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { farFutureDate } from './dates';
-import { changeShop, signInShop } from './shop-choice';
-import { FIRST_SHOP, SECOND_SHOP } from './global-setup';
+import { changeShop } from './shop-choice';
+import { SECOND_SHOP } from './global-setup';
 import { OWNER_EMAIL } from './seed-users';
+import { signIn } from './sign-in';
 
 /**
  * Stock kept per shop (migration 0010): a candle received at one shop is that
@@ -15,15 +16,6 @@ import { OWNER_EMAIL } from './seed-users';
 const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
 
 const nextDate = () => farFutureDate('daily-workflow');
-
-async function signIn(page: Page, email: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page, FIRST_SHOP);
-  await page.waitForURL('/');
-}
 
 test('stock received at one shop is moved to another, and each counts its own', async ({
   page,

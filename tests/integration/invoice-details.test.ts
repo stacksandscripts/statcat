@@ -23,6 +23,7 @@ import { invoiceInput, type InvoiceInput } from '@/lib/revenue/schemas';
 import { listShops } from '@/lib/shops/shops';
 import { deleteAuthEvents, deleteOrphanTestAudit, deleteUnreferencedLookups } from './cleanup';
 import { testType, type TestType } from './products';
+import { addUser } from '../fixtures/users';
 
 /**
  * Invoices to send to another company (migration 0013): the seller's and the
@@ -56,16 +57,8 @@ function plusDays(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
-async function makeUser(role: Principal['role']): Promise<Principal> {
-  const email = `invoice-details-${randomUUID()}@authtest.local`;
-  const { rows } = await owner.query<{ id: string }>(
-    `INSERT INTO app_users (email, role, status) VALUES ($1, $2, 'active') RETURNING id`,
-    [email, role],
-  );
-  const id = rows[0]!.id;
-  userIds.push(id);
-  return { id, email, displayName: null, role, status: 'active', mustChangePassword: false };
-}
+const makeUser = (role: Principal['role']): Promise<Principal> =>
+  addUser(owner, 'invoice-details', role, userIds);
 
 let counter = 0;
 async function product(stock = '10000'): Promise<number> {

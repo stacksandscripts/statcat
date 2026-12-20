@@ -2,9 +2,9 @@ import { openFinancialForm } from './financial-actions';
 import { openAdminMenu } from './menu';
 import { expect, test, type Page } from '@playwright/test';
 import { farFutureDate } from './dates';
-import { signInShop } from './shop-choice';
 import { choosePayee } from './payee';
 import { chooseProduct, chooseSize, E2E_PRODUCT } from './product';
+import { signIn } from './sign-in';
 
 /**
  * The daily workflow as a member experiences it.
@@ -16,19 +16,8 @@ import { chooseProduct, chooseSize, E2E_PRODUCT } from './product';
 
 const MEMBER_EMAIL = process.env.E2E_MEMBER_EMAIL ?? 'e2e-member@authtest.local';
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? 'e2e-admin@authtest.local';
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
 /** A day of this spec's own; see dates.ts. */
 const nextDate = () => farFutureDate('daily-workflow');
-
-async function signIn(page: Page, email: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await expect(page).toHaveURL('/');
-}
 
 test('the Day workspace leads with the counter until counted and keeps entry forms on demand', async ({
   page,

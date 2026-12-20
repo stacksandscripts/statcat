@@ -2,10 +2,11 @@ import { openFinancialForm } from './financial-actions';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { farFutureDate } from './dates';
-import { changeShop, chooseShop, signInShop } from './shop-choice';
+import { changeShop, chooseShop } from './shop-choice';
 import { FIRST_SHOP, SECOND_SHOP } from './global-setup';
 import { MEMBER_EMAIL, OWNER_EMAIL } from './seed-users';
 import { chooseSize, E2E_PRODUCT } from './product';
+import { signIn } from './sign-in';
 
 /**
  * Products and their stock (migrations 0034 and 0001), as staff and the
@@ -20,15 +21,6 @@ import { chooseSize, E2E_PRODUCT } from './product';
 const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
 
 const nextDate = () => farFutureDate('daily-workflow');
-
-async function signIn(page: Page, email: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
-}
 
 /** A product of this test's own, added from the form's "not listed" link. */
 async function addProductInline(page: Page, form: Locator, strain: string): Promise<void> {

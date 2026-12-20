@@ -1,26 +1,15 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { Pool } from 'pg';
 import { farFutureDate } from './dates';
 import { E2E_PAYEE } from './payee';
-import { signInShop } from './shop-choice';
 import { ADMIN_EMAIL, OWNER_EMAIL } from './seed-users';
 import { pdfText } from '../unit/pdf-text';
+import { signIn } from './sign-in';
 
 /**
  * Profit and loss (migration 0031): the owner's statement, and which expense
  * categories count as stock bought. Nobody else has the page or the link.
  */
-
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
-async function signIn(page: Page, email: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
-}
 
 test('the owner marks a category as stock bought and reads profit and loss', async ({ page }) => {
   await signIn(page, OWNER_EMAIL);

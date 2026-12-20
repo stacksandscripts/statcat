@@ -1,15 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { OWNER_EMAIL } from './seed-users';
-import { signInShop } from './shop-choice';
-
-async function signIn(page: Page, email: string) {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(process.env.E2E_PASSWORD!);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await expect(page).toHaveURL('/');
-}
+import { signIn } from './sign-in';
 
 /** The left and right edges of the room a dialog gives its form. */
 async function edges(dialog: Locator) {

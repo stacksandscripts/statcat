@@ -2,9 +2,9 @@ import { openFinancialForm, confirmFinancialEntry } from './financial-actions';
 import { expect, test, type Page } from '@playwright/test';
 import { farFutureDate } from './dates';
 import { FIRST_SHOP } from './global-setup';
-import { signInShop } from './shop-choice';
 import { ADMIN_EMAIL, MEMBER_EMAIL } from './seed-users';
 import { chooseProduct, chooseSize } from './product';
+import { signIn as signInAs } from './sign-in';
 
 /**
  * Smaller findings from the UX review, through the browser.
@@ -16,18 +16,10 @@ import { chooseProduct, chooseSize } from './product';
  * admin had to find their way back.
  */
 
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
 // The server's own default when .env names none (lib/env.ts).
 const TIME_ZONE = process.env.APP_TIMEZONE ?? 'America/New_York';
 
-async function signIn(page: Page, email = ADMIN_EMAIL): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
-}
+const signIn = (page: Page, email: string = ADMIN_EMAIL): Promise<void> => signInAs(page, email);
 
 /** The shop's clock reading of an instant, as the page should print it. */
 function onShopClock(iso: string): string {

@@ -1,8 +1,8 @@
 import { openFinancialForm, confirmFinancialEntry } from './financial-actions';
 import { expect, test, type Page } from '@playwright/test';
 import { farFutureDate } from './dates';
-import { signInShop } from './shop-choice';
 import { chooseProduct, chooseSize } from './product';
+import { signIn as signInAs } from './sign-in';
 
 /**
  * The credit ledger, end to end.
@@ -13,8 +13,6 @@ import { chooseProduct, chooseSize } from './product';
  */
 
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? 'e2e-admin@authtest.local';
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
 // Its own far-future window, so a run never collides with a previous one.
 const RUN = Date.now() % 900;
 let counter = 0;
@@ -45,14 +43,7 @@ async function addBuyerNamed(page: Page, name: string): Promise<void> {
   ).toContainText(name);
 }
 
-async function signIn(page: Page): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(ADMIN_EMAIL);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
-}
+const signIn = (page: Page): Promise<void> => signInAs(page, ADMIN_EMAIL);
 
 test('buyer creation is optional and cancelling preserves the credit sale draft', async ({
   page,

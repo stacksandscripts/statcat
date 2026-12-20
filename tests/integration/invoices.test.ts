@@ -25,6 +25,7 @@ import { deleteAuthEvents, deleteOrphanTestAudit, deleteUnreferencedLookups } fr
 import { testType, type TestType } from './products';
 import { can } from '@/lib/auth/authorize';
 import { pdfText } from '../unit/pdf-text';
+import { addUser } from '../fixtures/users';
 
 // The PDF route's caller and shop come from the request's cookie; here they
 // are stand-ins, as in export-routes.test.ts. The invoice is real.
@@ -73,16 +74,8 @@ function nextDate(): string {
   return new Date(Date.UTC(2170, 0, 1) + dateCounter * 86_400_000).toISOString().slice(0, 10);
 }
 
-async function makeUser(role: Principal['role']): Promise<Principal> {
-  const email = `invoice-${randomUUID()}@authtest.local`;
-  const { rows } = await owner.query<{ id: string }>(
-    `INSERT INTO app_users (email, role, status) VALUES ($1, $2, 'active') RETURNING id`,
-    [email, role],
-  );
-  const id = rows[0]!.id;
-  userIds.push(id);
-  return { id, email, displayName: null, role, status: 'active', mustChangePassword: false };
-}
+const makeUser = (role: Principal['role']): Promise<Principal> =>
+  addUser(owner, 'invoice', role, userIds);
 
 let productCounter = 0;
 /** A product of the test coffee type with 10 kg on hand, and one of a kilogram type. */

@@ -19,6 +19,7 @@ import type { Fetch } from '@/lib/bank/simplefin';
 import { closeDatabase } from '@/lib/db/client';
 import { withActor } from '@/lib/db/tx';
 import { deleteOrphanTestAudit } from './cleanup';
+import { addUser } from '../fixtures/users';
 
 /**
  * Bank balances (migration 0035): the owner connects SimpleFIN with a setup
@@ -70,22 +71,8 @@ const fakeSimplefin = vi.fn(async (url: string | URL | Request, init?: RequestIn
   return new Response('', { status: 404 });
 }) as unknown as Fetch;
 
-async function makeUser(role: Principal['role']): Promise<Principal> {
-  const email = `bank-${randomUUID()}@authtest.local`;
-  const { rows } = await owner.query<{ id: string }>(
-    `INSERT INTO app_users (email, role, status) VALUES ($1, $2, 'active') RETURNING id`,
-    [email, role],
-  );
-  userIds.push(rows[0]!.id);
-  return {
-    id: rows[0]!.id,
-    email,
-    displayName: null,
-    role,
-    status: 'active',
-    mustChangePassword: false,
-  };
-}
+const makeUser = (role: Principal['role']): Promise<Principal> =>
+  addUser(owner, 'bank', role, userIds);
 
 async function sweep() {
   for (const table of ['bank_balances', 'bank_accounts', 'bank_links']) {

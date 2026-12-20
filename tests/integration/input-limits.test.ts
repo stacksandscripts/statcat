@@ -10,6 +10,7 @@ import { recordCounterRevenue } from '@/lib/revenue/mutations';
 import { invoiceInput, type InvoiceInput } from '@/lib/revenue/schemas';
 import { listShops } from '@/lib/shops/shops';
 import { deleteAuthEvents, deleteOrphanTestAudit } from './cleanup';
+import { addUser } from '../fixtures/users';
 
 /**
  * What the database holds every entry to, whatever path it came by (migration
@@ -28,22 +29,8 @@ let shopId: number;
 let member: Principal;
 const userIds: string[] = [];
 
-async function makeUser(role: Principal['role']): Promise<Principal> {
-  const email = `input-limits-${randomUUID()}@authtest.local`;
-  const { rows } = await owner.query<{ id: string }>(
-    `INSERT INTO app_users (email, role, status) VALUES ($1, $2, 'active') RETURNING id`,
-    [email, role],
-  );
-  userIds.push(rows[0]!.id);
-  return {
-    id: rows[0]!.id,
-    email,
-    displayName: null,
-    role,
-    status: 'active',
-    mustChangePassword: false,
-  };
-}
+const makeUser = (role: Principal['role']): Promise<Principal> =>
+  addUser(owner, 'input-limits', role, userIds);
 
 async function clear(): Promise<void> {
   for (const table of ['bulk_sales', 'invoices', 'counter_revenue_lines', 'daily_revenue']) {

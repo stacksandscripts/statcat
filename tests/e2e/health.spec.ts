@@ -1,15 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { OWNER_EMAIL } from './seed-users';
-import { signInShop } from './shop-choice';
+import { signIn as signInAs } from './sign-in';
 
-async function signInAsOwner(page: Page) {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(OWNER_EMAIL);
-  await page.getByLabel('Password').fill(process.env.E2E_PASSWORD!);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await expect(page).toHaveURL('/');
-}
+const signInAsOwner = (page: Page): Promise<void> => signInAs(page, OWNER_EMAIL);
 
 // The dashboard itself requires a session; those journeys live in auth.spec.ts.
 
