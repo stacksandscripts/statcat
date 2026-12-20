@@ -100,10 +100,7 @@ export function CorrectForm({
   return (
     <form ref={formRef} action={action} className="stack" aria-label="Correct this entry">
       <ShopField />
-      <input type="hidden" name="kind" value={entry.kind} />
-      <input type="hidden" name="id" value={entry.id} />
-      <input type="hidden" name="version" value={entry.version} />
-      {draft ? <input type="hidden" name="draft" value={draft.id} /> : null}
+      <EntryKeys entry={entry} draft={draft} />
 
       <div className="stack" hidden={review !== null}>
         <div className="fields correction-fields">
@@ -120,19 +117,13 @@ export function CorrectForm({
               />
             ),
           )}
-          <div className="field wide">
-            <label htmlFor="correction-reason">Reason for the correction</label>
-            <textarea
-              id="correction-reason"
-              name="reason"
-              minLength={REASON_MIN}
-              maxLength={REASON_MAX}
-              rows={2}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-            />
-            <FieldError message={state.fieldErrors?.reason} />
-          </div>
+          <ReasonField
+            id="correction-reason"
+            label="Reason for the correction"
+            value={reason}
+            onChange={setReason}
+            error={state.fieldErrors?.reason}
+          />
         </div>
         {problem ? (
           <p className="error" role="alert">
@@ -218,25 +209,16 @@ export function VoidForm({
   return (
     <form action={action} className="stack" aria-label="Void this entry">
       <ShopField />
-      <input type="hidden" name="kind" value={entry.kind} />
-      <input type="hidden" name="id" value={entry.id} />
-      <input type="hidden" name="version" value={entry.version} />
-      {draft ? <input type="hidden" name="draft" value={draft.id} /> : null}
+      <EntryKeys entry={entry} draft={draft} />
 
       <div className="stack" hidden={reviewing}>
-        <div className="field wide">
-          <label htmlFor="void-reason">Reason for voiding</label>
-          <textarea
-            id="void-reason"
-            name="reason"
-            minLength={REASON_MIN}
-            maxLength={REASON_MAX}
-            rows={2}
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-          />
-          <FieldError message={state.fieldErrors?.reason} />
-        </div>
+        <ReasonField
+          id="void-reason"
+          label="Reason for voiding"
+          value={reason}
+          onChange={setReason}
+          error={state.fieldErrors?.reason}
+        />
         {problem ? (
           <p className="error" role="alert">
             {problem}
@@ -278,6 +260,55 @@ export function VoidForm({
         </div>
       ) : null}
     </form>
+  );
+}
+
+/** What names the entry a correction or a void is for, and the draft it came from. */
+function EntryKeys({
+  entry,
+  draft,
+}: {
+  entry: { readonly kind: string; readonly id: number; readonly version: number };
+  draft: DraftStart | null | undefined;
+}) {
+  return (
+    <>
+      <input type="hidden" name="kind" value={entry.kind} />
+      <input type="hidden" name="id" value={entry.id} />
+      <input type="hidden" name="version" value={entry.version} />
+      {draft ? <input type="hidden" name="draft" value={draft.id} /> : null}
+    </>
+  );
+}
+
+/** Why the entry is being corrected or voided, which the audit trail keeps. */
+function ReasonField({
+  id,
+  label,
+  value,
+  onChange,
+  error,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  error: string | undefined;
+}) {
+  return (
+    <div className="field wide">
+      <label htmlFor={id}>{label}</label>
+      <textarea
+        id={id}
+        name="reason"
+        minLength={REASON_MIN}
+        maxLength={REASON_MAX}
+        rows={2}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <FieldError message={error} />
+    </div>
   );
 }
 

@@ -1,6 +1,5 @@
 'use client';
 
-import { useKeptForm } from '@/components/use-kept-form';
 import { useBusinessFormat } from '@/components/business-format';
 import { useEffect, useRef, useState } from 'react';
 import { formatCents } from '@/lib/money';
@@ -14,19 +13,12 @@ import type { Catalog } from '@/components/product-picker';
 import { saveBuyer, saveDeferredPayment, saveDeferredSale, writeOffSale } from './actions';
 import type { FormState } from '@/app/days/actions';
 import { ShopField, useShopLabel } from '@/components/shop-field';
-import { LIST_NAME_MAX, NOTES_MAX, REASON_MAX, REASON_MIN } from '@/lib/text-limits';
+import { LIST_NAME_MAX, NOTES_MAX } from '@/lib/text-limits';
 import { FieldError } from '@/components/field-error';
+import { KeyField } from '@/components/key-field';
+import { WriteOff } from '@/components/write-off';
 
 const EMPTY: FormState = {};
-
-/**
- * The submission key is generated once when the page renders and travels with
- * the form, so a double-click resolves to the row the first attempt created
- * rather than recording the debt twice.
- */
-function KeyField({ value }: { value: string }) {
-  return <input type="hidden" name="idempotencyKey" value={value} />;
-}
 
 export interface BuyerChoice {
   id: number;
@@ -288,39 +280,18 @@ export function WriteOffForm({
   outstandingCents: number;
 }) {
   const money = useBusinessFormat();
-  const { state, pending, form } = useKeptForm(writeOffSale, EMPTY);
 
   return (
-    <ReviewedForm
+    <WriteOff
+      save={writeOffSale}
       reviewTitle={`Write off debt from ${buyerName}`}
       reviewDescription={`This gives up ${formatCents(outstandingCents, money)} still owed. Payments already received stay recorded.`}
+      formLabel={`Write off the ${buyerName} debt`}
+      reasonLabel={`Reason for writing off the ${buyerName} debt`}
     >
-      <form
-        aria-busy={pending}
-        {...form}
-        className="void-form"
-        aria-label={`Write off the ${buyerName} debt`}
-      >
-        <ShopField />
-        <input type="hidden" name="id" value={id} />
-        <input type="hidden" name="version" value={version} />
-        <input type="hidden" name="businessDate" value={businessDate} />
-        <label className="field">
-          <span>Reason</span>
-          <input
-            name="reason"
-            minLength={REASON_MIN}
-            maxLength={REASON_MAX}
-            aria-label={`Reason for writing off the ${buyerName} debt`}
-            disabled={pending}
-            required
-          />
-        </label>
-        <button type="submit" className="secondary" disabled={pending}>
-          {pending ? 'Writing off…' : 'Write off'}
-        </button>
-        <FormMessage error={state.error} fieldErrors={state.fieldErrors} ok={state.ok} />
-      </form>
-    </ReviewedForm>
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="version" value={version} />
+      <input type="hidden" name="businessDate" value={businessDate} />
+    </WriteOff>
   );
 }

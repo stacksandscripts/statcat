@@ -18,9 +18,9 @@ import {
   saveProductType,
   saveProductTypeTax,
 } from './actions';
-import { ConfirmAction } from '@/components/confirm-action';
 import { LIST_NAME_MAX } from '@/lib/text-limits';
 import { FieldError } from '@/components/field-error';
+import { RetireToggle } from '@/components/retire-toggle';
 
 const EMPTY: FormState = {};
 
@@ -315,56 +315,25 @@ export function CatalogRowActiveForm({
   noun?: string;
 }) {
   const [state, action, pending] = useActionState(saveCatalogRowActive, EMPTY);
-  const fields = (
-    <>
-      <input type="hidden" name="table" value={table} />
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="version" value={version} />
-      <input type="hidden" name="active" value={active ? 'false' : 'true'} />
-    </>
-  );
-  const problem = state.error ? (
-    <p className="error" role="alert">
-      {state.error}
-    </p>
-  ) : null;
-  const suffix = noun ? ` ${noun}` : '';
-  if (active) {
-    return (
-      <div className="inline-form">
-        <ConfirmAction
-          trigger={`Retire${suffix}`}
-          triggerClassName="ghost small"
-          title={`Retire ${label}?`}
-          confirm={`Retire ${label}`}
-          cancel="Keep it in use"
-          action={action}
-          pending={pending}
-          fields={fields}
-          formLabel={`Retire ${label}`}
-        >
-          <p>{label} stops being offered when something new is added or recorded.</p>
-          <p className="muted small">
-            Nothing is deleted. What already uses it keeps it, and you can reactivate it.
-          </p>
-        </ConfirmAction>
-        {problem}
-      </div>
-    );
-  }
   return (
-    <form
+    <RetireToggle
+      name={label}
+      active={active}
       action={action}
-      className="inline-form"
-      aria-busy={pending}
-      aria-label={`Reactivate ${label}`}
-    >
-      <ShopField />
-      {fields}
-      <button type="submit" className="ghost small" disabled={pending}>
-        {pending ? 'Reactivating…' : `Reactivate${suffix}`}
-      </button>
-      {problem}
-    </form>
+      pending={pending}
+      error={state.error}
+      fields={
+        <>
+          <input type="hidden" name="table" value={table} />
+          <input type="hidden" name="id" value={id} />
+          <input type="hidden" name="version" value={version} />
+        </>
+      }
+      noun={noun}
+      confirm={`Retire ${label}`}
+      cancel="Keep it in use"
+      explains={`${label} stops being offered when something new is added or recorded.`}
+      keeps="Nothing is deleted. What already uses it keeps it, and you can reactivate it."
+    />
   );
 }

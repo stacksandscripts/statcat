@@ -17,6 +17,7 @@ import { payBillAction, paySupplierAction, saveSupplierBill, voidBillAction } fr
 import type { FormState } from '@/app/days/actions';
 import { NOTES_MAX, REASON_MAX, REASON_MIN } from '@/lib/text-limits';
 import { FieldError } from '@/components/field-error';
+import { KeyField } from '@/components/key-field';
 
 const EMPTY: FormState = {};
 
@@ -51,7 +52,7 @@ export function BillForm({
   return (
     <form {...form} aria-busy={pending} className="stack entry-form" aria-label="Record a bill">
       <ShopField />
-      <input type="hidden" name="idempotencyKey" value={submissionKey} />
+      <KeyField value={submissionKey} />
       <fieldset className="entry-fieldset">
         <legend>Bill details</legend>
         <div className="fields">
@@ -165,7 +166,7 @@ export function PayBillForm({
     >
       <form {...form} aria-busy={pending} className="stack entry-form" aria-label="Pay the bill">
         <ShopField />
-        <input type="hidden" name="idempotencyKey" value={submissionKey} />
+        <KeyField value={submissionKey} />
         <input type="hidden" name="billId" value={billId} />
         <div className="fields">
           <div className="field">
@@ -251,7 +252,7 @@ export function PaySupplierForm({
       aria-label="Pay a supplier"
     >
       <ShopField />
-      <input type="hidden" name="idempotencyKey" value={submissionKey} />
+      <KeyField value={submissionKey} />
       <div className="fields">
         <div className="field">
           <label htmlFor="supplier-payee">Supplier</label>

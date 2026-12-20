@@ -26,18 +26,9 @@ import { lineField, type RevenueLine } from '@/lib/revenue/line-amounts';
 import { formatCents, parseMoneyToCents } from '@/lib/money';
 import { NOTES_MAX } from '@/lib/text-limits';
 import { FieldError } from '@/components/field-error';
+import { KeyField } from '@/components/key-field';
 
 const EMPTY: FormState = {};
-
-/**
- * The submission key is generated once when the page renders and travels with
- * the form. A double-click or a retried request carries the same key, so the
- * second attempt resolves to the row the first one created instead of adding a
- * duplicate.
- */
-function KeyField({ value }: { value: string }) {
-  return <input type="hidden" name="idempotencyKey" value={value} />;
-}
 
 /**
  * The day's counter figure, or, for a shop that counts in lines, one amount

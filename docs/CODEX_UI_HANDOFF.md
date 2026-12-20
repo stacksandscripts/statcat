@@ -372,6 +372,29 @@ For UI work, choose the test that actually proves the change:
 Read this before touching the pages it names. Check `git log` on `development`
 for anything newer than this list.
 
+### Shared form pieces (2026-12-20)
+
+Pieces that were copied between pages now have one copy each. Use them rather
+than writing another; `tests/unit/one-copy-components.test.ts` fails if a page
+grows its own again.
+
+- `components/feedback.tsx`: `<Feedback state={state} />` shows a form's saved
+  or refused message. `tone="success"` is the green form the AI access and bank
+  pages use.
+- `components/key-field.tsx`: `<KeyField value={submissionKey} />` is the hidden
+  field that stops a double save.
+- `components/chart-tooltip.tsx`: `<ChartTooltip title rows total />` for every
+  chart's hover card.
+- `components/retire-toggle.tsx`, `components/write-off.tsx`,
+  `components/filter-count.tsx`: the retire or bring-back button, the write-off
+  form (credit and loans) and the count on a Filters button.
+- `lib/paging.ts`: `pageFrom(value, pageSize, pageCount)` reads `?page=`.
+- `app/stock/count/count-row.tsx`: the row head and row filter both stock count
+  forms share.
+
+Every posting form still writes its own `<ShopField />`; that stays out of any
+shared piece.
+
 ### The side menu, redrawn (2026-12-19)
 
 `components/app-shell.tsx`, `components/rail-day.tsx`, `components/nav-link.tsx`,

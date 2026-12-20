@@ -21,6 +21,7 @@ import { currentShop } from '@/lib/shops/current';
 import { listCatalogNames, listProducts, listProductTypes } from '@/lib/revenue/products';
 import { getBusinessSettings } from '@/lib/settings/business';
 import { sizeText } from '@/lib/products';
+import { pageFrom } from '@/lib/paging';
 
 export const dynamic = 'force-dynamic';
 
@@ -88,11 +89,7 @@ export default async function DeliveriesPage({
     varieties: catalogNames.varieties,
   };
   const pageCount = Math.max(1, Math.ceil(totals.receipts / PAGE_SIZE));
-  const requestedPage = typeof params.page === 'string' ? Number(params.page) : 1;
-  const pageNumber =
-    Number.isSafeInteger(requestedPage) && requestedPage > 0
-      ? Math.min(requestedPage, pageCount)
-      : 1;
+  const pageNumber = pageFrom(params.page, PAGE_SIZE, pageCount);
   const offset = (pageNumber - 1) * PAGE_SIZE;
   const receipts = await getPackReceipts(shopId, range.from, range.to, PAGE_SIZE, offset);
   const presets = presetsFor(today);

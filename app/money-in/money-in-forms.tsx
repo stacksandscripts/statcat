@@ -16,6 +16,7 @@ import { formatCents, parseMoneyToCents } from '@/lib/money';
 import { NOTES_MAX, REASON_MAX, REASON_MIN } from '@/lib/text-limits';
 import type { FormState } from '@/app/days/actions';
 import { saveMoneyIn, voidMoneyInAction } from './actions';
+import { KeyField } from '@/components/key-field';
 
 const EMPTY: FormState = {};
 
@@ -88,7 +89,7 @@ export function MoneyInForm({
   return (
     <form {...form} aria-busy={pending} className="stack entry-form" aria-label="Record money in">
       <ShopField />
-      <input type="hidden" name="idempotencyKey" value={submissionKey} />
+      <KeyField value={submissionKey} />
       <fieldset className="entry-fieldset">
         <legend>What came in</legend>
         <div className="fields">

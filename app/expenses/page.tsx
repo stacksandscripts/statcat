@@ -31,6 +31,7 @@ import { DataTable, type Column } from '@/components/data-table';
 import { ExpenseTrend } from './expense-trend';
 import { QuickExpenseForm } from './quick-expense';
 import { currentShop } from '@/lib/shops/current';
+import { pageFrom } from '@/lib/paging';
 
 export const dynamic = 'force-dynamic';
 
@@ -135,11 +136,7 @@ export default async function ExpensesPage({
   const categoryName = categoryFilter === null ? null : ledgerCategories.get(categoryFilter);
   const entryCount = categoryFilter === null ? summary.entryCount : (filtered?.entryCount ?? 0);
   const pageCount = Math.max(1, Math.ceil(entryCount / PAGE_SIZE));
-  const requestedPage = Number(params.page);
-  const pageNumber =
-    Number.isSafeInteger(requestedPage) && requestedPage > 0
-      ? Math.min(requestedPage, pageCount)
-      : 1;
+  const pageNumber = pageFrom(params.page, PAGE_SIZE, pageCount);
   const offset = (pageNumber - 1) * PAGE_SIZE;
   const entries = await getExpenseEntries(
     shopId,

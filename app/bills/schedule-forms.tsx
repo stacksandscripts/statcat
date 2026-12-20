@@ -26,6 +26,7 @@ import {
 import type { FormState } from '@/app/days/actions';
 import { NOTES_MAX } from '@/lib/text-limits';
 import { FieldError } from '@/components/field-error';
+import { KeyField } from '@/components/key-field';
 
 const EMPTY: FormState = {};
 
@@ -263,7 +264,7 @@ export function NewScheduleForm({
       aria-label="Set up a repeating bill"
     >
       <ShopField />
-      <input type="hidden" name="idempotencyKey" value={submissionKey} />
+      <KeyField value={submissionKey} />
       <ScheduleFields
         idPrefix="schedule"
         categories={categories}
@@ -318,7 +319,7 @@ export function EditScheduleForm({
         <ShopField />
         <input type="hidden" name="id" value={values.id} />
         <input type="hidden" name="version" value={values.version} />
-        <input type="hidden" name="idempotencyKey" value={submissionKey} />
+        <KeyField value={submissionKey} />
         <ScheduleFields
           idPrefix={`schedule-${values.id}`}
           categories={categories}
@@ -418,7 +419,7 @@ export function AddDueBillForm({
         aria-label={`Record bill: ${bill.payee}, ${bill.periodLabel}`}
       >
         <ShopField />
-        <input type="hidden" name="idempotencyKey" value={submissionKey} />
+        <KeyField value={submissionKey} />
         <input type="hidden" name="scheduleId" value={bill.scheduleId} />
         <input type="hidden" name="periodDate" value={bill.periodDate} />
         {automatic ? (

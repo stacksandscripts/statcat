@@ -2,8 +2,8 @@
 
 import { useBusinessFormat } from '@/components/business-format';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { formatCents } from '@/lib/money';
 import { moneyAxis } from '@/lib/reporting/axis';
+import { ChartTooltip } from '@/components/chart-tooltip';
 
 /**
  * Spend per period.
@@ -31,15 +31,12 @@ function TooltipContent({
   payload?: readonly { value?: number; payload?: TrendPoint }[] | undefined;
   label?: string | undefined;
 }) {
-  const money = useBusinessFormat();
   if (!active || !payload?.length) return null;
   return (
-    <div className="chart-tooltip">
-      <p className="chart-tooltip-title">{payload[0]?.payload?.title ?? label}</p>
-      <p className="chart-tooltip-row">
-        Spend<span className="numeric">{formatCents(payload[0]?.value ?? 0, money)}</span>
-      </p>
-    </div>
+    <ChartTooltip
+      title={payload[0]?.payload?.title ?? label}
+      rows={[{ label: 'Spend', cents: payload[0]?.value ?? 0 }]}
+    />
   );
 }
 

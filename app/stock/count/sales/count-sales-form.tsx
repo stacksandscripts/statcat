@@ -20,6 +20,8 @@ import { readCountSalesDraft, type CountSalesTyped } from '@/lib/count-sales-dra
 import { NOTES_MAX } from '@/lib/text-limits';
 import type { FormState } from '@/app/days/actions';
 import { saveSalesFromCount } from '../../actions';
+import { KeyField } from '@/components/key-field';
+import { CountRowHead, matchesFilter } from '../count-row';
 
 const EMPTY: FormState = {};
 
@@ -164,10 +166,8 @@ export function CountSalesForm({
     return { sold, takings, problem: null };
   };
 
-  const terms = filter.toLowerCase().split(/\s+/).filter(Boolean);
   const shown = rows.filter((row) => {
-    const text = `${row.label} ${row.variantLabel ?? ''}`.toLowerCase();
-    if (!terms.every((term) => text.includes(term))) return false;
+    if (!matchesFilter(row, filter)) return false;
     return !inStockOnly || row.onHand > 0 || counted(row);
   });
   const countedRows = rows.filter(counted);
@@ -206,7 +206,7 @@ export function CountSalesForm({
       aria-label="Sales from a count"
     >
       <ShopField />
-      <input type="hidden" name="idempotencyKey" value={submissionKey} />
+      <KeyField value={submissionKey} />
       <input type="hidden" name="lines" value={lines} />
       <div className="fields">
         <div className="field">
@@ -315,17 +315,11 @@ export function CountSalesForm({
               );
               return (
                 <tr key={row.key} data-counted={result ? 'true' : undefined}>
-                  <th scope="row">
-                    <label htmlFor={id}>
-                      {row.label}
-                      {row.variantLabel ? (
-                        <span className="muted"> · {row.variantLabel}</span>
-                      ) : null}
-                    </label>
-                  </th>
-                  <td className="numeric stocktake-books" data-label="By the books">
-                    {amountText(row.onHand, row.measure, format)}
-                  </td>
+                  <CountRowHead
+                    fieldId={id}
+                    row={row}
+                    books={amountText(row.onHand, row.measure, format)}
+                  />
                   {field('left', 'Left')}
                   {field('given', 'Given away')}
                   {field('damaged', 'Damaged')}
