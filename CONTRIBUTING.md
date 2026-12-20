@@ -43,7 +43,9 @@ Add a test that fails on the old code, at the layer that proves the claim:
 | End-to-end  | `npm run test:e2e`         | Pages, forms and flows in a browser      |
 
 Integration and end-to-end suites refuse any database whose name does not end
-in `_test`.
+in `_test`. Sign a seeded account in with `signIn` from `tests/e2e/sign-in.ts`,
+and give an integration suite an account of its own with `addUser` from
+`tests/fixtures/users.ts`, rather than writing another copy.
 
 ## Rules every change keeps
 

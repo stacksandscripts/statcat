@@ -879,8 +879,11 @@ Backups and restores need nothing new: keys are rows in the database.
 
 ## Publish a release
 
-The owner publishes; CI builds. Open a pull request from `development` into
-`main` and wait for every check to pass. Pull requests into `development` run
+The owner publishes; CI builds. First pin the migrations the release ships
+(`npm run migrations:pin -- v1.2.3` on `development`, through its own pull
+request, as "Cutting a release" in `docs/PROJECT_CONTEXT.md` describes), so
+none of them can change afterwards. Then open a pull request from
+`development` into `main` and wait for every check to pass. Pull requests into `development` run
 only the light checks; this one is the first to run the heavy ones (end-to-end
 tests, the ARM64 build, the install, update and backup-drill jobs, and the
 release dry run). Merge it, then tag the merge commit and push the tag:
@@ -985,6 +988,49 @@ no migration; `--from-dir` takes a release already checked with
 
 Extra checks for releases that carry a migration go here, newest first.
 
+### 0054 other income
+
+Adds the kind "Other income" to Other money in, for money that is revenue but
+not a sale, such as rent received, a fee or a commission. The day, Reports and
+profit and loss now show "Other income" where they showed loan interest
+alone, and count both (view `other_income`). Money in already recorded keeps
+its kind, so none of it becomes revenue. The migration changes no business
+record and needs no step of its own.
+
+### 0053 tips held
+
+Lets the owner mark a counter line as held for others, such as card tips
+(Shops page). Its takings are counted with the day but are not revenue, and
+carry no sales tax. Each day's entry keeps whether its line was held when it
+was recorded, so days recorded before the owner marks a line stay revenue.
+The migration changes no business record and needs no step of its own.
+
+### 0052 volume units
+
+Lets a product type be measured by volume (ml, L or US fl oz), with stock kept
+in millilitres, alongside weight and count. Existing types keep their
+measure. The database refuses a sale or saved price per a unit of the other
+measure (SC094). The migration changes no business record and needs no step
+of its own.
+
+### 0051 day charges
+
+Lets a service or an item the shop does not stock be sold on the day's page
+as a charge (a label, a quantity and a price), as on an invoice, with the
+sales tax chosen on the form. A charge takes no stock, so it can be sold with
+Products & stock switched off. A charge rung up with a tax that is no longer
+charged is refused (SC093). The migration changes no business record and
+needs no step of its own.
+
+### 0050 product sale tax
+
+Lets the owner set the sales tax a product type's sales charge off an invoice
+(Products & stock, Manage type), and say on Settings whether typed prices
+already include the tax (VAT, GST) or have it added on top (US sales tax, the
+default). Each sale keeps the tax it was recorded under. Sales already
+recorded carry no tax, and nothing changes until the owner chooses a tax. The
+migration changes no business record and needs no step of its own.
+
 ### 0049 sales from a count
 
 Adds "Sales from a count" (Products & stock, and "From a count" on a day's
@@ -1031,11 +1077,41 @@ business record and needs no step of its own. After updating, the profit
 shown for a past period can differ from before for a product whose cost has
 changed since; from then on a past period keeps its figures.
 
+### 0044 money in
+
+Adds the **Other money in** page (table `money_in`) for money that comes in
+but is not a sale: what the owner puts in, money borrowed, a supplier's
+refund, or anything else. None of it is revenue; a supplier's refund is taken
+off the cost of the category it was spent under in profit and loss. An entry
+is fixed once recorded and only voided, with a reason (SC090). It adds an
+empty table and needs no step of its own.
+
 ### 0043 wording
 
 Rewords the refusals for AI access keys and splits the bill and repeating-bill
 refusals into one code per rule (SC086 to SC089). It changes only database
 functions, touches no business records and needs no step of its own.
+
+### 0042 outside profit
+
+Lets the owner mark an expense category as not a business cost, such as owner
+drawings or tax paid over (the category's page under Lists). Its expenses stay
+money out on the day and in Reports; profit and loss lists them under the
+result instead of taking them off it. Only the owner sets it, and a category
+that buys stock or pays staff cannot be one (SC085). No category is marked
+until the owner chooses, so the migration needs no step of its own.
+
+### 0041 review fixes
+
+Fixes from a review of returns, bills, credit and stocktakes (SC081 to SC084):
+a sale line with a return keeps what it sold and its price, a bill's payment
+stays under the bill's category and supplier, a credit sale's payments cannot
+drop below the cash refunded on it, and a skipped period of a repeating bill
+is only voided by an administrator or the owner. A stocktake now compares
+with the stock at the end of the day counted. Each credit payment's tax is
+worked out as it stood on the day it was paid, so a later return no longer
+moves the tax of earlier days: where a return followed a payment, an earlier
+day's tax can read differently after the update. It needs no step of its own.
 
 ### 0040 storage samples
 
@@ -1055,6 +1131,16 @@ sudo systemctl start statcat-storage.service
 Until then the page shows the database's size and says the disk is not
 measured. Backblaze is measured from the next weekly backup, and the drive
 from its next snapshot.
+
+### 0039 input limits
+
+Holds every typed text to the length its form allows, caps every amount at
+1,000,000,000.00, and refuses an entry dated before 1 January 2000 (SC080),
+so a year typed as `0202` is not saved. The length and amount checks apply
+to rows already stored too; the forms already held text to these lengths.
+Rows already stored keep their dates. To allow older entries on one install,
+see "6. Set up the business". It changes no business record and needs no step
+of its own.
 
 ### 0038 draft checks
 

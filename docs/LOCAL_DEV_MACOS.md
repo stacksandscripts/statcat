@@ -29,7 +29,7 @@ cd statcat
 cp .env.example .env      # then edit it — see "Passwords" below
 npm install
 docker compose up -d      # PostgreSQL on 127.0.0.1:5432
-npm run db:migrate        # create the schema and seed reference data
+npm run db:migrate        # create the schema: no shops, accounts or categories
 npm run dev               # http://127.0.0.1:3300
 ```
 

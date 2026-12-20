@@ -169,15 +169,17 @@ explanation rather than a failure.
 
 ## Auditing
 
-| Action                                       | Recorded in     | How                    |
-| -------------------------------------------- | --------------- | ---------------------- |
-| Sign in, failure, lockout, password change   | `auth_events`   | Written by the service |
-| Revenue, expenses, bulk sales, pack receipts | `revenue_audit` | Database trigger       |
-| Period close and reopen                      | `revenue_audit` | Database trigger       |
-| User administration: role, status, creation  | `revenue_audit` | Database trigger       |
-| Import batches                               | `revenue_audit` | Database trigger       |
-| Report export                                | `activity_log`  | Written by the route   |
-| Import staged, committed, discarded          | `activity_log`  | Written by the action  |
+| Action                                                                                                                                                                                                                                                 | Recorded in     | How                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- | ---------------------- |
+| Sign in, failure, lockout, password change                                                                                                                                                                                                             | `auth_events`   | Written by the service |
+| Every business record: counter revenue and its lines, product sales and charges, returns, expenses, delivery checks, stock movements and stocktakes, credit, loans, invoices, supplier and repeating bills, money in, till checks, staff and pay terms | `revenue_audit` | Database trigger       |
+| Lists and settings: shops, counter lines, products, types, sizes, variants, prices, brands, categories, payees, buyers, tax rates, business settings and logo                                                                                          | `revenue_audit` | Database trigger       |
+| Period close and reopen                                                                                                                                                                                                                                | `revenue_audit` | Database trigger       |
+| Accounts: role, status, creation, shops assigned, two-step sign-in and recovery codes                                                                                                                                                                  | `revenue_audit` | Database trigger       |
+| Bank links and balances, AI access keys and drafts                                                                                                                                                                                                     | `revenue_audit` | Database trigger       |
+| Report, invoice, statement and pay summary downloads                                                                                                                                                                                                   | `activity_log`  | Written by the route   |
+| Import staged, committed, cancelled (each imported row is audited as the entry it makes)                                                                                                                                                               | `activity_log`  | Written by the action  |
+| Each call an AI assistant makes                                                                                                                                                                                                                        | `activity_log`  | Written by the service |
 
 Triggers mean a change made directly in `psql` is captured too, with a null
 actor — which is the signal that it did not come through the dashboard.
@@ -186,7 +188,9 @@ Both histories are append-only, enforced twice: a trigger rejects `UPDATE` and
 `DELETE`, and the application role has neither privilege.
 
 **Credentials are redacted from the audit trail.** `password_hash`,
-`setup_token_hash` and `token_hash` are stripped before a row is written, so the
+`setup_token_hash`, `token_hash` (which also holds an AI access key's hash),
+`code_hash` (recovery codes) and `secret` (two-step sign-in) are stripped
+before a row is written, so the
 audit records that a credential changed and never what it changed to.
 **Verified**: a planted hash does not appear anywhere in `revenue_audit`.
 The sealed bank access (`access_sealed`, below) is stripped the same way.
