@@ -33,6 +33,7 @@ import {
 } from './actions';
 import { NOTES_MAX } from '@/lib/text-limits';
 import { FieldError } from '@/components/field-error';
+import { KeyField } from '@/components/key-field';
 
 const EMPTY: PayFormState = {};
 
@@ -304,7 +305,7 @@ export function RecordPayForm({
       aria-label={`Record pay for ${person.name}`}
     >
       <ShopField />
-      <input type="hidden" name="idempotencyKey" value={submissionKey} />
+      <KeyField value={submissionKey} />
       <input type="hidden" name="staffId" value={person.id} />
       {categories.length === 1 ? (
         <input type="hidden" name="categoryId" value={categories[0]!.id} />

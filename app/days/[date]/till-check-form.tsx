@@ -12,6 +12,7 @@ import { formatCents, parseMoneyToCents, centsToDecimal } from '@/lib/money';
 import { tillVerdictText } from '@/lib/revenue/till-verdict';
 import { NOTES_MAX, REASON_MAX, REASON_MIN } from '@/lib/text-limits';
 import { saveTillCheck, voidTillCheckAction, type FormState } from '../actions';
+import { KeyField } from '@/components/key-field';
 
 const EMPTY: FormState = {};
 
@@ -76,7 +77,7 @@ export function TillCheckForm({
     >
       <ShopField />
       <input type="hidden" name="businessDate" value={businessDate} />
-      <input type="hidden" name="idempotencyKey" value={submissionKey} />
+      <KeyField value={submissionKey} />
       <div className="fields">
         {FIELDS.map(([field, label, key, hint]) => (
           <div className="field" key={field}>

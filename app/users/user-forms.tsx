@@ -21,6 +21,7 @@ import {
   type UserFormState,
 } from './actions';
 import { FieldError } from '@/components/field-error';
+import { Feedback } from '@/components/feedback';
 
 const INITIAL: UserFormState = {};
 
@@ -124,23 +125,6 @@ function OneTimeLink({ state }: { state: UserFormState }) {
         </p>
       </div>
     </div>
-  );
-}
-
-function Feedback({ state }: { state: UserFormState }) {
-  return (
-    <>
-      {state.error ? (
-        <p className="error" role="alert">
-          {state.error}
-        </p>
-      ) : null}
-      {state.notice ? (
-        <p className="notice" role="status">
-          {state.notice}
-        </p>
-      ) : null}
-    </>
   );
 }
 

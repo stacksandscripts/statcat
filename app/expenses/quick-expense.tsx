@@ -13,6 +13,7 @@ import { saveExpense, type FormState } from '@/app/days/actions';
 import { ShopField, useShopLabel } from '@/components/shop-field';
 import { NOTES_MAX } from '@/lib/text-limits';
 import { FieldError } from '@/components/field-error';
+import { KeyField } from '@/components/key-field';
 
 const EMPTY: FormState = {};
 
@@ -52,7 +53,7 @@ export function QuickExpenseForm({
       <ShopField />
       {/* One key per render, so a double-click resolves to the entry the first
           attempt created rather than adding a second. */}
-      <input type="hidden" name="idempotencyKey" value={submissionKey} />
+      <KeyField value={submissionKey} />
 
       <fieldset className="entry-fieldset">
         <legend>Expense details</legend>

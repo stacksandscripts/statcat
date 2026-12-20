@@ -16,25 +16,9 @@ import {
 import { LINE_NAME_MAX, SHOP_NAME_MAX } from '@/lib/shops/limits';
 import { SHOP_TONE_NAMES } from '@/lib/shops/tone';
 import { ConfirmAction } from '@/components/confirm-action';
+import { Feedback } from '@/components/feedback';
 
 const EMPTY: ShopFormState = {};
-
-function Feedback({ state }: { state: ShopFormState }) {
-  return (
-    <>
-      {state.error ? (
-        <p className="error" role="alert">
-          {state.error}
-        </p>
-      ) : null}
-      {state.notice ? (
-        <p className="notice" role="status">
-          {state.notice}
-        </p>
-      ) : null}
-    </>
-  );
-}
 
 /** A new shop: a name, and it trades from now on in the next free colour. */
 export function AddShopForm() {

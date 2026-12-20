@@ -11,6 +11,8 @@ import { listCorrections } from '@/lib/corrections/log';
 import { ENTRY_KINDS, KIND_TABLE, isEntryKind } from '@/lib/corrections/kinds';
 import { TABLE_LABEL } from '@/lib/corrections/log-format';
 import { currentShop } from '@/lib/shops/current';
+import { pageFrom } from '@/lib/paging';
+import { FilterCount } from '@/components/filter-count';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,13 +43,7 @@ export default async function CorrectionsPage({
   if (reversedDates) [from, to] = [to, from];
   const kind = isEntryKind(params.kind) ? params.kind : null;
   const activeFilters = Number(Boolean(from || to)) + Number(Boolean(kind));
-  const requestedPage = typeof params.page === 'string' ? Number(params.page) : 1;
-  const page =
-    Number.isSafeInteger(requestedPage) &&
-    requestedPage > 0 &&
-    requestedPage <= Math.floor(Number.MAX_SAFE_INTEGER / PAGE_SIZE)
-      ? requestedPage
-      : 1;
+  const page = pageFrom(params.page, PAGE_SIZE);
   const offset = (page - 1) * PAGE_SIZE;
   const matches = await listCorrections(
     shop.id,
@@ -131,16 +127,7 @@ export default async function CorrectionsPage({
           <details className="search-filter-panel">
             <summary>
               Filters
-              {activeFilters > 0 ? (
-                <>
-                  <span className="search-filter-count" aria-hidden="true">
-                    {activeFilters}
-                  </span>
-                  <span className="visually-hidden">
-                    {activeFilters} active {activeFilters === 1 ? 'filter' : 'filters'}
-                  </span>
-                </>
-              ) : null}
+              <FilterCount count={activeFilters} />
             </summary>
             <div className="search-filter-fields">
               <div className="correction-filters">

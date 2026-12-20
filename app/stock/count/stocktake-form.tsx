@@ -12,6 +12,8 @@ import type { FormState } from '@/app/days/actions';
 import { saveStocktake } from '../actions';
 import { NOTES_MAX } from '@/lib/text-limits';
 import { FieldError } from '@/components/field-error';
+import { KeyField } from '@/components/key-field';
+import { CountRowHead, matchesFilter } from './count-row';
 
 const EMPTY: FormState = {};
 
@@ -102,10 +104,8 @@ export function StocktakeForm({
     return Math.round((Number(base) - row.onHand) * 1000) / 1000;
   };
 
-  const terms = filter.toLowerCase().split(/\s+/).filter(Boolean);
   const shown = rows.filter((row) => {
-    const text = `${row.label} ${row.variantLabel ?? ''}`.toLowerCase();
-    if (!terms.every((term) => text.includes(term))) return false;
+    if (!matchesFilter(row, filter)) return false;
     if (onlyDifferent) {
       const difference = differenceOf(row);
       return difference !== null && difference !== 0;
@@ -135,7 +135,7 @@ export function StocktakeForm({
   return (
     <form {...form} aria-busy={pending} className="stack stocktake" aria-label="Count stock">
       <ShopField />
-      <input type="hidden" name="idempotencyKey" value={submissionKey} />
+      <KeyField value={submissionKey} />
       <input type="hidden" name="lines" value={lines} />
       <div className="fields">
         <div className="field">
@@ -218,17 +218,11 @@ export function StocktakeForm({
               const name = row.variantLabel ? `${row.label} · ${row.variantLabel}` : row.label;
               return (
                 <tr key={row.key}>
-                  <th scope="row">
-                    <label htmlFor={id}>
-                      {row.label}
-                      {row.variantLabel ? (
-                        <span className="muted"> · {row.variantLabel}</span>
-                      ) : null}
-                    </label>
-                  </th>
-                  <td className="numeric stocktake-books" data-label="By the books">
-                    {amountText(row.onHand, row.measure, format)}
-                  </td>
+                  <CountRowHead
+                    fieldId={id}
+                    row={row}
+                    books={amountText(row.onHand, row.measure, format)}
+                  />
                   <td className="numeric">
                     <span className="stocktake-input">
                       <input

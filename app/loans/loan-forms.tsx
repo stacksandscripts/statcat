@@ -1,6 +1,5 @@
 'use client';
 
-import { useKeptForm } from '@/components/use-kept-form';
 import { useBusinessFormat } from '@/components/business-format';
 import { FinancialAction, ReviewedForm } from '@/components/financial-action';
 import { formatDay } from '@/lib/reporting/days';
@@ -11,15 +10,12 @@ import { formatCents } from '@/lib/money';
 import { ShopField, useShopLabel } from '@/components/shop-field';
 import type { FormState } from '@/app/days/actions';
 import { saveCashLoan, saveLoanRepayment, writeOffLoan } from './actions';
-import { NOTES_MAX, REASON_MAX, REASON_MIN } from '@/lib/text-limits';
+import { NOTES_MAX } from '@/lib/text-limits';
 import { FieldError } from '@/components/field-error';
+import { KeyField } from '@/components/key-field';
+import { WriteOff } from '@/components/write-off';
 
 const EMPTY: FormState = {};
-
-/** Generated when the page renders, so a double tap resolves to one loan. */
-function KeyField({ value }: { value: string }) {
-  return <input type="hidden" name="idempotencyKey" value={value} />;
-}
 
 export interface BorrowerChoice {
   id: number;
@@ -231,43 +227,22 @@ export function WriteOffLoanForm({
   lossCents: number;
 }) {
   const money = useBusinessFormat();
-  const { state, pending, form } = useKeptForm(writeOffLoan, EMPTY);
 
   return (
-    <ReviewedForm
+    <WriteOff
+      save={writeOffLoan}
       reviewTitle={`Write off loan to ${borrower}`}
       reviewDescription={`Writing off books ${formatCents(lossCents, money)} as a bad debt expense and drops unpaid interest. Payments already received stay recorded.`}
+      formLabel={`Write off the loan to ${borrower}`}
+      reasonLabel={`Reason for writing off the loan to ${borrower}`}
     >
-      <form
-        aria-busy={pending}
-        {...form}
-        className="void-form"
-        aria-label={`Write off the loan to ${borrower}`}
-      >
-        <ShopField />
-        <input type="hidden" name="id" value={id} />
-        <input type="hidden" name="version" value={version} />
-        <p className="muted small">
-          {lossCents === 0
-            ? 'The amount lent has come back, so nothing is booked as a loss; unpaid interest is simply dropped.'
-            : `${formatCents(lossCents, money)} of the amount lent has not come back. Writing off books it today as a Bad debt expense.`}
-        </p>
-        <label className="field">
-          <span>Reason</span>
-          <input
-            name="reason"
-            minLength={REASON_MIN}
-            maxLength={REASON_MAX}
-            aria-label={`Reason for writing off the loan to ${borrower}`}
-            disabled={pending}
-            required
-          />
-        </label>
-        <button type="submit" className="secondary" disabled={pending}>
-          {pending ? 'Writing off…' : 'Write off'}
-        </button>
-        <FormMessage error={state.error} fieldErrors={state.fieldErrors} ok={state.ok} />
-      </form>
-    </ReviewedForm>
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="version" value={version} />
+      <p className="muted small">
+        {lossCents === 0
+          ? 'The amount lent has come back, so nothing is booked as a loss; unpaid interest is simply dropped.'
+          : `${formatCents(lossCents, money)} of the amount lent has not come back. Writing off books it today as a Bad debt expense.`}
+      </p>
+    </WriteOff>
   );
 }

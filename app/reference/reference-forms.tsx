@@ -20,6 +20,7 @@ import { ConfirmAction } from '@/components/confirm-action';
 import { useKeptForm } from '@/components/use-kept-form';
 import { LIST_NAME_MAX } from '@/lib/text-limits';
 import { FieldError } from '@/components/field-error';
+import { Feedback } from '@/components/feedback';
 
 const EMPTY: ReferenceFormState = {};
 
@@ -28,23 +29,6 @@ export interface RefRow {
   name: string;
   isActive: boolean;
   version: number;
-}
-
-function Feedback({ state }: { state: ReferenceFormState }) {
-  return (
-    <>
-      {state.error ? (
-        <p className="error" role="alert">
-          {state.error}
-        </p>
-      ) : null}
-      {state.notice ? (
-        <p className="notice" role="status">
-          {state.notice}
-        </p>
-      ) : null}
-    </>
-  );
 }
 
 export function CreateForm({ kind, label }: { kind: string; label: string }) {
