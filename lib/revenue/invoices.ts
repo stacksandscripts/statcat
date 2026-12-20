@@ -23,6 +23,7 @@ import {
   type SaleGoods,
 } from './schemas';
 import { daysApart } from '@/lib/reporting/range';
+import { ageBand } from './aging';
 import { centsToDecimal } from '@/lib/money';
 
 /**
@@ -262,11 +263,7 @@ export function invoiceStatus(
 
 /** Which age an amount owed falls in, from its days past due. */
 export function ageBucket(daysOverdue: number): AgeBucket {
-  if (daysOverdue <= 0) return 'current';
-  if (daysOverdue <= 30) return '1-30';
-  if (daysOverdue <= 60) return '31-60';
-  if (daysOverdue <= 90) return '61-90';
-  return '90+';
+  return AGE_BUCKETS[ageBand(daysOverdue)]!;
 }
 
 function summarised<T extends SummaryRow>(row: T, today: string): T & InvoiceSummaryExtras {

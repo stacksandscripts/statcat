@@ -21,12 +21,13 @@ import {
   categoriesWithBefore,
   change,
   closedDays,
-  percentText,
+  fractionText,
   productTypes,
   topProducts,
   worthALook,
   type Comparison,
   type Stream,
+  changeText,
 } from './pdf-summary';
 import { businessName } from '@/lib/branding';
 import type { BusinessSettings } from '@/lib/settings/options';
@@ -546,7 +547,7 @@ function kpiStrip(doc: PDFKit.PDFDocument, width: number, kpis: Kpi[]): void {
     if (kpi.delta !== null && kpi.beforeText !== null) {
       const up = kpi.delta >= 0;
       const good = kpi.upIsBad ? !up : up;
-      const arrow = `${up ? '▲' : '▼'} ${percentText(kpi.delta)}`;
+      const arrow = `${up ? '▲' : '▼'} ${fractionText(kpi.delta)}`;
       doc
         .font(FONT.strong)
         .fontSize(6.8)
@@ -1169,11 +1170,6 @@ function productRow(
 
 function shareText(share: number): string {
   return `${(share * 100).toFixed(1)}%`;
-}
-
-function changeText(delta: number | null): string {
-  if (delta === null) return '—';
-  return `${delta >= 0 ? '+' : '−'}${percentText(delta)}`;
 }
 
 /**

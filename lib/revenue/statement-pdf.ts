@@ -6,13 +6,13 @@ import {
   MUTED,
   PAGE_MARGIN,
   contentWidth,
-  drawLogo,
   finishDocument,
   generatedText,
   openDocument,
   pdfMoney,
 } from '@/lib/pdf/kit';
 import { heading, rule, table, type Column } from '@/lib/pdf/table';
+import { drawLetterhead } from './letterhead-pdf';
 import type { PdfContext } from '@/lib/reporting/pdf';
 import { AGE_BUCKETS, type InvoiceBillTo, type InvoiceSeller } from './invoices';
 import { AGE_BUCKET_TEXT } from './invoice-text';
@@ -62,59 +62,19 @@ export function buildStatementPdf(
 
   const width = contentWidth(doc);
   const left = width * 0.55;
-  const rightX = PAGE_MARGIN + left + width * 0.05;
-  const rightWidth = width * 0.4;
-  const top = doc.y;
-
-  // The seller, on the left.
-  if (drawLogo(doc, context.logo, PAGE_MARGIN, doc.y, [160, 44])) {
-    doc.y += 50;
-  }
   const tradingName = seller.name ?? name;
-  doc
-    .font(FONT.strong)
-    .fontSize(16)
-    .fillColor(INK)
-    .text(tradingName, PAGE_MARGIN, doc.y, { width: left });
-  doc.font(FONT.body).fontSize(9.5).fillColor(MUTED);
-  for (const line of [
-    seller.legalName && seller.legalName !== tradingName ? seller.legalName : null,
-    seller.address ?? null,
-    seller.phone ?? null,
-    seller.email ?? null,
-    seller.taxNumber ? `Tax no. ${seller.taxNumber}` : null,
-    `Shop ${context.shopName}`,
-  ]) {
-    if (line) doc.text(line, PAGE_MARGIN, doc.y, { width: left });
-  }
-  const leftBottom = doc.y;
-
-  // The statement, on the right: its period and what it comes to.
-  doc
-    .font(FONT.strong)
-    .fontSize(18)
-    .fillColor(INK)
-    .text('STATEMENT', rightX, top, { width: rightWidth, align: 'right' });
-  doc.moveDown(0.3);
-  doc.fontSize(9.5);
-  for (const [label, value] of [
-    ['From', formatDay(statement.from)],
-    ['To', formatDay(statement.to)],
-    ['Balance due', money(statement.closingCents)],
-  ] as const) {
-    const y = doc.y;
-    doc
-      .font(FONT.body)
-      .fillColor(MUTED)
-      .text(label, rightX, y, { width: rightWidth * 0.45 });
-    doc
-      .font(FONT.strong)
-      .fillColor(INK)
-      .text(value, rightX + rightWidth * 0.45, y, { width: rightWidth * 0.55, align: 'right' });
-    doc.moveDown(0.15);
-  }
-  doc.y = Math.max(doc.y, leftBottom);
-  doc.x = PAGE_MARGIN;
+  drawLetterhead(doc, {
+    logo: context.logo,
+    seller,
+    tradingName,
+    shopName: context.shopName,
+    title: 'STATEMENT',
+    facts: [
+      ['From', formatDay(statement.from)],
+      ['To', formatDay(statement.to)],
+      ['Balance due', money(statement.closingCents)],
+    ],
+  });
 
   // Who it is to.
   rule(doc, 8);

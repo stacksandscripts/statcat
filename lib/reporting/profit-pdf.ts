@@ -18,7 +18,7 @@ import {
 import { roomLeft } from '@/lib/pdf/table';
 import { addDays, daysInRange } from './range';
 import { formatDay, formatSpan } from './days';
-import { change, percentText } from './pdf-summary';
+import { change, fractionText, changeText } from './pdf-summary';
 import {
   CREDIT_SALES_LABEL,
   MONEY_IN_LINE_LABELS,
@@ -155,7 +155,7 @@ export function buildProfitPdf(
     const delta = change(cents, before);
     const sub =
       delta !== null && before !== null
-        ? `${delta >= 0 ? '▲' : '▼'} ${percentText(delta)} vs ${money(before)}`
+        ? `${delta >= 0 ? '▲' : '▼'} ${fractionText(delta)} vs ${money(before)}`
         : (note ?? '');
     doc
       .font(FONT.body)
@@ -391,9 +391,4 @@ export function buildProfitPdf(
     logo: context.logo,
   });
   return finished;
-}
-
-function changeText(delta: number | null): string {
-  if (delta === null) return '—';
-  return `${delta >= 0 ? '+' : '−'}${percentText(delta)}`;
 }

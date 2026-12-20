@@ -9,6 +9,8 @@ import {
 } from './errors';
 import { voidReason } from './mutations';
 import type { BillPaymentInput, SupplierBillInput, SupplierPaymentInput } from './schemas';
+import { daysApart } from '@/lib/reporting/range';
+import { ageBand, AGE_BAND_LABELS } from './aging';
 
 /**
  * Supplier bills (migration 0032): what the shop owes, to whom and by when.
@@ -363,21 +365,16 @@ export async function getSupplierBill(
 
 /** How long past due what is owed is, in the buckets an accountant reads. */
 export const AGE_BUCKETS = [
-  { key: 'notDue', label: 'Not yet due' },
-  { key: 'd1to30', label: '1–30 days late' },
-  { key: 'd31to60', label: '31–60 days late' },
-  { key: 'd61to90', label: '61–90 days late' },
-  { key: 'over90', label: 'Over 90 days late' },
+  { key: 'notDue', label: AGE_BAND_LABELS[0] },
+  { key: 'd1to30', label: AGE_BAND_LABELS[1] },
+  { key: 'd31to60', label: AGE_BAND_LABELS[2] },
+  { key: 'd61to90', label: AGE_BAND_LABELS[3] },
+  { key: 'over90', label: AGE_BAND_LABELS[4] },
 ] as const;
 export type AgeBucket = (typeof AGE_BUCKETS)[number]['key'];
 
 export function ageBucket(dueDate: string, today: string): AgeBucket {
-  const late = Math.round((Date.parse(today) - Date.parse(dueDate)) / 86_400_000);
-  if (late <= 0) return 'notDue';
-  if (late <= 30) return 'd1to30';
-  if (late <= 60) return 'd31to60';
-  if (late <= 90) return 'd61to90';
-  return 'over90';
+  return AGE_BUCKETS[ageBand(daysApart(dueDate, today))].key;
 }
 
 export interface BillsOwed {

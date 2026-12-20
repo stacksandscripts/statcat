@@ -51,10 +51,21 @@ export function change(now: number, before: number | null | undefined): number |
   return (now - before) / Math.abs(before);
 }
 
-/** "8.4%", "12%", "0.0%": one decimal under 10%, whole above. */
-export function percentText(fraction: number): string {
+/**
+ * A fraction as a percent, without its sign: 0.084 is "8.4%", 0.12 is "12%".
+ * One decimal under 10%, whole above. Not percentText in
+ * lib/revenue/invoice-text.ts, which writes a percent as it was typed; the two
+ * shared a name while meaning different things.
+ */
+export function fractionText(fraction: number): string {
   const percent = Math.abs(fraction * 100);
   return `${percent < 10 ? percent.toFixed(1) : Math.round(percent)}%`;
+}
+
+/** A change against an earlier period, signed: "+8.4%", "−12%", or a dash for none. */
+export function changeText(delta: number | null): string {
+  if (delta === null) return '—';
+  return `${delta >= 0 ? '+' : '−'}${fractionText(delta)}`;
 }
 
 /** The day of the week the counter averaged most on, over days it took money. */
@@ -216,7 +227,7 @@ export function worthALook(input: {
       .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))[0];
     if (moved) {
       facts.push(
-        `${moved.stream.name} ${moved.delta > 0 ? 'rose' : 'fell'} ${percentText(moved.delta)} against the ${input.days} days before.`,
+        `${moved.stream.name} ${moved.delta > 0 ? 'rose' : 'fell'} ${fractionText(moved.delta)} against the ${input.days} days before.`,
       );
     }
   }
@@ -241,7 +252,7 @@ export function worthALook(input: {
     const above = weekday.averageCents / breakdown.averageCounterDayCents - 1;
     if (above >= 0.05) {
       facts.push(
-        `${weekday.name}s averaged ${money(weekday.averageCents)} at the counter, ${percentText(above)} above the average day.`,
+        `${weekday.name}s averaged ${money(weekday.averageCents)} at the counter, ${fractionText(above)} above the average day.`,
       );
     }
   }
