@@ -290,8 +290,10 @@ never need to know it.
    ```
 2. Write a throwaway spec, for example `tests/e2e/zz-look.spec.ts`. Model it on
    `tests/e2e/loans.spec.ts`:
-   - sign in with the `signIn` pattern, then `signInShop` (the shop step
-     after the password, `tests/e2e/shop-choice.ts`);
+   - sign in with `signIn(page, ADMIN_EMAIL)` from `tests/e2e/sign-in.ts`
+     (the addresses are in `tests/e2e/seed-users.ts`; pass a shop's name as
+     the third argument to answer the shop step, or leave it out for the
+     first shop);
    - create any data you need with dates from `farFutureDate('credit')`
      (`tests/e2e/dates.ts`; the blocks are in `tests/e2e/far-future.ts`), so
      the global setup sweeps it away;
