@@ -34,6 +34,11 @@ owner only), so one computer can be cut off without the others.
 | Drafts | Lets the assistant propose entries for a person to confirm. Never ticked to begin with.                  |
 | Lasts  | 30, 90, 180 or 366 days. 90 unless you choose otherwise.                                                 |
 
+A day's read gives the counter takings by line, with what is held for
+others, such as tips, kept apart from revenue as on the day's page, and the
+till check if the till was counted. A range's read adds the held takings and
+the till checks over it.
+
 Pay is read one shop at a time. Bank balances are the figures Statcat last
 stored, never a fresh check, and accounts every shop shares are only read by a
 key for every shop.
