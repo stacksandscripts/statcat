@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openAdminMenu } from './menu';
-import { signInShop } from './shop-choice';
 import { ADMIN_EMAIL } from './seed-users';
 import { E2E_PAYEE } from './payee';
+import { signIn } from './sign-in';
 
 /**
  * Importing a CSV file (Phase 5), as an administrator would: start from the
@@ -15,20 +15,9 @@ import { E2E_PAYEE } from './payee';
  */
 
 const MEMBER_EMAIL = process.env.E2E_MEMBER_EMAIL ?? 'e2e-member@authtest.local';
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
 function importDay(n: number): string {
   const day = test.info().workerIndex * 10 + n;
   return new Date(Date.UTC(2197, 0, 1) + day * 86_400_000).toISOString().slice(0, 10);
-}
-
-async function signIn(page: Page, email: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await expect(page).toHaveURL('/');
 }
 
 async function checkFile(page: Page, kind: string, csv: string): Promise<void> {

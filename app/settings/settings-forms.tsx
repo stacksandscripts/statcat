@@ -31,25 +31,9 @@ import { ConfirmAction } from '@/components/confirm-action';
 import { logoForUpload } from '@/components/logo-png';
 import { useKeptForm } from '@/components/use-kept-form';
 import { FieldError } from '@/components/field-error';
+import { Feedback } from '@/components/feedback';
 
 const EMPTY: SettingsFormState = {};
-
-function Feedback({ state }: { state: SettingsFormState }) {
-  return (
-    <>
-      {state.error ? (
-        <p className="error" role="alert">
-          {state.error}
-        </p>
-      ) : null}
-      {state.notice ? (
-        <p className="notice" role="status">
-          {state.notice}
-        </p>
-      ) : null}
-    </>
-  );
-}
 
 function SettingsFieldError({ state, name }: { state: SettingsFormState; name: string }) {
   return <FieldError message={state.fieldErrors?.[name]} name={name} />;

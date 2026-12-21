@@ -35,6 +35,7 @@ import {
   TaxRateRefusedError,
   updateTaxRate,
 } from '@/lib/settings/tax-rates';
+import { fieldErrorsFrom as fieldsOf } from '@/lib/form-errors';
 
 /**
  * The owner saving the business settings and its logo.
@@ -97,12 +98,9 @@ const settingsInput = z.object({
   accent: z.string().refine(isAccent, 'Choose an accent colour.'),
 });
 
+/** The field messages, with a line above the form pointing at them. */
 function fieldErrorsFrom(error: z.ZodError): SettingsFormState {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    fieldErrors[issue.path.join('.') || 'form'] ??= issue.message;
-  }
-  return { error: 'Check the highlighted fields.', fieldErrors };
+  return { error: 'Check the highlighted fields.', ...fieldsOf(error) };
 }
 
 function explain(error: unknown): SettingsFormState {

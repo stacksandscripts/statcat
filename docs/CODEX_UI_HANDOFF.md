@@ -255,7 +255,8 @@ fieldErrors={state.fieldErrors} />`. It shows any field message the form
   - Every `<select>` without a meaningful default starts on a disabled
     "Select …" option and is `required`.
 - **Charts.**
-  - One y-axis, starting at zero (`moneyAxis()`).
+  - One y-axis, starting at zero (`moneyAxis(peak, money)`, with `money` from
+    `useBusinessFormat()`, so the labels use the business's currency).
   - `isAnimationActive={false}`.
   - Always a legend, and always a table with the same figures nearby.
   - A series that may be empty is hidden entirely, not drawn as a zero line.
@@ -289,8 +290,10 @@ never need to know it.
    ```
 2. Write a throwaway spec, for example `tests/e2e/zz-look.spec.ts`. Model it on
    `tests/e2e/loans.spec.ts`:
-   - sign in with the `signIn` pattern, then `signInShop` (the shop step
-     after the password, `tests/e2e/shop-choice.ts`);
+   - sign in with `signIn(page, ADMIN_EMAIL)` from `tests/e2e/sign-in.ts`
+     (the addresses are in `tests/e2e/seed-users.ts`; pass a shop's name as
+     the third argument to answer the shop step, or leave it out for the
+     first shop);
    - create any data you need with dates from `farFutureDate('credit')`
      (`tests/e2e/dates.ts`; the blocks are in `tests/e2e/far-future.ts`), so
      the global setup sweeps it away;
@@ -370,6 +373,29 @@ For UI work, choose the test that actually proves the change:
 
 Read this before touching the pages it names. Check `git log` on `development`
 for anything newer than this list.
+
+### Shared form pieces (2026-12-20)
+
+Pieces that were copied between pages now have one copy each. Use them rather
+than writing another; `tests/unit/one-copy-components.test.ts` fails if a page
+grows its own again.
+
+- `components/feedback.tsx`: `<Feedback state={state} />` shows a form's saved
+  or refused message. `tone="success"` is the green form the AI access and bank
+  pages use.
+- `components/key-field.tsx`: `<KeyField value={submissionKey} />` is the hidden
+  field that stops a double save.
+- `components/chart-tooltip.tsx`: `<ChartTooltip title rows total />` for every
+  chart's hover card.
+- `components/retire-toggle.tsx`, `components/write-off.tsx`,
+  `components/filter-count.tsx`: the retire or bring-back button, the write-off
+  form (credit and loans) and the count on a Filters button.
+- `lib/paging.ts`: `pageFrom(value, pageSize, pageCount)` reads `?page=`.
+- `app/stock/count/count-row.tsx`: the row head and row filter both stock count
+  forms share.
+
+Every posting form still writes its own `<ShopField />`; that stays out of any
+shared piece.
 
 ### The side menu, redrawn (2026-12-19)
 

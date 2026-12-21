@@ -13,6 +13,7 @@ import { stocktakeInput } from '@/lib/revenue/schemas';
 import { listShops } from '@/lib/shops/shops';
 import { deleteAuthEvents, deleteOrphanTestAudit, deleteUnreferencedLookups } from './cleanup';
 import { testType, type TestType } from './products';
+import { addUser } from '../fixtures/users';
 
 /**
  * Sales from a count (migration 0049). A shop counts what is left at the end
@@ -42,16 +43,8 @@ function nextDate(): string {
   return new Date(Date.UTC(2164, 0, 1) + dateCounter * 86_400_000).toISOString().slice(0, 10);
 }
 
-async function makeUser(role: Principal['role']): Promise<Principal> {
-  const email = `count-sales-${randomUUID()}@authtest.local`;
-  const { rows } = await owner.query<{ id: string }>(
-    `INSERT INTO app_users (email, role, status) VALUES ($1, $2, 'active') RETURNING id`,
-    [email, role],
-  );
-  const id = rows[0]!.id;
-  userIds.push(id);
-  return { id, email, displayName: null, role, status: 'active', mustChangePassword: false };
-}
+const makeUser = (role: Principal['role']): Promise<Principal> =>
+  addUser(owner, 'count-sales', role, userIds);
 
 let counter = 0;
 /** A product with stock received on a day: by count, or by weight in grams. */

@@ -22,6 +22,7 @@ import { loadCorrectable } from '@/lib/corrections/entries';
 import { LedgerRefusalError } from '@/lib/revenue/errors';
 import { closeDatabase } from '@/lib/db/client';
 import { deleteOrphanTestAudit, deleteUnreferencedLookups } from './cleanup';
+import { addUser } from '../fixtures/users';
 
 /**
  * Cash loans against a real database: what the shop lends is neither revenue
@@ -53,22 +54,8 @@ function nextWeek(): string[] {
   );
 }
 
-async function makeUser(role: 'member' | 'admin'): Promise<Principal> {
-  const email = `loans-${randomUUID()}@authtest.local`;
-  const { rows } = await owner.query<{ id: string }>(
-    `INSERT INTO app_users (email, role, status) VALUES ($1, $2, 'active') RETURNING id`,
-    [email, role],
-  );
-  userIds.push(rows[0]!.id);
-  return {
-    id: rows[0]!.id,
-    email,
-    displayName: null,
-    role,
-    status: 'active',
-    mustChangePassword: false,
-  };
-}
+const makeUser = (role: 'member' | 'admin'): Promise<Principal> =>
+  addUser(owner, 'loans', role, userIds);
 
 /** Everything this file's shop holds. Only the owner can lift the delete guards. */
 async function clearFixture(): Promise<void> {

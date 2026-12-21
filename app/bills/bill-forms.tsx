@@ -12,11 +12,12 @@ import { FinancialAction } from '@/components/financial-action';
 import { FormMessage } from '@/components/form-message';
 import { ShopField, useShopLabel } from '@/components/shop-field';
 import { useEntryForm } from '@/components/use-entry-form';
-import { formatCents, parseMoneyToCents } from '@/lib/money';
+import { formatCents, parseMoneyToCents, centsToDecimal } from '@/lib/money';
 import { payBillAction, paySupplierAction, saveSupplierBill, voidBillAction } from './actions';
 import type { FormState } from '@/app/days/actions';
 import { NOTES_MAX, REASON_MAX, REASON_MIN } from '@/lib/text-limits';
 import { FieldError } from '@/components/field-error';
+import { KeyField } from '@/components/key-field';
 
 const EMPTY: FormState = {};
 
@@ -51,7 +52,7 @@ export function BillForm({
   return (
     <form {...form} aria-busy={pending} className="stack entry-form" aria-label="Record a bill">
       <ShopField />
-      <input type="hidden" name="idempotencyKey" value={submissionKey} />
+      <KeyField value={submissionKey} />
       <fieldset className="entry-fieldset">
         <legend>Bill details</legend>
         <div className="fields">
@@ -155,7 +156,7 @@ export function PayBillForm({
     return cents.ok ? `Payment of ${formatCents(cents.cents, money)}` : null;
   });
   // Typed as the form reads money: whole units, a point, two digits of cents.
-  const left = `${Math.trunc(openCents / 100)}.${String(openCents % 100).padStart(2, '0')}`;
+  const left = centsToDecimal(openCents);
 
   return (
     <FinancialAction
@@ -165,7 +166,7 @@ export function PayBillForm({
     >
       <form {...form} aria-busy={pending} className="stack entry-form" aria-label="Pay the bill">
         <ShopField />
-        <input type="hidden" name="idempotencyKey" value={submissionKey} />
+        <KeyField value={submissionKey} />
         <input type="hidden" name="billId" value={billId} />
         <div className="fields">
           <div className="field">
@@ -251,7 +252,7 @@ export function PaySupplierForm({
       aria-label="Pay a supplier"
     >
       <ShopField />
-      <input type="hidden" name="idempotencyKey" value={submissionKey} />
+      <KeyField value={submissionKey} />
       <div className="fields">
         <div className="field">
           <label htmlFor="supplier-payee">Supplier</label>

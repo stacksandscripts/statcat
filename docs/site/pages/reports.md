@@ -22,6 +22,9 @@ exact From and To dates.
 - **Expenses by category** and **product sales by product**.
 - **Sales tax collected**, shown apart from revenue: the tax on invoices, on
   product sales, and in counter takings, by rate. Use it for the tax return.
+- **Held for others**, if a counter line's takings are
+  [held for others](shops.html#tips-and-money-held-for-others), such as tips:
+  what each held line took. It is not revenue.
 - **Till checks**, if the till was [checked](daily.html#till-check) on any day
   in the range: what it should have held, what was counted, and the net amount
   over or short.
@@ -32,9 +35,13 @@ exact From and To dates.
 | Money                     | Counted as revenue                                    |
 | ------------------------- | ----------------------------------------------------- |
 | Counter revenue           | On its day, less any sales tax in the takings.        |
+| Takings held for others   | Never. They are listed under Held for others.         |
 | Product sales for cash    | On the day of the sale, before tax, less refunds.     |
+| Services and charges      | As product sales: on the day, before tax.             |
 | Credit sales and invoices | On the day each payment arrives, not the day of sale. |
 | Loan repayments           | Never. Only interest received counts.                 |
+| Other income              | On its day, with loan interest received.              |
+| Other money in            | Never: capital, borrowing, refunds and the rest.      |
 | Sales tax                 | Never. It is shown on its own line.                   |
 
 ## Exports

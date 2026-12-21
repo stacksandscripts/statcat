@@ -15,18 +15,19 @@ import {
   STATUS_LABEL,
 } from './days';
 import { counterColumns } from './counter-columns';
-import { daysBetween } from './range';
+import { daysInRange } from './range';
 import {
   busiestWeekday,
   categoriesWithBefore,
   change,
   closedDays,
-  percentText,
+  fractionText,
   productTypes,
   topProducts,
   worthALook,
   type Comparison,
   type Stream,
+  changeText,
 } from './pdf-summary';
 import { businessName } from '@/lib/branding';
 import type { BusinessSettings } from '@/lib/settings/options';
@@ -122,7 +123,7 @@ export function buildReportPdf(input: ReportPdfInput, context: PdfContext): Prom
     createdAt: context.generatedAt,
   });
   const width = contentWidth(doc);
-  const days = daysBetween(report.from, report.to);
+  const days = daysInRange(report.from, report.to);
   const counts = countDays(breakdown.days, context.today);
   const counter = counterColumns(report.lines);
 
@@ -546,7 +547,7 @@ function kpiStrip(doc: PDFKit.PDFDocument, width: number, kpis: Kpi[]): void {
     if (kpi.delta !== null && kpi.beforeText !== null) {
       const up = kpi.delta >= 0;
       const good = kpi.upIsBad ? !up : up;
-      const arrow = `${up ? '▲' : '▼'} ${percentText(kpi.delta)}`;
+      const arrow = `${up ? '▲' : '▼'} ${fractionText(kpi.delta)}`;
       doc
         .font(FONT.strong)
         .fontSize(6.8)
@@ -968,7 +969,7 @@ function periodTable(
   const periodWidth = width * (report.grouping === 'week' ? 0.24 : 0.2);
   const figureWidth = (width - periodWidth) / figures;
   const word = GROUPING_WORD[report.grouping];
-  const days = daysBetween(report.from, report.to);
+  const days = daysInRange(report.from, report.to);
   heading(
     doc,
     `Revenue by ${word}`,
@@ -1169,11 +1170,6 @@ function productRow(
 
 function shareText(share: number): string {
   return `${(share * 100).toFixed(1)}%`;
-}
-
-function changeText(delta: number | null): string {
-  if (delta === null) return '—';
-  return `${delta >= 0 ? '+' : '−'}${percentText(delta)}`;
 }
 
 /**

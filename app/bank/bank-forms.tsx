@@ -12,25 +12,9 @@ import {
   setAccountShopAction,
   type BankFormState,
 } from './actions';
+import { Feedback } from '@/components/feedback';
 
 const EMPTY: BankFormState = {};
-
-function Feedback({ state }: { state: BankFormState }) {
-  return (
-    <>
-      {state.error ? (
-        <p className="error" role="alert">
-          {state.error}
-        </p>
-      ) : null}
-      {state.notice ? (
-        <p className="success" role="status">
-          {state.notice}
-        </p>
-      ) : null}
-    </>
-  );
-}
 
 /** Pasting the setup token SimpleFIN Bridge gives for Statcat. */
 export function ConnectBankForm() {
@@ -70,7 +54,7 @@ export function ConnectBankForm() {
           {pending ? 'Connecting…' : 'Connect'}
         </button>
       </div>
-      <Feedback state={state} />
+      <Feedback state={state} tone="success" />
     </form>
   );
 }
@@ -108,7 +92,7 @@ export function CheckBalancesForm({ stale, recent }: { stale: boolean; recent: b
         {pending ? 'Checking…' : 'Check now'}
       </button>
       {recent && !pending ? <span className="muted small">Checked within the hour</span> : null}
-      <Feedback state={state} />
+      <Feedback state={state} tone="success" />
     </form>
   );
 }
@@ -128,7 +112,7 @@ export function HideAccountForm({
       <button type="submit" className="ghost" disabled={pending} aria-label={label}>
         {pending ? 'Saving…' : account.hidden ? 'Show' : 'Hide'}
       </button>
-      <Feedback state={state} />
+      <Feedback state={state} tone="success" />
     </form>
   );
 }
@@ -231,7 +215,7 @@ export function DisconnectBankForm({ linkId }: { linkId: number }) {
           account too, so the old access cannot be used.
         </p>
       </ConfirmAction>
-      <Feedback state={state} />
+      <Feedback state={state} tone="success" />
     </div>
   );
 }

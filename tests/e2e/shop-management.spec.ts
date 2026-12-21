@@ -5,6 +5,7 @@ import { E2E_SHOP_PREFIX } from './global-setup';
 import { farFutureDate } from './dates';
 import { changeShop, chooseShop, signInShop } from './shop-choice';
 import { ADMIN_EMAIL, MEMBER_EMAIL, OWNER_EMAIL } from './seed-users';
+import { signIn } from './sign-in';
 
 /**
  * The owner managing the shops (Phase 2): adding shops and recording a day in
@@ -20,15 +21,6 @@ const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup
 const RUN = randomUUID().slice(0, 6);
 const named = (name: string) => `${E2E_SHOP_PREFIX}${name} ${RUN}`;
 const nextDate = () => farFutureDate('shop-management');
-
-async function signIn(page: Page, email: string, shop?: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page, shop);
-  await expect(page).toHaveURL('/');
-}
 
 const shopTag = (page: Page) => page.getByRole('region', { name: 'Current shop' });
 const shopCard = (page: Page, name: string) =>

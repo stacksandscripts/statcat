@@ -27,6 +27,7 @@ import { getDeferredSales } from '@/lib/revenue/deferred';
 import { listShops } from '@/lib/shops/shops';
 import { deleteAuthEvents, deleteOrphanTestAudit, deleteUnreferencedLookups } from './cleanup';
 import { testType, type TestType } from './products';
+import { addUser } from '../fixtures/users';
 
 /**
  * Sizes and colours of one product, each with its own stock (migration
@@ -54,16 +55,8 @@ function nextDate(): string {
 const RUN = randomUUID().slice(0, 8);
 let productCounter = 0;
 
-async function makeUser(role: Principal['role']): Promise<Principal> {
-  const email = `variant-${randomUUID()}@authtest.local`;
-  const { rows } = await owner.query<{ id: string }>(
-    `INSERT INTO app_users (email, role, status) VALUES ($1, $2, 'active') RETURNING id`,
-    [email, role],
-  );
-  const id = rows[0]!.id;
-  userIds.push(id);
-  return { id, email, displayName: null, role, status: 'active', mustChangePassword: false };
-}
+const makeUser = (role: Principal['role']): Promise<Principal> =>
+  addUser(owner, 'variant', role, userIds);
 
 /** A new tee, sold by count. */
 async function newTee(): Promise<number> {

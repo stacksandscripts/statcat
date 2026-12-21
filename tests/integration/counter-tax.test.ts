@@ -12,6 +12,7 @@ import { getDay, getRecentDays } from '@/lib/revenue/queries';
 import { addTaxRate, updateTaxRate, type TaxRate } from '@/lib/settings/tax-rates';
 import { setLineTax } from '@/lib/shops/manage';
 import { deleteAuthEvents, deleteOrphanTestAudit } from './cleanup';
+import { addUser } from '../fixtures/users';
 
 /**
  * Sales tax in counter takings (migration 0046).
@@ -42,22 +43,8 @@ function nextDate(): string {
   return new Date(Date.UTC(2171, 0, 1) + counter * 86_400_000).toISOString().slice(0, 10);
 }
 
-async function makeUser(role: 'member' | 'admin' | 'owner'): Promise<Principal> {
-  const email = `counter-tax-${randomUUID()}@authtest.local`;
-  const { rows } = await owner.query<{ id: string }>(
-    `INSERT INTO app_users (email, role, status) VALUES ($1, $2, 'active') RETURNING id`,
-    [email, role],
-  );
-  users.push(rows[0]!.id);
-  return {
-    id: rows[0]!.id,
-    email,
-    displayName: null,
-    role,
-    status: 'active',
-    mustChangePassword: false,
-  };
-}
+const makeUser = (role: 'member' | 'admin' | 'owner'): Promise<Principal> =>
+  addUser(owner, 'counter-tax', role, users);
 
 async function makeLine(name: string, sortOrder: number): Promise<number> {
   const { rows } = await owner.query<{ id: string }>(

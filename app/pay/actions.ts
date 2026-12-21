@@ -3,15 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { assertSameOrigin, authorize } from '@/lib/auth/current';
-import {
-  ClosedPeriodError,
-  ConcurrentEditError,
-  DuplicateDateError,
-  EntryInAnotherShopError,
-  LedgerRefusalError,
-  REOPEN_FIRST,
-  editConflict,
-} from '@/lib/revenue/errors';
+import { ConcurrentEditError, editConflict } from '@/lib/revenue/errors';
 import { addExpense } from '@/lib/revenue/mutations';
 import { payInput } from '@/lib/revenue/schemas';
 import { parseMoneyToCents } from '@/lib/money';
@@ -19,6 +11,7 @@ import { getPayPerson, PAY_CYCLES, PayProfileError, savePayProfile } from '@/lib
 import { PAY_BASES } from '@/lib/revenue/pay-terms';
 import { isValidDate } from '@/lib/reporting/range';
 import { shopForForm } from '@/lib/shops/current';
+import { refusalText } from '@/lib/revenue/errors';
 
 /**
  * A person's pay profile, set on the Pay page: what they are usually paid,
@@ -200,14 +193,8 @@ export async function recordPayAction(
   try {
     await addExpense(auth.principal, inShop.shop.id, { ...entry, ...rate });
   } catch (error) {
-    if (error instanceof ClosedPeriodError) return { error: `${error.message} ${REOPEN_FIRST}` };
-    if (
-      error instanceof EntryInAnotherShopError ||
-      error instanceof DuplicateDateError ||
-      error instanceof LedgerRefusalError
-    ) {
-      return { error: error.message };
-    }
+    const refused = refusalText(error, 'payment');
+    if (refused) return { error: refused };
     throw error;
   }
 

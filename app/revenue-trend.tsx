@@ -11,9 +11,9 @@ import {
   YAxis,
 } from 'recharts';
 import { ChartLegend } from '@/components/chart-legend';
-import { formatCents } from '@/lib/money';
 import { moneyAxis } from '@/lib/reporting/axis';
 import { formatDay } from '@/lib/reporting/days';
+import { ChartTooltip } from '@/components/chart-tooltip';
 
 /**
  * Revenue and spend across the recent window.
@@ -48,42 +48,26 @@ function TooltipContent({
   active?: boolean | undefined;
   payload?: readonly { payload?: TrendPoint }[] | undefined;
 }) {
-  const money = useBusinessFormat();
   if (!active || !payload?.length) return null;
   const point = payload[0]?.payload;
   if (!point) return null;
 
-  const net = point.revenue - point.expenses;
-
   return (
-    <div className="chart-tooltip">
-      <p className="chart-tooltip-title">{formatDay(point.date)}</p>
-      <p className="chart-tooltip-row">
-        <span
-          className="chart-swatch"
-          style={{ background: 'var(--series-1)' }}
-          aria-hidden="true"
-        />
-        Revenue<span className="numeric">{formatCents(point.revenue, money)}</span>
-      </p>
-      <p className="chart-tooltip-row">
-        <span
-          className="chart-swatch"
-          style={{ background: 'var(--series-2)' }}
-          aria-hidden="true"
-        />
-        Expenses<span className="numeric">{formatCents(point.expenses, money)}</span>
-      </p>
-      <p className="chart-tooltip-row chart-tooltip-total">
-        Net<span className="numeric">{formatCents(net, money)}</span>
-      </p>
-    </div>
+    <ChartTooltip
+      title={formatDay(point.date)}
+      rows={[
+        { label: 'Revenue', cents: point.revenue, swatch: 'var(--series-1)' },
+        { label: 'Expenses', cents: point.expenses, swatch: 'var(--series-2)' },
+      ]}
+      total={{ label: 'Net', cents: point.revenue - point.expenses }}
+    />
   );
 }
 
 export function RevenueTrend({ data }: { data: TrendPoint[] }) {
   const peak = data.reduce((max, point) => Math.max(max, point.revenue, point.expenses), 0);
-  const { top, ticks, format } = moneyAxis(peak);
+  const money = useBusinessFormat();
+  const { top, ticks, format } = moneyAxis(peak, money);
 
   return (
     <div

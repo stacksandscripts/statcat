@@ -4,8 +4,8 @@ import { useEffect, useRef } from 'react';
 import { useBusinessFormat } from '@/components/business-format';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartLegend } from '@/components/chart-legend';
-import { formatCents } from '@/lib/money';
 import { moneyAxis } from '@/lib/reporting/axis';
+import { ChartTooltip } from '@/components/chart-tooltip';
 
 /**
  * Revenue by period, split into its two streams.
@@ -43,24 +43,19 @@ function TooltipContent({
     readonly { name?: string; value?: number; color?: string; payload?: ChartPoint }[] | undefined;
   label?: string | undefined;
 }) {
-  const money = useBusinessFormat();
   if (!active || !payload?.length) return null;
   const total = payload.reduce((sum, entry) => sum + (entry.value ?? 0), 0);
 
   return (
-    <div className="chart-tooltip">
-      <p className="chart-tooltip-title">{payload[0]?.payload?.title ?? label}</p>
-      {payload.map((entry) => (
-        <p key={entry.name} className="chart-tooltip-row">
-          <span className="chart-swatch" style={{ background: entry.color }} aria-hidden="true" />
-          {entry.name}
-          <span className="numeric">{formatCents(entry.value ?? 0, money)}</span>
-        </p>
-      ))}
-      <p className="chart-tooltip-row chart-tooltip-total">
-        Total<span className="numeric">{formatCents(total, money)}</span>
-      </p>
-    </div>
+    <ChartTooltip
+      title={payload[0]?.payload?.title ?? label}
+      rows={payload.map((entry) => ({
+        label: entry.name ?? '',
+        cents: entry.value ?? 0,
+        swatch: entry.color,
+      }))}
+      total={{ label: 'Total', cents: total }}
+    />
   );
 }
 
@@ -72,7 +67,8 @@ export function RevenueChart({ data }: { data: ChartPoint[] }) {
   // Most shops never lend, and a fourth series of zeros would only add a
   // legend entry that never appears in the bars.
   const hasInterest = data.some((point) => point.interest > 0);
-  const { top, ticks, format } = moneyAxis(peak);
+  const money = useBusinessFormat();
+  const { top, ticks, format } = moneyAxis(peak, money);
   // A range too long to fit opens on its newest periods, the ones a reader
   // came for; the earlier ones are a scroll back to the left.
   const scroller = useRef<HTMLDivElement>(null);

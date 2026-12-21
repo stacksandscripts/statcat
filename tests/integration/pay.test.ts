@@ -28,6 +28,7 @@ import { withActor } from '@/lib/db/tx';
 import { closeDatabase } from '@/lib/db/client';
 import { deleteOrphanTestAudit, deleteUnreferencedLookups } from './cleanup';
 import { testPayee } from './payees';
+import { addUser } from '../fixtures/users';
 
 /**
  * Staff profiles and the Pay page's figures (migration 0023), against a real
@@ -66,22 +67,8 @@ function nextDay(): string {
 const FROM = '2190-01-01';
 const TO = '2240-12-31';
 
-async function makeUser(role: 'member' | 'admin' | 'owner'): Promise<Principal> {
-  const email = `pay-${randomUUID()}@authtest.local`;
-  const { rows } = await owner.query<{ id: string }>(
-    `INSERT INTO app_users (email, role, status) VALUES ($1, $2, 'active') RETURNING id`,
-    [email, role],
-  );
-  userIds.push(rows[0]!.id);
-  return {
-    id: rows[0]!.id,
-    email,
-    displayName: null,
-    role,
-    status: 'active',
-    mustChangePassword: false,
-  };
-}
+const makeUser = (role: 'member' | 'admin' | 'owner'): Promise<Principal> =>
+  addUser(owner, 'pay', role, userIds);
 
 async function clearFixture(): Promise<void> {
   const shops = [east, west].filter(Boolean);

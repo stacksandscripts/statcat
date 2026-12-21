@@ -3,10 +3,10 @@ import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { Pool } from 'pg';
 import { openAdminMenu } from './menu';
-import { signInShop } from './shop-choice';
 import { ADMIN_EMAIL, MEMBER_EMAIL, OWNER_EMAIL } from './seed-users';
 import { E2E_PAYEE } from './payee';
 import { FIRST_SHOP, SECOND_SHOP } from './global-setup';
+import { signIn } from './sign-in';
 
 /**
  * AI access (/ai): the owner makes a key, sees it once, finds it in
@@ -23,8 +23,6 @@ import { FIRST_SHOP, SECOND_SHOP } from './global-setup';
  * each run with the other far-future years. One file with the keys, so the
  * sweeps of the two never run at once.
  */
-
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
 
 function pool(): Pool {
   return new Pool({
@@ -46,15 +44,6 @@ async function sweep(): Promise<void> {
   } finally {
     await db.end();
   }
-}
-
-async function signIn(page: Page, email: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
 }
 
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' });

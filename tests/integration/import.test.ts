@@ -15,6 +15,7 @@ import { createReferenceRow } from '@/lib/revenue/reference-data';
 import { addPayee } from '@/lib/revenue/payees';
 import { closeDatabase } from '@/lib/db/client';
 import { deleteAuthEvents, deleteOrphanTestAudit, deleteUnreferencedLookups } from './cleanup';
+import { addUser } from '../fixtures/users';
 
 /**
  * Importing a CSV file of daily revenue or expenses (Phase 5), against a real
@@ -49,22 +50,8 @@ function nextDay(): string {
     .slice(0, 10);
 }
 
-async function makeUser(role: 'member' | 'admin'): Promise<Principal> {
-  const email = `import-${randomUUID()}@authtest.local`;
-  const { rows } = await owner.query<{ id: string }>(
-    `INSERT INTO app_users (email, role, status) VALUES ($1, $2, 'active') RETURNING id`,
-    [email, role],
-  );
-  users.push(rows[0]!.id);
-  return {
-    id: rows[0]!.id,
-    email,
-    displayName: null,
-    role,
-    status: 'active',
-    mustChangePassword: false,
-  };
-}
+const makeUser = (role: 'member' | 'admin'): Promise<Principal> =>
+  addUser(owner, 'import', role, users);
 
 async function makeShop(name: string): Promise<number> {
   const { rows } = await owner.query<{ id: string }>(

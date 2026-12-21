@@ -1,21 +1,13 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { z } from 'zod';
 import { assertSameOrigin, authorize } from '@/lib/auth/current';
-import {
-  ClosedPeriodError,
-  ConcurrentEditError,
-  CorrectionRefusedError,
-  EntryInAnotherShopError,
-  EntryNotFoundAfterRetryError,
-  LedgerRefusalError,
-  REOPEN_FIRST,
-} from '@/lib/revenue/errors';
 import { addMoneyIn, voidMoneyIn } from '@/lib/revenue/money-in';
 import { moneyInInput, voidInput } from '@/lib/revenue/schemas';
 import type { FormState } from '@/app/days/actions';
 import { shopForForm } from '@/lib/shops/current';
+import { refusalText } from '@/lib/revenue/errors';
+import { fieldErrorsFrom } from '@/lib/form-errors';
 
 /**
  * Server actions for money in that is not a sale (migration 0044). Each
@@ -24,31 +16,9 @@ import { shopForForm } from '@/lib/shops/current';
 
 const NOT_ALLOWED = 'Only an administrator or the owner records money in that is not a sale.';
 
-function fieldErrorsFrom(error: z.ZodError): FormState {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = issue.path.join('.') || 'form';
-    fieldErrors[key] ??= issue.message;
-  }
-  return { fieldErrors };
-}
-
 function explain(error: unknown): FormState {
-  if (
-    error instanceof EntryInAnotherShopError ||
-    error instanceof LedgerRefusalError ||
-    error instanceof CorrectionRefusedError ||
-    error instanceof EntryNotFoundAfterRetryError
-  ) {
-    return { error: error.message };
-  }
-  if (error instanceof ConcurrentEditError) {
-    return {
-      error:
-        'Someone else changed this entry while you had it open. Reload the page before trying again.',
-    };
-  }
-  if (error instanceof ClosedPeriodError) return { error: `${error.message} ${REOPEN_FIRST}` };
+  const refused = refusalText(error, 'entry');
+  if (refused) return { error: refused };
   throw error;
 }
 

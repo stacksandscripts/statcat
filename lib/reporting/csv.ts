@@ -1,4 +1,4 @@
-import { formatCents } from '@/lib/money';
+import { centsToDecimal, formatCents } from '@/lib/money';
 import type { Report } from './queries';
 import { counterColumns } from './counter-columns';
 import { shopFileName } from '@/lib/shops/names';
@@ -51,13 +51,6 @@ export function escapeCsvValue(value: string | number | null | undefined): strin
 
 export function toCsvRow(values: (string | number | null | undefined)[]): string {
   return values.map(escapeCsvValue).join(',');
-}
-
-/** Money as a plain decimal, so the spreadsheet reads a number, not a label. */
-export function centsToDecimal(cents: number): string {
-  const sign = cents < 0 ? '-' : '';
-  const abs = Math.abs(cents);
-  return `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;
 }
 
 export interface ExportContext {
@@ -220,4 +213,4 @@ export function exportFilename(
 }
 
 /** Kept for the on-screen summary, where a currency symbol is wanted. */
-export { formatCents };
+export { centsToDecimal, formatCents };

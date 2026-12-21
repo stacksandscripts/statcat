@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { FIRST_SHOP } from './global-setup';
 import { MEMBER_EMAIL, OWNER_EMAIL } from './seed-users';
-import { signInShop } from './shop-choice';
+import { signIn as signInAs } from './sign-in';
 
 /**
  * The side menu, redrawn (2026-12-19): the shop beside the business's name,
@@ -12,16 +12,7 @@ import { signInShop } from './shop-choice';
  * tests/integration/rail-summary.test.ts; this is where each sits and opens.
  */
 
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
-async function signIn(page: Page, email = OWNER_EMAIL): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await expect(page).toHaveURL('/');
-}
+const signIn = (page: Page, email: string = OWNER_EMAIL): Promise<void> => signInAs(page, email);
 
 const banner = (page: Page) => page.getByRole('banner');
 const shopTag = (page: Page) => banner(page).getByRole('region', { name: 'Current shop' });

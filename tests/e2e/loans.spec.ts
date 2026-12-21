@@ -2,8 +2,8 @@ import { openFinancialForm, confirmFinancialEntry } from './financial-actions';
 import { expect, test, type Page } from '@playwright/test';
 import { farFutureDate } from './dates';
 import { FIRST_SHOP } from './global-setup';
-import { signInShop } from './shop-choice';
 import { ADMIN_EMAIL, MEMBER_EMAIL } from './seed-users';
+import { signIn } from './sign-in';
 
 /**
  * Cash loans, through the browser: lent from the shop's own funds by an
@@ -14,17 +14,6 @@ import { ADMIN_EMAIL, MEMBER_EMAIL } from './seed-users';
  * dated today, as they are at the shop, and the global setup sweeps them with
  * the far-future loans they belong to.
  */
-
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
-async function signIn(page: Page, email: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
-}
 
 /** Borrowers are on the same list as credit buyers, which is kept on Credit. */
 async function addBorrower(page: Page, name: string): Promise<void> {

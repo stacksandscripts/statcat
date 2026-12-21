@@ -1,7 +1,7 @@
 import { formatDay } from '@/lib/reporting/days';
 import { getPool } from '@/lib/db/client';
 import { getBusinessSettings } from '@/lib/settings/business';
-import { formatCents, type MoneyFormat } from '@/lib/money';
+import { formatCents, type MoneyFormat, centsToDecimal } from '@/lib/money';
 import { discountText } from '@/lib/discount';
 import { listBuyers } from '@/lib/revenue/buyers';
 import { listRevenueLines } from '@/lib/revenue/lines';
@@ -50,7 +50,7 @@ export interface CorrectableEntry {
   readonly charge?: true;
 }
 
-const money = (cents: number) => (cents / 100).toFixed(2);
+const money = centsToDecimal;
 
 const notesField = (value: string | null): FieldSpec => ({
   name: 'notes',

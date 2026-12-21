@@ -7,10 +7,16 @@ exists.
 
 ## What it is
 
-A reusable shop dashboard: daily counter revenue, weight (wholesale) sales,
-expenses, delivery checks, stock, credit (deferred payments), cash loans, and reports on
-screen, as CSV and as PDF. The owner of this repository installs it for small
-retail customers.
+A reusable shop dashboard for any small business that sells goods or
+services: daily counter revenue (with optional counter lines, tax in the
+takings and money held for others such as tips), product sales by weight,
+volume or count, services and other charges, sales tax, a daily till check,
+expenses, supplier bills and repeating bills, other money in, staff pay,
+delivery checks, stock per shop, credit (deferred payments), cash loans,
+invoices for business customers, optional bank balances and AI access, and
+reports and profit and loss on screen, as CSV and as PDF. It is open source
+(AGPL-3.0) with every feature free, and the owner of this repository
+installs it for small business customers.
 
 **One install per customer.** Each customer business gets its own install: one
 machine or VM, one PostgreSQL database, one `.env`, with as many shops inside it
@@ -176,7 +182,9 @@ creates in the app, never a seed, default or example in the repository.
   by the key's scopes, never name who recorded an entry (pay is read one shop
   at a time; bank balances are the stored ones, never a fresh check, and the
   accounts every shop shares go only to a key that reads every shop;
-  `lib/claude/reads.ts`), and record every
+  `lib/claude/reads.ts`; a day's and a range's read carry what counter
+  lines held for others, such as tips, apart from revenue, and the till
+  checks), and record every
   call and refusal in `activity_log` (`claude_call`) without a figure. At most
   60 calls a minute per key. Keys only read. A key with the `drafts` scope may
   propose an expense, a correction or a void (`claude_drafts`,
@@ -239,11 +247,14 @@ build` into the untracked .bridge folder as statcat-bridge.mjs and the
   (`components/nav-link.tsx`), light and dark themes, and the conventions in
   `docs/CODEX_UI_HANDOFF.md`.
 - **Test fixture:** the invented business every suite works in
-  (`tests/fixtures/business.ts`).
+  (`tests/fixtures/business.ts`). Shared helpers: `tests/e2e/sign-in.ts`
+  (`signIn(page, email, shop?)` signs a seeded account in as far as the home
+  page) and `tests/fixtures/users.ts` (`addUser` makes an integration suite's
+  own account); use them rather than a copy.
 - **Documentation site:** `npm run docs:build` (`scripts/docs-site/site.ts`)
   builds a static site into the ignored `out` folder, and
-  `.github/workflows/docs.yml` publishes it to GitHub Pages from `main` once
-  the repository is public. Guides to the app are written in
+  `.github/workflows/docs.yml` publishes it to GitHub Pages from `main`
+  (<https://stacksandscripts.github.io/statcat/>). Guides to the app are written in
   `docs/site/pages/`; the install pages are cut from `docs/RUNBOOK.md`,
   `ops/BACKUP.md` and `ops/SECURITY.md` as they stand, each under a short
   introduction, so the runbook stays the single source. Screenshots in
@@ -402,8 +413,10 @@ build` into the untracked .bridge folder as statcat-bridge.mjs and the
 - `docs/RUNBOOK.md` is the single source for installing, deploying, setting up
   a new machine and restoring, and is kept accurate in the same PR that
   changes any of those steps.
-- **CI (required checks)** runs in two tiers (`.github/workflows/ci.yml`), to
-  fit GitHub Free's 2,000 private-repository Actions minutes a month:
+- **CI (required checks)** runs in two tiers (`.github/workflows/ci.yml`) on
+  GitHub-hosted runners. The tiers date from when the repository was private
+  and had GitHub Free's 2,000 Actions minutes a month; they still keep a
+  development pull request's checks short:
   - **Light, required on pull requests into `development`:** format, lint,
     types, tests and build (with the client-bundle check); dependency scan;
     migrations and schema tests; upgrade from the latest release. About 7
@@ -691,8 +704,8 @@ something deployable.
   `/welcome`. Units were covered by grams per ounce (Phase 1) and product
   sizes. Pack receipts now name a product and one of its type's sizes,
   so any product type can be received in packs.
-- **Phase 5 (done once the second PR merges):** `ops/install` sets up a new
-  install from a release checked out in `/opt/statcat` (asks only the
+- **Phase 5 (done):** `ops/install` sets up a new
+  install from a release unpacked in `/opt/statcat` (asks only the
   timezone, generates the database passwords into `.env`, migrates, starts the
   app, waits for health, prints the setup code) and can be re-run. CI runs
   shellcheck on every shell script and an install job that runs the script
@@ -702,6 +715,14 @@ something deployable.
   (`lib/import/`).
 - **Phase 6:** a pilot install on a spare machine with invented data, through
   the whole runbook including a backup and a restore drill.
+- **Since the phases:** invoices for business customers, staff pay, supplier
+  and repeating bills, per-shop staff and stock, sign-in hardening, open
+  source with every feature free, bank balances, AI access, the accounting
+  review's seven gaps, and the fixes from testing six business types (sales
+  tax on product sales, services, volume units, tips held for others, other
+  income). Each is in the codebase map and learnings above, and each
+  migration in "Release notes for migrations" in `docs/RUNBOOK.md`. The first
+  release pins every migration up to it, as "Cutting a release" describes.
 
 ## Decisions
 
@@ -748,4 +769,6 @@ something deployable.
 
 ## Open questions
 
-1. Will customer installs run on their hardware, on VMs the owner runs, or both?
+None open. Whether installs run on customers' hardware or on VMs the owner
+runs was settled as both: any 64-bit Linux machine with systemd, or a VM (see
+"Install machines" above).

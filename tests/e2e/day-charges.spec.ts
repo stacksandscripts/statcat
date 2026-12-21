@@ -2,8 +2,8 @@ import { openFinancialForm } from './financial-actions';
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { farFutureDate } from './dates';
-import { signInShop } from './shop-choice';
 import { OWNER_EMAIL } from './seed-users';
+import { signIn as signInAs } from './sign-in';
 
 /**
  * A sale without stock on the day's page (migration 0051): a service, or an
@@ -12,16 +12,7 @@ import { OWNER_EMAIL } from './seed-users';
  * corrected from its own page. Every name and figure is invented.
  */
 
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
-async function signIn(page: Page): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(OWNER_EMAIL);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
-}
+const signIn = (page: Page): Promise<void> => signInAs(page, OWNER_EMAIL);
 
 test('a service is sold on the day with no stock, and corrected on its own', async ({ page }) => {
   const service = `Invented tune-up ${randomUUID().slice(0, 6)}`;

@@ -2,10 +2,10 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { openFinancialForm } from './financial-actions';
 import { farFutureDate } from './dates';
-import { signInShop } from './shop-choice';
 import { FIRST_SHOP, SECOND_SHOP } from './global-setup';
 import { ADMIN_EMAIL, OWNER_EMAIL } from './seed-users';
 import { choosePayee } from './payee';
+import { signIn } from './sign-in';
 
 /**
  * What a page does with what it holds in the browser while the server moves
@@ -14,17 +14,6 @@ import { choosePayee } from './payee';
  * record someone else changed while it was being edited. Every name and
  * figure is invented.
  */
-
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
-async function signIn(page: Page, email: string, shop?: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page, shop);
-  await page.waitForURL('/');
-}
 
 /** A second person, in a browser of their own. */
 async function secondPerson(browser: Browser, email: string): Promise<Page> {

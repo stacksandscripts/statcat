@@ -3,11 +3,11 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { farFutureDate } from './dates';
-import { signInShop } from './shop-choice';
 import { ADMIN_EMAIL } from './seed-users';
 import { choosePayee } from './payee';
 import { chooseProduct, E2E_PRODUCT } from './product';
 import { openRange } from './range';
+import { signIn as signInAs } from './sign-in';
 
 /**
  * The views added so expenses and inventory are more than a per-day list.
@@ -17,19 +17,10 @@ import { openRange } from './range';
  */
 
 const MEMBER_EMAIL = process.env.E2E_MEMBER_EMAIL ?? 'e2e-member@authtest.local';
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
 /** A day of this spec's own; see dates.ts. */
 const nextDate = () => farFutureDate('expenses-and-packs');
 
-async function signIn(page: Page, email = MEMBER_EMAIL): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await expect(page).toHaveURL('/');
-}
+const signIn = (page: Page, email: string = MEMBER_EMAIL): Promise<void> => signInAs(page, email);
 
 test('an expense recorded on a day shows up in the expense view', async ({ page }) => {
   const date = nextDate();

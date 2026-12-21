@@ -1,10 +1,10 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { Pool } from 'pg';
 import { farFutureDate } from './dates';
 import { openFinancialForm } from './financial-actions';
 import { E2E_PAYEE } from './payee';
 import { ADMIN_EMAIL, MEMBER_EMAIL, OWNER_EMAIL } from './seed-users';
-import { signInShop } from './shop-choice';
+import { signIn } from './sign-in';
 
 /**
  * Money in that is not revenue (migration 0044): an administrator records
@@ -12,17 +12,6 @@ import { signInShop } from './shop-choice';
  * mistake; the owner's profit and loss lists it under the result. A member
  * has neither the page nor the link.
  */
-
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
-async function signIn(page: Page, email: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
-}
 
 test('an administrator records money in, and voids one entered by mistake', async ({ page }) => {
   // Recorded on today's date, as the form offers: the app refuses a day far

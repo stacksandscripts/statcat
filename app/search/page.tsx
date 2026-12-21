@@ -23,6 +23,8 @@ import {
 import { formatCents } from '@/lib/money';
 import { AppShell } from '@/components/app-shell';
 import { currentShop } from '@/lib/shops/current';
+import { pageFrom } from '@/lib/paging';
+import { FilterCount } from '@/components/filter-count';
 
 export const dynamic = 'force-dynamic';
 
@@ -77,13 +79,7 @@ export default async function SearchPage({
 
   const params = await searchParams;
   const request = resolveSearchRequest(params);
-  const requestedPage = typeof params.page === 'string' ? Number(params.page) : 1;
-  const page =
-    Number.isSafeInteger(requestedPage) &&
-    requestedPage > 0 &&
-    requestedPage <= Math.floor(Number.MAX_SAFE_INTEGER / PAGE_SIZE)
-      ? requestedPage
-      : 1;
+  const page = pageFrom(params.page, PAGE_SIZE);
   const offset = (page - 1) * PAGE_SIZE;
   const asked = request.query !== '';
   // A query made only of stopwords never ran, so distinguish it from a
@@ -162,16 +158,7 @@ export default async function SearchPage({
           <details className="search-filter-panel">
             <summary>
               Filters
-              {activeFilters > 0 ? (
-                <>
-                  <span className="search-filter-count" aria-hidden="true">
-                    {activeFilters}
-                  </span>
-                  <span className="visually-hidden">
-                    {activeFilters} active {activeFilters === 1 ? 'filter' : 'filters'}
-                  </span>
-                </>
-              ) : null}
+              <FilterCount count={activeFilters} />
             </summary>
             <div className="search-filter-fields">
               <div className="search-dates">

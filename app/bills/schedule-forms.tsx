@@ -12,7 +12,7 @@ import { FormMessage } from '@/components/form-message';
 import { ShopField, useShopLabel } from '@/components/shop-field';
 import { useEntryForm } from '@/components/use-entry-form';
 import { useKeptForm } from '@/components/use-kept-form';
-import { formatCents, parseMoneyToCents } from '@/lib/money';
+import { formatCents, parseMoneyToCents, centsToDecimal } from '@/lib/money';
 import { BILL_CYCLES, type BillCycle } from '@/lib/revenue/schemas';
 import {
   addAllDueBillsAction,
@@ -26,6 +26,7 @@ import {
 import type { FormState } from '@/app/days/actions';
 import { NOTES_MAX } from '@/lib/text-limits';
 import { FieldError } from '@/components/field-error';
+import { KeyField } from '@/components/key-field';
 
 const EMPTY: FormState = {};
 
@@ -39,7 +40,7 @@ const CYCLE_LABELS: Record<BillCycle, string> = {
 
 /** Cents as the money field reads them: whole units, a point, two digits. */
 function typed(cents: number): string {
-  return `${Math.trunc(cents / 100)}.${String(cents % 100).padStart(2, '0')}`;
+  return centsToDecimal(cents);
 }
 
 /** A schedule as its form shows it, for one being changed. */
@@ -263,7 +264,7 @@ export function NewScheduleForm({
       aria-label="Set up a repeating bill"
     >
       <ShopField />
-      <input type="hidden" name="idempotencyKey" value={submissionKey} />
+      <KeyField value={submissionKey} />
       <ScheduleFields
         idPrefix="schedule"
         categories={categories}
@@ -318,7 +319,7 @@ export function EditScheduleForm({
         <ShopField />
         <input type="hidden" name="id" value={values.id} />
         <input type="hidden" name="version" value={values.version} />
-        <input type="hidden" name="idempotencyKey" value={submissionKey} />
+        <KeyField value={submissionKey} />
         <ScheduleFields
           idPrefix={`schedule-${values.id}`}
           categories={categories}
@@ -418,7 +419,7 @@ export function AddDueBillForm({
         aria-label={`Record bill: ${bill.payee}, ${bill.periodLabel}`}
       >
         <ShopField />
-        <input type="hidden" name="idempotencyKey" value={submissionKey} />
+        <KeyField value={submissionKey} />
         <input type="hidden" name="scheduleId" value={bill.scheduleId} />
         <input type="hidden" name="periodDate" value={bill.periodDate} />
         {automatic ? (

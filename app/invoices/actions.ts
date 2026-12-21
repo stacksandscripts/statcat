@@ -1,7 +1,8 @@
 'use server';
 
+import type { z } from 'zod';
+
 import { revalidatePath } from 'next/cache';
-import { z } from 'zod';
 import { assertSameOrigin, authorize } from '@/lib/auth/current';
 import { featureRefusal } from '@/lib/features';
 import {
@@ -14,15 +15,6 @@ import {
   voidInvoice,
 } from '@/lib/revenue/invoices';
 import {
-  ClosedPeriodError,
-  ConcurrentEditError,
-  CorrectionRefusedError,
-  EntryInAnotherShopError,
-  LedgerRefusalError,
-  REOPEN_FIRST,
-  editConflict,
-} from '@/lib/revenue/errors';
-import {
   invoiceInput,
   invoicePaymentInput,
   issueInvoiceInput,
@@ -33,6 +25,8 @@ import {
 import type { FormState } from '@/app/days/actions';
 import { shopForForm } from '@/lib/shops/current';
 import { refusal } from '@/lib/auth/refusals';
+import { refusalText } from '@/lib/revenue/errors';
+import { fieldErrorsFrom as fieldsOf } from '@/lib/form-errors';
 
 /**
  * Server actions for invoices. Each authorizes for itself, checks the shop the
@@ -44,30 +38,17 @@ export interface InvoiceFormState extends FormState {
   readonly invoice?: { readonly id: number; readonly number: string | null };
 }
 
+/** The field messages, with a line above the form pointing at them. */
 function fieldErrorsFrom(error: z.ZodError): FormState {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    fieldErrors[issue.path.join('.') || 'form'] ??= issue.message;
-  }
-  return {
-    error: 'Check the highlighted fields.',
-    fieldErrors,
-  };
+  return { error: 'Check the highlighted fields.', ...fieldsOf(error) };
 }
 
 function explain(error: unknown): FormState {
-  if (error instanceof EntryInAnotherShopError) return { error: error.message };
-  if (error instanceof ConcurrentEditError) {
-    return {
-      error: editConflict('invoice'),
-    };
-  }
-  if (error instanceof ClosedPeriodError) return { error: `${error.message} ${REOPEN_FIRST}` };
-  if (error instanceof CorrectionRefusedError) return { error: error.message };
-  if (error instanceof LedgerRefusalError) return { error: error.message };
   if (error instanceof DraftNotReadyError) {
     return { error: error.message, fieldErrors: error.fieldErrors };
   }
+  const refused = refusalText(error, 'invoice');
+  if (refused) return { error: refused };
   throw error;
 }
 

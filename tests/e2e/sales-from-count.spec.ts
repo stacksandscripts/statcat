@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { farFutureDate } from './dates';
-import { signInShop } from './shop-choice';
 import { OWNER_EMAIL } from './seed-users';
+import { signIn as signInAs } from './sign-in';
 
 /**
  * Sales from a count (migration 0049): a shop that writes nothing down while
@@ -11,16 +11,7 @@ import { OWNER_EMAIL } from './seed-users';
  * daily-workflow block (dates.ts).
  */
 
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
-async function signIn(page: Page): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(OWNER_EMAIL);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
-}
+const signIn = (page: Page): Promise<void> => signInAs(page, OWNER_EMAIL);
 
 test('fifty bottles in, none left at close: fifty sold at the price, on that day', async ({
   page,
