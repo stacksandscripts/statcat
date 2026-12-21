@@ -4,16 +4,6 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { assertSameOrigin, authorize } from '@/lib/auth/current';
 import {
-  ClosedPeriodError,
-  ConcurrentEditError,
-  CorrectionRefusedError,
-  EntryInAnotherShopError,
-  EntryNotFoundAfterRetryError,
-  LedgerRefusalError,
-  REOPEN_FIRST,
-  editConflict,
-} from '@/lib/revenue/errors';
-import {
   PeriodAlreadyAddedError,
   addAllDueBills,
   addScheduledBill,
@@ -34,6 +24,8 @@ import { businessToday } from '@/lib/reporting/today';
 import type { FormState } from '@/app/days/actions';
 import { shopForForm } from '@/lib/shops/current';
 import { refusal } from '@/lib/auth/refusals';
+import { refusalText } from '@/lib/revenue/errors';
+import { fieldErrorsFrom } from '@/lib/form-errors';
 
 /**
  * Server actions for repeating bills (migration 0033). Setting one up,
@@ -44,31 +36,10 @@ import { refusal } from '@/lib/auth/refusals';
 
 const NOT_ADMIN = 'Only an administrator or the owner can set up or change repeating bills.';
 
-function fieldErrorsFrom(error: z.ZodError): FormState {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = issue.path.join('.') || 'form';
-    fieldErrors[key] ??= issue.message;
-  }
-  return { fieldErrors };
-}
-
 function explain(error: unknown): FormState {
-  if (
-    error instanceof EntryInAnotherShopError ||
-    error instanceof LedgerRefusalError ||
-    error instanceof CorrectionRefusedError ||
-    error instanceof EntryNotFoundAfterRetryError ||
-    error instanceof PeriodAlreadyAddedError
-  ) {
-    return { error: error.message };
-  }
-  if (error instanceof ConcurrentEditError) {
-    return {
-      error: editConflict('repeating bill'),
-    };
-  }
-  if (error instanceof ClosedPeriodError) return { error: `${error.message} ${REOPEN_FIRST}` };
+  if (error instanceof PeriodAlreadyAddedError) return { error: error.message };
+  const refused = refusalText(error, 'repeating bill');
+  if (refused) return { error: refused };
   throw error;
 }
 

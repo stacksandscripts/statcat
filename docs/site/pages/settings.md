@@ -23,9 +23,18 @@ up. Each person sees only the ones their role can open.
 | Currency          | The money the books count in. Fixed once any money is recorded.                      |
 | Locale            | Where the currency sign goes and how thousands are grouped.                          |
 | Timezone          | Decides which day "today" is, and the times shown beside entries.                    |
+| The day ends at   | Midnight, or an hour of the morning for a business open past midnight.               |
 | Grams in an ounce | 28 or 28.35. Fixed once a weight is recorded.                                        |
 | Accent colour     | The colour of links and highlights.                                                  |
 | Logo              | PNG, JPEG or WebP up to 512 KB, shown beside the name and at the top of every PDF.   |
+
+### A day that ends after midnight
+
+A bar or club that trades until 4am wants the night's sales on one day. Set
+**The day ends at** to an hour after closing, such as 6:00 am. Until then,
+"today" is still the day the night began: **Record today** opens it, new
+entries start on it, and the latest date an entry can take counts from it.
+Most shops leave it at Midnight. Changing it moves no entry already recorded.
 
 Branding comes from here. The business's name and logo appear throughout the
 app and on every document; Statcat's own name appears only as a small
@@ -40,6 +49,8 @@ The owner switches these on or off: **Products & stock**, **Delivery checks**,
 - Everything it already recorded stays in reports and search, and can still be
   corrected.
 - Credit and Delivery checks need Products & stock.
+- With Products & stock switched off, a day's page still takes
+  [sales without stock](daily.html#sales-without-stock), such as services.
 - Credit and Loans cannot be switched off while money is owed on them.
 
 ## Invoices and tax
@@ -49,7 +60,11 @@ The owner switches these on or off: **Products & stock**, **Delivery checks**,
 - **Sales tax rates:** the rates an invoice can charge, and which one a new
   invoice starts with. The same rates are offered for the
   [tax in a counter line's takings](shops.html#sales-tax-in-a-lines-takings),
-  chosen on the Shops page.
+  chosen on the Shops page, and for the
+  [tax on a product type](stock.html#sales-tax-on-a-product-type).
+- **Prices:** whether a product's price already includes its sales
+  tax (VAT, GST) or has the tax added on top (US sales tax). Sales already
+  recorded keep the tax they had.
 
 See [Invoices](invoices.html).
 

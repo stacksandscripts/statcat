@@ -7,10 +7,16 @@ exists.
 
 ## What it is
 
-A reusable shop dashboard: daily counter revenue, weight (wholesale) sales,
-expenses, delivery checks, stock, credit (deferred payments), cash loans, and reports on
-screen, as CSV and as PDF. The owner of this repository installs it for small
-retail customers.
+A reusable shop dashboard for any small business that sells goods or
+services: daily counter revenue (with optional counter lines, tax in the
+takings and money held for others such as tips), product sales by weight,
+volume or count, services and other charges, sales tax, a daily till check,
+expenses, supplier bills and repeating bills, other money in, staff pay,
+delivery checks, stock per shop, credit (deferred payments), cash loans,
+invoices for business customers, optional bank balances and AI access, and
+reports and profit and loss on screen, as CSV and as PDF. It is open source
+(AGPL-3.0) with every feature free, and the owner of this repository
+installs it for small business customers.
 
 **One install per customer.** Each customer business gets its own install: one
 machine or VM, one PostgreSQL database, one `.env`, with as many shops inside it
@@ -176,7 +182,9 @@ creates in the app, never a seed, default or example in the repository.
   by the key's scopes, never name who recorded an entry (pay is read one shop
   at a time; bank balances are the stored ones, never a fresh check, and the
   accounts every shop shares go only to a key that reads every shop;
-  `lib/claude/reads.ts`), and record every
+  `lib/claude/reads.ts`; a day's and a range's read carry what counter
+  lines held for others, such as tips, apart from revenue, and the till
+  checks), and record every
   call and refusal in `activity_log` (`claude_call`) without a figure. At most
   60 calls a minute per key. Keys only read. A key with the `drafts` scope may
   propose an expense, a correction or a void (`claude_drafts`,
@@ -239,11 +247,14 @@ build` into the untracked .bridge folder as statcat-bridge.mjs and the
   (`components/nav-link.tsx`), light and dark themes, and the conventions in
   `docs/CODEX_UI_HANDOFF.md`.
 - **Test fixture:** the invented business every suite works in
-  (`tests/fixtures/business.ts`).
+  (`tests/fixtures/business.ts`). Shared helpers: `tests/e2e/sign-in.ts`
+  (`signIn(page, email, shop?)` signs a seeded account in as far as the home
+  page) and `tests/fixtures/users.ts` (`addUser` makes an integration suite's
+  own account); use them rather than a copy.
 - **Documentation site:** `npm run docs:build` (`scripts/docs-site/site.ts`)
   builds a static site into the ignored `out` folder, and
-  `.github/workflows/docs.yml` publishes it to GitHub Pages from `main` once
-  the repository is public. Guides to the app are written in
+  `.github/workflows/docs.yml` publishes it to GitHub Pages from `main`
+  (<https://stacksandscripts.github.io/statcat/>). Guides to the app are written in
   `docs/site/pages/`; the install pages are cut from `docs/RUNBOOK.md`,
   `ops/BACKUP.md` and `ops/SECURITY.md` as they stand, each under a short
   introduction, so the runbook stays the single source. Screenshots in
@@ -402,8 +413,10 @@ build` into the untracked .bridge folder as statcat-bridge.mjs and the
 - `docs/RUNBOOK.md` is the single source for installing, deploying, setting up
   a new machine and restoring, and is kept accurate in the same PR that
   changes any of those steps.
-- **CI (required checks)** runs in two tiers (`.github/workflows/ci.yml`), to
-  fit GitHub Free's 2,000 private-repository Actions minutes a month:
+- **CI (required checks)** runs in two tiers (`.github/workflows/ci.yml`) on
+  GitHub-hosted runners. The tiers date from when the repository was private
+  and had GitHub Free's 2,000 Actions minutes a month; they still keep a
+  development pull request's checks short:
   - **Light, required on pull requests into `development`:** format, lint,
     types, tests and build (with the client-bundle check); dependency scan;
     migrations and schema tests; upgrade from the latest release. About 7
@@ -470,7 +483,13 @@ On the development machine, on `development`, before merging it into `main`:
   never rounded. A sale of a weight type can be sold by its actual weight
   at a price per unit (`drizzle/0006_sold_by_weight.sql`); the database
   prices that line, rounded half up to the cent, and the form shows the
-  rounded total first. An invoice (`drizzle/0008_invoices.sql`) groups
+  rounded total first. A type may also be sold by volume
+  (`drizzle/0052_volume_units.sql`): stock in millilitres, shown and costed
+  in ml, L or US fl oz (29.57 ml, one decimal), sold in sizes or by the
+  amount poured exactly as a weight type is; a volume type's units are of
+  volume only (CHECK), and a sale's price unit must be of the product's own
+  measure (SC094). `isMeasured(kind)` in `lib/products.ts` is "weight or
+  volume"; `milligramsPer` gives microlitres for a volume unit. An invoice (`drizzle/0008_invoices.sql`) groups
   several such sales under one number from one series for the business
   (owner-set prefix and first number, never reused), cash or on credit,
   with a PDF; its lines stay ordinary sales, kept in agreement with it by
@@ -491,7 +510,26 @@ On the development machine, on `development`, before merging it into `main`:
   with the tax in them, a trigger copies the line's rate onto each day's
   `counter_revenue_lines` row when it is first written and keeps it from then
   on, `tax_cents` is generated from it, and reports read counter revenue
-  after tax from the `counter_revenue` view. An invoice may also bill
+  after tax from the `counter_revenue` view. Product sales off an invoice
+  can carry tax too (`drizzle/0050_product_sale_tax.sql`): the owner sets a
+  rate on a product type (`product_types.tax_rate_id`, Stock page) and says
+  whether prices include tax (`business_settings.prices_include_tax`); the
+  `stamp_product_sale_tax` trigger copies the name, percent and inclusion
+  onto each sale when it is written and keeps them, and the generated
+  `line_total_cents` stays revenue before tax (a price with tax in it has
+  it taken out) with `tax_cents` beside it. A charge may also be sold on
+  the day's page with no invoice (`drizzle/0051_day_charges.sql`): a
+  service or an item not kept in stock, taken with Products & stock
+  switched off, with the tax chosen on the form (`bulk_sales.tax_rate_id`,
+  stamped like a product's, SC093 for a rate no longer charged); it is
+  corrected as a charge (quantity, price, discount) and its label stays
+  fixed. A counter line may be held for others, such as tips
+  (`drizzle/0053_tips_held.sql`, `revenue_lines.held_for_others`, owner's,
+  no tax): each entry keeps `held` from its line, its takings are counted
+  with the day but not revenue (`counter_revenue_lines.revenue_cents`,
+  `held_cents`; the `counter_revenue` view subtracts them), and Reports
+  lists them apart; paying them out is an expense in a category that is not
+  a cost (0042). An invoice may also bill
   charges that are not stock (`drizzle/0017_charge_lines.sql`: delivery, a
   service, a fee): a line with a label in place of a product, taxed, owed
   and counted as revenue like goods, taking no stock. A product may keep a
@@ -531,7 +569,13 @@ On the development machine, on `development`, before merging it into `main`:
   line is saved the database keeps what the books expected on the count's
   date (from `dated_stock_effects`, so a backdated count is compared with
   that day's stock), under the product's lock, and writes the adjustment that brings the books to the
-  count with the reason 'count'. A stocktake and its lines are fixed
+  count with the reason 'count'. Sales from a count (`/stock/count/sales`,
+  `lib/revenue/count-sales.ts`, `drizzle/0049_sales_from_count.sql`, SC092)
+  is a stocktake of kind 'sales': what is gone, less what was given away or
+  damaged, is written as product sales (`bulk_sales.stocktake_id`) at the
+  price typed, given away as $0 sales and damaged as a 'damaged' adjustment
+  naming the count, and its line is saved only when those entries bring the
+  books to the count; it writes no recount adjustment. A stocktake and its lines are fixed
   (SC068); a wrong count is put right by correcting or voiding its
   adjustment. Profit and loss (`/profit`, `lib/reporting/profit.ts`, the
   owner's) works out cost of goods sold from stock, because counter takings
@@ -553,9 +597,18 @@ On the development machine, on `development`, before merging it into `main`:
   `drizzle/0044_money_in.sql`, SC090, `lib/revenue/money-in.ts`,
   `/money-in`, `money-in:write` for an administrator and the owner: put in
   by the owner, borrowed, a supplier's refund, other) is never revenue; an
-  entry is fixed once recorded and only voided. A refund names its supplier
+  entry is fixed once recorded and only voided. Its kind `income`
+  (`drizzle/0054_other_income.sql`: rent received, fees, commissions) is the
+  exception: the `other_income` view (loan interest received plus those
+  entries) is the "Other income" line of revenue on the day, Reports and
+  profit and loss. A refund names its supplier
   and category and profit and loss takes it off that category's cost; the
   other kinds are in no figure and are listed under net profit (`paidIn`).
+  The business's day may end after midnight (`business_settings.day_ends_hour`,
+  0 to 11, `drizzle/0048_day_ends_at.sql`): "today" is the local date less
+  one day before that hour, reckoned alike by `business_today()` /
+  `business_day_at()` in the database and `todayIn` in
+  `lib/reporting/today-in.ts`. Only today moves; a stored business date never.
   A day's till check (`till_checks`, `drizzle/0047_till_check.sql`, SC091,
   `lib/revenue/till-check.ts`, on the day's page) holds the cash the till
   started with, took, paid out and was counted with; the database works out
@@ -651,8 +704,8 @@ something deployable.
   `/welcome`. Units were covered by grams per ounce (Phase 1) and product
   sizes. Pack receipts now name a product and one of its type's sizes,
   so any product type can be received in packs.
-- **Phase 5 (done once the second PR merges):** `ops/install` sets up a new
-  install from a release checked out in `/opt/statcat` (asks only the
+- **Phase 5 (done):** `ops/install` sets up a new
+  install from a release unpacked in `/opt/statcat` (asks only the
   timezone, generates the database passwords into `.env`, migrates, starts the
   app, waits for health, prints the setup code) and can be re-run. CI runs
   shellcheck on every shell script and an install job that runs the script
@@ -662,6 +715,14 @@ something deployable.
   (`lib/import/`).
 - **Phase 6:** a pilot install on a spare machine with invented data, through
   the whole runbook including a backup and a restore drill.
+- **Since the phases:** invoices for business customers, staff pay, supplier
+  and repeating bills, per-shop staff and stock, sign-in hardening, open
+  source with every feature free, bank balances, AI access, the accounting
+  review's seven gaps, and the fixes from testing six business types (sales
+  tax on product sales, services, volume units, tips held for others, other
+  income). Each is in the codebase map and learnings above, and each
+  migration in "Release notes for migrations" in `docs/RUNBOOK.md`. The first
+  release pins every migration up to it, as "Cutting a release" describes.
 
 ## Decisions
 
@@ -708,4 +769,6 @@ something deployable.
 
 ## Open questions
 
-1. Will customer installs run on their hardware, on VMs the owner runs, or both?
+None open. Whether installs run on customers' hardware or on VMs the owner
+runs was settled as both: any 64-bit Linux machine with systemd, or a VM (see
+"Install machines" above).

@@ -1,6 +1,7 @@
 import { getPool } from '@/lib/db/client';
 import { goodsLabel } from '@/lib/products';
 import { ageBucket, AGE_BUCKETS, type AgeBucket } from './invoices';
+import { daysApart } from '@/lib/reporting/range';
 
 /**
  * A customer statement: what one buyer owed at the start of a period, every
@@ -69,11 +70,6 @@ interface PaymentRow {
   saleId: number;
   businessDate: string;
   amountCents: number;
-}
-
-/** Whole days from one YYYY-MM-DD to another. */
-function daysBetween(from: string, to: string): number {
-  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 }
 
 /**
@@ -217,7 +213,7 @@ export async function getStatement(
   for (const [key, owed] of owedByKey) {
     if (owed <= 0) continue;
     const first = sales.rows.find((sale) => sale.key === key)!;
-    ageing[ageBucket(daysBetween(first.dueDate ?? first.businessDate, to))] += owed;
+    ageing[ageBucket(daysApart(first.dueDate ?? first.businessDate, to))] += owed;
   }
 
   // Before the period, one opening balance; within it, an entry per

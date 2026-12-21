@@ -5,9 +5,10 @@ import { todayIn } from './today-in';
 // Kept apart so a client component can reckon the day without the database.
 export { todayIn };
 
-/** Today in the business's timezone. */
+/** Today in the business's timezone, as its day runs (it may end after midnight). */
 export async function businessToday(now: Date = new Date()): Promise<string> {
-  return todayIn((await getBusinessSettings()).timezone, now);
+  const { timezone, dayEndsHour } = await getBusinessSettings();
+  return todayIn(timezone, now, dayEndsHour);
 }
 
 /** A stored moment in the shop's time: "Wed 4 Nov 2026, 20:15". */

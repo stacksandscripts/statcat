@@ -15,18 +15,19 @@ import {
   STATUS_LABEL,
 } from './days';
 import { counterColumns } from './counter-columns';
-import { daysBetween } from './range';
+import { daysInRange } from './range';
 import {
   busiestWeekday,
   categoriesWithBefore,
   change,
   closedDays,
-  percentText,
+  fractionText,
   productTypes,
   topProducts,
   worthALook,
   type Comparison,
   type Stream,
+  changeText,
 } from './pdf-summary';
 import { businessName } from '@/lib/branding';
 import type { BusinessSettings } from '@/lib/settings/options';
@@ -122,7 +123,7 @@ export function buildReportPdf(input: ReportPdfInput, context: PdfContext): Prom
     createdAt: context.generatedAt,
   });
   const width = contentWidth(doc);
-  const days = daysBetween(report.from, report.to);
+  const days = daysInRange(report.from, report.to);
   const counts = countDays(breakdown.days, context.today);
   const counter = counterColumns(report.lines);
 
@@ -246,9 +247,9 @@ export function buildReportPdf(input: ReportPdfInput, context: PdfContext): Prom
       beforeCents: previous?.report.totals.deferredRevenueCents ?? null,
     },
     {
-      name: 'Loan interest',
-      cents: report.totals.interestRevenueCents,
-      beforeCents: previous?.report.totals.interestRevenueCents ?? null,
+      name: 'Other income',
+      cents: report.totals.otherIncomeCents,
+      beforeCents: previous?.report.totals.otherIncomeCents ?? null,
     },
   ];
   const categories = categoriesWithBefore(report.categories, previous?.report.categories ?? null);
@@ -546,7 +547,7 @@ function kpiStrip(doc: PDFKit.PDFDocument, width: number, kpis: Kpi[]): void {
     if (kpi.delta !== null && kpi.beforeText !== null) {
       const up = kpi.delta >= 0;
       const good = kpi.upIsBad ? !up : up;
-      const arrow = `${up ? '▲' : '▼'} ${percentText(kpi.delta)}`;
+      const arrow = `${up ? '▲' : '▼'} ${fractionText(kpi.delta)}`;
       doc
         .font(FONT.strong)
         .fontSize(6.8)
@@ -960,7 +961,7 @@ function periodTable(
   money: (cents: number) => string,
 ): void {
   const { report, breakdown } = input;
-  const hasInterest = report.totals.interestRevenueCents !== 0;
+  const hasInterest = report.totals.otherIncomeCents !== 0;
   const revenueFigures = counter.length + 3 + (hasInterest ? 1 : 0);
   // Expenses and net beside revenue while the row has room for them.
   const withNet = revenueFigures + 2 <= 8;
@@ -968,7 +969,7 @@ function periodTable(
   const periodWidth = width * (report.grouping === 'week' ? 0.24 : 0.2);
   const figureWidth = (width - periodWidth) / figures;
   const word = GROUPING_WORD[report.grouping];
-  const days = daysBetween(report.from, report.to);
+  const days = daysInRange(report.from, report.to);
   heading(
     doc,
     `Revenue by ${word}`,
@@ -1012,7 +1013,7 @@ function periodTable(
         ...counter.map((column) => money(column.cents(period))),
         money(period.bulkRevenueCents),
         money(period.deferredRevenueCents),
-        ...(hasInterest ? [money(period.interestRevenueCents)] : []),
+        ...(hasInterest ? [money(period.otherIncomeCents)] : []),
         money(period.totalRevenueCents),
         ...(withNet ? [money(period.expensesCents), money(period.netCents)] : []),
       ];
@@ -1031,7 +1032,7 @@ function periodTable(
       ...counter.map((column) => money(column.cents(report.totals))),
       money(report.totals.bulkRevenueCents),
       money(report.totals.deferredRevenueCents),
-      ...(hasInterest ? [money(report.totals.interestRevenueCents)] : []),
+      ...(hasInterest ? [money(report.totals.otherIncomeCents)] : []),
       money(report.totals.totalRevenueCents),
       ...(withNet ? [money(report.totals.expensesCents), money(report.totals.netCents)] : []),
     ],
@@ -1169,11 +1170,6 @@ function productRow(
 
 function shareText(share: number): string {
   return `${(share * 100).toFixed(1)}%`;
-}
-
-function changeText(delta: number | null): string {
-  if (delta === null) return '—';
-  return `${delta >= 0 ? '+' : '−'}${percentText(delta)}`;
 }
 
 /**

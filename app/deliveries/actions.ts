@@ -6,10 +6,11 @@ import { assertSameOrigin, authorize } from '@/lib/auth/current';
 import { addPackReceipt } from '@/lib/revenue/mutations';
 
 import { packReceiptInput } from '@/lib/revenue/schemas';
-import { ClosedPeriodError, LedgerRefusalError, REOPEN_FIRST } from '@/lib/revenue/errors';
 import type { FormState } from '@/app/days/actions';
 import { shopForForm } from '@/lib/shops/current';
 import { refusal } from '@/lib/auth/refusals';
+import { fieldErrorsFrom } from '@/lib/form-errors';
+import { refusalText } from '@/lib/revenue/errors';
 
 export async function savePackReceipt(_prev: FormState, formData: FormData): Promise<FormState> {
   await assertSameOrigin();
@@ -30,22 +31,13 @@ export async function savePackReceipt(_prev: FormState, formData: FormData): Pro
     idempotencyKey: formData.get('idempotencyKey'),
   });
 
-  if (!parsed.success) {
-    const fieldErrors: Record<string, string> = {};
-    for (const issue of parsed.error.issues) {
-      const key = issue.path.join('.') || 'form';
-      fieldErrors[key] ??= issue.message;
-    }
-    return { fieldErrors };
-  }
+  if (!parsed.success) return fieldErrorsFrom(parsed.error);
 
   try {
     await addPackReceipt(auth.principal, inShop.shop.id, parsed.data);
   } catch (error) {
-    if (error instanceof ClosedPeriodError) {
-      return { error: `${error.message} ${REOPEN_FIRST}` };
-    }
-    if (error instanceof LedgerRefusalError) return { error: error.message };
+    const refused = refusalText(error, 'entry');
+    if (refused) return { error: refused };
     throw error;
   }
 

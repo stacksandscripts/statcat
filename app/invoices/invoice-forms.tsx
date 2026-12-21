@@ -27,6 +27,7 @@ import {
 } from './actions';
 import { NOTES_MAX, REASON_MAX, REASON_MIN } from '@/lib/text-limits';
 import { FieldError } from '@/components/field-error';
+import { KeyField } from '@/components/key-field';
 
 const EMPTY: InvoiceFormState = {};
 // One object for every render: the form hooks tell a reply from the start by identity.
@@ -316,7 +317,7 @@ export function InvoiceForm({
       >
         <span hidden ref={anchor} />
         <ShopField />
-        <input type="hidden" name="idempotencyKey" value={submissionKey} />
+        <KeyField value={submissionKey} />
         {draft ? (
           <>
             <input type="hidden" name="id" value={draft.id} />
@@ -647,7 +648,7 @@ export function InvoiceForm({
             {editing
               ? 'A draft takes no number and no stock until it is issued.'
               : onCredit
-                ? 'Issuing records a debt, not revenue: revenue is counted when payment arrives. A draft takes no number and no stock.'
+                ? 'Issuing records what the buyer owes. Profit and loss counts it on the invoice’s date; takings count each payment as it arrives. A draft takes no number and no stock.'
                 : 'Issuing records each line as a product sale, which leaves stock. A draft takes no number and no stock.'}
           </span>
         </div>
@@ -783,7 +784,7 @@ export function InvoicePaymentForm({
       <form aria-busy={pending} {...form} className="stack" aria-label="Record a payment">
         <ShopField />
         <input type="hidden" name="invoiceId" value={invoiceId} />
-        <input type="hidden" name="idempotencyKey" value={submissionKey} />
+        <KeyField value={submissionKey} />
         <div className="fields">
           <div className="field">
             <label htmlFor="pay-date">Payment date</label>

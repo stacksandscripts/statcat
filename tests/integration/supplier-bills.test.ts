@@ -25,6 +25,7 @@ import {
 import { correctExpense } from '@/lib/revenue/mutations';
 import { deleteOrphanTestAudit, deleteUnreferencedLookups } from './cleanup';
 import { testPayee } from './payees';
+import { addUser } from '../fixtures/users';
 
 /**
  * Supplier bills (migration 0032): a bill is what is owed; paying it records
@@ -47,16 +48,8 @@ const userIds: string[] = [];
 let member: Principal;
 let admin: Principal;
 
-async function makeUser(role: Principal['role']): Promise<Principal> {
-  const email = `bills-${randomUUID()}@authtest.local`;
-  const { rows } = await owner.query<{ id: string }>(
-    `INSERT INTO app_users (email, role, status) VALUES ($1, $2, 'active') RETURNING id`,
-    [email, role],
-  );
-  const id = rows[0]!.id;
-  userIds.push(id);
-  return { id, email, displayName: null, role, status: 'active', mustChangePassword: false };
-}
+const makeUser = (role: Principal['role']): Promise<Principal> =>
+  addUser(owner, 'bills', role, userIds);
 
 let day = 0;
 function nextDate(): string {

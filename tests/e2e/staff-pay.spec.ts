@@ -1,9 +1,10 @@
 import { openFinancialForm } from './financial-actions';
 import { expect, test, type Page } from '@playwright/test';
 import { farFutureDate } from './dates';
-import { changeShop, signInShop } from './shop-choice';
+import { changeShop } from './shop-choice';
 import { FIRST_SHOP, SECOND_SHOP } from './global-setup';
 import { ADMIN_EMAIL, MEMBER_EMAIL, OWNER_EMAIL } from './seed-users';
+import { signIn } from './sign-in';
 
 /**
  * Salary names who it paid, chosen from the staff list (migration 0032), and
@@ -11,15 +12,6 @@ import { ADMIN_EMAIL, MEMBER_EMAIL, OWNER_EMAIL } from './seed-users';
  */
 
 const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
-async function signIn(page: Page, email: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
-}
 
 async function addStaff(page: Page, name: string): Promise<void> {
   await page.goto('/reference?kind=staff');

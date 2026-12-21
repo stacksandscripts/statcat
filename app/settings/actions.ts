@@ -19,6 +19,7 @@ import {
   FEATURES,
   featuresProblem,
   isAccent,
+  isDayEndsHour,
   isCurrency,
   isLocale,
   LOGO_MAX_BYTES,
@@ -34,6 +35,7 @@ import {
   TaxRateRefusedError,
   updateTaxRate,
 } from '@/lib/settings/tax-rates';
+import { fieldErrorsFrom as fieldsOf } from '@/lib/form-errors';
 
 /**
  * The owner saving the business settings and its logo.
@@ -77,6 +79,14 @@ const settingsInput = z.object({
         return false;
       }
     }, 'Choose a timezone from the list.'),
+  dayEndsHour: z.string().transform((value, context) => {
+    const hour = /^[0-9]{1,2}$/.test(value) ? Number(value) : NaN;
+    if (!isDayEndsHour(hour)) {
+      context.addIssue({ code: 'custom', message: 'Choose when the day ends from the list.' });
+      return z.NEVER;
+    }
+    return hour;
+  }),
   gramsPerOunce: z.string().transform((value, context) => {
     const ounce = asGramsPerOunce(value);
     if (ounce === null) {
@@ -88,12 +98,9 @@ const settingsInput = z.object({
   accent: z.string().refine(isAccent, 'Choose an accent colour.'),
 });
 
+/** The field messages, with a line above the form pointing at them. */
 function fieldErrorsFrom(error: z.ZodError): SettingsFormState {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    fieldErrors[issue.path.join('.') || 'form'] ??= issue.message;
-  }
-  return { error: 'Check the highlighted fields.', fieldErrors };
+  return { error: 'Check the highlighted fields.', ...fieldsOf(error) };
 }
 
 function explain(error: unknown): SettingsFormState {
@@ -121,6 +128,7 @@ export async function saveSettingsAction(
     currency: formData.get('currency') ?? '',
     locale: formData.get('locale') ?? '',
     timezone: formData.get('timezone') ?? '',
+    dayEndsHour: formData.get('dayEndsHour') ?? '',
     gramsPerOunce: formData.get('gramsPerOunce') ?? '',
     accent: formData.get('accent') ?? '',
   });
@@ -298,7 +306,7 @@ export async function updateTaxRateAction(
   }
 }
 
-/** The rate a new invoice starts with, or none. */
+/** The rate a new invoice starts with, or none, and whether prices include tax. */
 export async function saveDefaultTaxRateAction(
   _prev: SettingsFormState,
   formData: FormData,
@@ -314,17 +322,17 @@ export async function saveDefaultTaxRateAction(
     return { error: 'This page is out of date, so nothing was saved. Reload it and try again.' };
   }
   try {
-    await saveDefaultTaxRate(auth.principal, chosen, opened.data);
+    await saveDefaultTaxRate(
+      auth.principal,
+      chosen,
+      formData.get('pricesIncludeTax') === 'included',
+      opened.data,
+    );
   } catch (error) {
     return explain(error);
   }
   refresh();
-  return {
-    notice:
-      chosen === null
-        ? 'New invoices start with no sales tax.'
-        : 'New invoices start with that tax. It can still be changed on each one.',
-  };
+  return { notice: 'Sales tax choices saved. Sales already recorded keep the tax they had.' };
 }
 
 /** What a file's first bytes say it is; its claimed type is only a claim. */

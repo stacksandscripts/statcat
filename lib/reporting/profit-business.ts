@@ -95,7 +95,7 @@ export function combineProfit(statements: readonly ProfitAndLoss[]): ProfitAndLo
     counterCents: sum((pl) => pl.counterCents),
     productSalesCents: sum((pl) => pl.productSalesCents),
     creditCents: sum((pl) => pl.creditCents),
-    interestCents: sum((pl) => pl.interestCents),
+    otherIncomeCents: sum((pl) => pl.otherIncomeCents),
     revenueCents,
     openingStock: statements.map((pl) => pl.openingStock).reduce(addStock),
     purchases: mergeLines(statements.map((pl) => pl.purchases)),
@@ -177,8 +177,8 @@ export function businessStatement(business: BusinessProfit): StatementRow[] {
     row('Revenue', 'Counter sales', (pl) => pl.counterCents),
     row('Revenue', 'Product sales', (pl) => pl.productSalesCents),
     row('Revenue', CREDIT_SALES_LABEL, (pl) => pl.creditCents),
-    ...(total.interestCents !== 0
-      ? [row('Revenue', 'Loan interest', (pl) => pl.interestCents)]
+    ...(total.otherIncomeCents !== 0
+      ? [row('Revenue', 'Other income', (pl) => pl.otherIncomeCents)]
       : []),
     row('Revenue', 'Total revenue', (pl) => pl.revenueCents, 'total'),
     row(COGS, 'Stock at cost at the start', (pl) => pl.openingStock.cents),

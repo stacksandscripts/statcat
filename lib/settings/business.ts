@@ -19,11 +19,13 @@ import {
   defaultSettings,
   isAccent,
   isCurrency,
+  isDayEndsHour,
   isLocale,
   NEEDS_STOCK_MESSAGE,
   type Accent,
   type BusinessSettings,
   type CurrencyCode,
+  type DayEndsHour,
   type Features,
   type GramsPerOunce,
   type InvoiceDetails,
@@ -37,6 +39,7 @@ interface SettingsRow {
   currency: string;
   locale: string;
   timezone: string;
+  day_ends_hour: number;
   grams_per_ounce: string;
   accent: string;
   logo_id: number | null;
@@ -54,14 +57,16 @@ interface SettingsRow {
   payment_instructions: string | null;
   invoice_footer: string | null;
   default_tax_rate_id: number | null;
+  prices_include_tax: boolean;
   version: number;
 }
 
-const SELECT_SETTINGS = `SELECT name, short_name, currency, locale, timezone,
+const SELECT_SETTINGS = `SELECT name, short_name, currency, locale, timezone, day_ends_hour,
          grams_per_ounce::text AS grams_per_ounce, accent, logo_id::int AS logo_id,
          feature_packs, feature_stock, feature_credit, feature_loans, invoice_prefix,
          invoice_start, legal_name, address, phone, email, tax_number, payment_instructions,
-         invoice_footer, default_tax_rate_id::int AS default_tax_rate_id, version
+         invoice_footer, default_tax_rate_id::int AS default_tax_rate_id, prices_include_tax,
+         version
     FROM business_settings WHERE id = 1`;
 
 /**
@@ -75,6 +80,7 @@ function fromRow(row: SettingsRow): BusinessSettings {
     !isCurrency(row.currency) ||
     !isLocale(row.locale) ||
     !isAccent(row.accent) ||
+    !isDayEndsHour(row.day_ends_hour) ||
     !gramsPerOunce
   ) {
     throw new Error('The stored business settings hold a value this version does not know.');
@@ -85,6 +91,7 @@ function fromRow(row: SettingsRow): BusinessSettings {
     currency: row.currency,
     locale: row.locale,
     timezone: row.timezone,
+    dayEndsHour: row.day_ends_hour,
     gramsPerOunce,
     accent: row.accent,
     logoId: row.logo_id,
@@ -106,6 +113,7 @@ function fromRow(row: SettingsRow): BusinessSettings {
       invoiceFooter: row.invoice_footer,
     },
     defaultTaxRateId: row.default_tax_rate_id,
+    pricesIncludeTax: row.prices_include_tax,
     version: row.version,
   };
 }
@@ -242,20 +250,24 @@ export async function saveInvoiceDetails(
 }
 
 /**
- * Chooses the sales tax a new invoice starts with, or none (migration 0016).
- * Owner only (SC023); the settings must have been saved once.
+ * Chooses the sales tax a new invoice starts with, or none (migration 0016),
+ * and whether a product's price already has its tax in it (migration 0050).
+ * The second changes sales written from now on: each sale keeps how it was
+ * taxed. Owner only (SC023); the settings must have been saved once.
  */
 export async function saveDefaultTaxRate(
   principal: Principal,
   taxRateId: number | null,
+  pricesIncludeTax: boolean,
   version: number,
 ): Promise<BusinessSettings> {
   if (version === 0) throw new SettingsRefusedError('not_saved');
   return translated(() =>
     withActor(principal, async (client) => {
       const updated = await client.query(
-        'UPDATE business_settings SET default_tax_rate_id = $1 WHERE id = 1 AND version = $2',
-        [taxRateId, version],
+        `UPDATE business_settings SET default_tax_rate_id = $1, prices_include_tax = $2
+          WHERE id = 1 AND version = $3`,
+        [taxRateId, pricesIncludeTax, version],
       );
       if (updated.rowCount !== 1) throw new SettingsRefusedError('stale');
       return readBusinessSettings(client);
@@ -269,6 +281,7 @@ export interface SettingsInput {
   readonly currency: CurrencyCode;
   readonly locale: LocaleCode;
   readonly timezone: string;
+  readonly dayEndsHour: DayEndsHour;
   readonly gramsPerOunce: GramsPerOunce;
   readonly accent: Accent;
 }
@@ -359,21 +372,23 @@ export async function saveBusinessSettings(
         input.timezone,
         String(input.gramsPerOunce),
         input.accent,
+        input.dayEndsHour,
       ];
       const result =
         version === 0
           ? await client.query(
               `INSERT INTO business_settings
-                 (id, name, short_name, currency, locale, timezone, grams_per_ounce, accent)
-               VALUES (1, $1, $2, $3, $4, $5, $6::numeric, $7)
+                 (id, name, short_name, currency, locale, timezone, grams_per_ounce, accent,
+                  day_ends_hour)
+               VALUES (1, $1, $2, $3, $4, $5, $6::numeric, $7, $8)
                ON CONFLICT (id) DO NOTHING`,
               values,
             )
           : await client.query(
               `UPDATE business_settings
                   SET name = $1, short_name = $2, currency = $3, locale = $4, timezone = $5,
-                      grams_per_ounce = $6::numeric, accent = $7
-                WHERE id = 1 AND version = $8`,
+                      grams_per_ounce = $6::numeric, accent = $7, day_ends_hour = $8
+                WHERE id = 1 AND version = $9`,
               [...values, version],
             );
       if (result.rowCount !== 1) throw new SettingsRefusedError('stale');

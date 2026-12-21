@@ -239,6 +239,17 @@ export const businessSettings = pgTable(
     defaultTaxRateId: bigint('default_tax_rate_id', { mode: 'number' }).references(
       (): AnyPgColumn => taxRates.id,
     ),
+    /**
+     * The hour the business's day ends (migration 0048): 0 is midnight. A
+     * club open until 4am sets 6, so a night's takings stay on one day.
+     */
+    dayEndsHour: smallint('day_ends_hour').default(0).notNull(),
+    /**
+     * Whether a product sale's price already has its sales tax in it
+     * (migration 0050), as shelf prices do where VAT or GST is charged. Off,
+     * the tax is added on top, as US sales tax is. Invoices always add it.
+     */
+    pricesIncludeTax: boolean('prices_include_tax').notNull().default(false),
     ...version,
     ...timestamps,
     ...actors,
@@ -262,6 +273,7 @@ export const businessSettings = pgTable(
       sql`${table.locale} ~ '^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$'`,
     ),
     check('business_settings_grams_per_ounce', sql`${table.gramsPerOunce} in (28, 28.35)`),
+    check('business_settings_day_ends_hour', sql`${table.dayEndsHour} between 0 and 11`),
     check(
       'business_settings_invoice_prefix',
       sql`${table.invoicePrefix} = btrim(${table.invoicePrefix}) and char_length(${table.invoicePrefix}) <= 12`,
@@ -898,10 +910,20 @@ export const revenueLines = pgTable(
      * taken under, so changing this changes later days only. Null: none.
      */
     taxRateId: bigint('tax_rate_id', { mode: 'number' }).references((): AnyPgColumn => taxRates.id),
+    /**
+     * Takings held for others, such as tips for staff (migration 0053): in
+     * the till but not the business's revenue. Each day's entry keeps what
+     * its line was when first written. Such a line carries no sales tax.
+     */
+    heldForOthers: boolean('held_for_others').notNull().default(false),
     ...version,
     ...timestamps,
   },
   (table) => [
+    check(
+      'revenue_lines_held_untaxed',
+      sql`not (${table.heldForOthers} and ${table.taxRateId} is not null)`,
+    ),
     uniqueIndex('revenue_lines_shop_key_uq').on(table.shopId, table.normalizedKey),
     // What a day's line amounts point at, so a line from another shop is refused.
     uniqueIndex('revenue_lines_shop_id_uq').on(table.shopId, table.id),
@@ -942,6 +964,18 @@ export const counterRevenueLines = pgTable(
     taxCents: bigint('tax_cents', { mode: 'number' }).generatedAlwaysAs(
       sql`round(amount_cents::numeric * tax_percent / (100 + tax_percent))::bigint`,
     ),
+    /**
+     * Held for others, such as tips (migration 0053): copied from the line
+     * when the entry was first written and kept. Held takings are not
+     * revenue; `revenue_cents` is what of the takings is.
+     */
+    held: boolean('held').notNull().default(false),
+    heldCents: bigint('held_cents', { mode: 'number' }).generatedAlwaysAs(
+      sql`CASE WHEN held THEN amount_cents ELSE 0 END`,
+    ),
+    revenueCents: bigint('revenue_cents', { mode: 'number' }).generatedAlwaysAs(
+      sql`CASE WHEN held THEN 0 ELSE amount_cents - round(amount_cents::numeric * tax_percent / (100 + tax_percent))::bigint END`,
+    ),
     ...version,
     ...timestamps,
     ...actors,
@@ -951,6 +985,10 @@ export const counterRevenueLines = pgTable(
     check(
       'counter_revenue_lines_tax',
       sql`${table.taxPercent} >= 0 and ${table.taxPercent} <= 100 and (${table.taxName} is null) = (${table.taxPercent} = 0)`,
+    ),
+    check(
+      'counter_revenue_lines_held_untaxed',
+      sql`not (${table.held} and ${table.taxPercent} <> 0)`,
     ),
     uniqueIndex('counter_revenue_lines_day_line_uq').on(table.dailyRevenueId, table.lineId),
     index('counter_revenue_lines_date_idx').on(table.businessDate),
@@ -1194,7 +1232,10 @@ export const moneyIn = pgTable(
     ...voiding,
   },
   (table) => [
-    check('money_in_kind', sql`${table.kind} in ('capital', 'borrowed', 'refund', 'other')`),
+    check(
+      'money_in_kind',
+      sql`${table.kind} in ('capital', 'borrowed', 'refund', 'other', 'income')`,
+    ),
     check(
       'money_in_amount',
       sql`${table.amountCents} > 0 and ${table.amountCents} <= 100000000000`,
@@ -1392,8 +1433,8 @@ export const billScheduleSkips = pgTable(
  * What kind of thing a product is, and how it is measured.
  *
  * Every type is the owner's to create; none is seeded. `unit_kind` says
- * whether its products are sold by weight, in grams, or by count, in units,
- * and is fixed once a product uses the type (SC021): changing it would turn
+ * whether its products are sold by weight, in grams, by volume, in
+ * millilitres (migration 0052), or by count, in units, and is fixed once a product uses the type (SC021): changing it would turn
  * every gram of stock into a unit or the other way round.
  */
 export const productTypes = pgTable(
@@ -1416,13 +1457,19 @@ export const productTypes = pgTable(
      */
     measureUnit: text('measure_unit'),
     costUnit: text('cost_unit'),
+    /**
+     * The sales tax a product sale of this type charges off an invoice
+     * (migration 0050), set by the owner. None by default. Each sale keeps
+     * the name and percent it was made under.
+     */
+    taxRateId: bigint('tax_rate_id', { mode: 'number' }).references((): AnyPgColumn => taxRates.id),
   },
   (table) => [
     uniqueIndex('product_types_key_uq').on(table.normalizedKey),
-    check('product_types_unit_kind', sql`${table.unitKind} in ('weight', 'count')`),
+    check('product_types_unit_kind', sql`${table.unitKind} in ('weight', 'volume', 'count')`),
     check(
       'product_types_weight_units',
-      sql`(${table.unitKind} = 'count' and ${table.measureUnit} is null and ${table.costUnit} is null) or (${table.unitKind} = 'weight' and ${table.measureUnit} in ('g', 'kg', 'oz', 'lb') and ${table.costUnit} in ('g', 'kg', 'oz', 'lb'))`,
+      sql`(${table.unitKind} = 'count' and ${table.measureUnit} is null and ${table.costUnit} is null) or (${table.unitKind} = 'weight' and ${table.measureUnit} in ('g', 'kg', 'oz', 'lb') and ${table.costUnit} in ('g', 'kg', 'oz', 'lb')) or (${table.unitKind} = 'volume' and ${table.measureUnit} in ('ml', 'l', 'floz') and ${table.costUnit} in ('ml', 'l', 'floz'))`,
     ),
     check('product_types_text_len', sql`char_length(${table.name}) <= 200`),
   ],
@@ -1740,12 +1787,20 @@ export const stocktakes = pgTable(
       .references(() => shops.id),
     businessDate: date('business_date').notNull(),
     notes: text('notes'),
+    /**
+     * What the count settles a difference with (migration 0049): 'count',
+     * an adjustment with the reason "Recounted"; or 'sales', sales from a
+     * count, where what is gone was sold, given away or damaged, and those
+     * entries are written with it.
+     */
+    kind: text('kind').notNull().default('count'),
     ...version,
     ...idempotency,
     ...timestamps,
     ...actors,
   },
   (table) => [
+    check('stocktakes_kind', sql`${table.kind} in ('count', 'sales')`),
     index('stocktakes_shop_date_idx').on(table.shopId, table.businessDate),
     uniqueIndex('stocktakes_idempotency_uq')
       .on(table.idempotencyKey)
@@ -1774,11 +1829,22 @@ export const stocktakeLines = pgTable(
     countedAmount: numeric('counted_amount', { precision: 14, scale: 3 }).notNull(),
     /** The adjustment that settled the difference; null when there was none. */
     movementId: bigint('movement_id', { mode: 'number' }).references(() => stockMovements.id),
+    /**
+     * Sales from a count (migration 0049): how much of what was gone was
+     * sold, given away (sold at no price) and damaged. Zero on a stocktake.
+     */
+    soldAmount: numeric('sold_amount', { precision: 14, scale: 3 }).notNull().default('0'),
+    givenAmount: numeric('given_amount', { precision: 14, scale: 3 }).notNull().default('0'),
+    damagedAmount: numeric('damaged_amount', { precision: 14, scale: 3 }).notNull().default('0'),
     ...timestamps,
     ...actors,
   },
   (table) => [
     check('stocktake_lines_counted', sql`${table.countedAmount} >= 0`),
+    check(
+      'stocktake_lines_gone',
+      sql`${table.soldAmount} >= 0 and ${table.givenAmount} >= 0 and ${table.damagedAmount} >= 0`,
+    ),
     foreignKey({
       name: 'stocktake_lines_variant_fk',
       columns: [table.variantId, table.productId],
@@ -1886,18 +1952,38 @@ export const bulkSales = pgTable(
     discountCents: bigint('discount_cents', { mode: 'number' }).notNull().default(0),
     /** The cash invoice this is a line of, if any (migration 0008). */
     invoiceId: bigint('invoice_id', { mode: 'number' }).references(() => invoices.id),
-    /** Generated, so an extended total can never drift from its inputs. */
+    /** The sales from a count this was written by, if any (migration 0049). */
+    stocktakeId: bigint('stocktake_id', { mode: 'number' }).references(
+      (): AnyPgColumn => stocktakes.id,
+    ),
+    /**
+     * Generated, so an extended total can never drift from its inputs. It is
+     * always before tax: where the price had the tax in it (migration 0050),
+     * that tax is taken out.
+     */
     lineTotalCents: bigint('line_total_cents', { mode: 'number' }).generatedAlwaysAs(
-      sql`quantity * unit_price_cents - discount_cents`,
+      sql`quantity * unit_price_cents - discount_cents - CASE WHEN tax_included THEN round((quantity::numeric * unit_price_cents - discount_cents) * tax_percent / (100 + tax_percent))::bigint ELSE 0 END`,
     ),
     /**
      * Sales tax on the line (migration 0016): the invoice's percent if the
-     * line is taxable, else 0; always 0 off an invoice. The tax is generated,
-     * rounded half up to the cent per line, and is not revenue.
+     * line is taxable, else 0. Off an invoice (migration 0050), the percent
+     * of its product type's tax, named in tax_name, stamped when the sale is
+     * written. The tax is generated, rounded half up to the cent per line,
+     * and is not revenue: added on top, or the part of a price that had it in
+     * it (tax_included), price x percent / (100 + percent).
      */
     taxPercent: numeric('tax_percent', { precision: 6, scale: 3 }).notNull().default('0'),
+    taxName: text('tax_name'),
+    taxIncluded: boolean('tax_included').notNull().default(false),
+    /**
+     * The tax a charge off an invoice was rung up with (migration 0051): a
+     * service or an item kept out of stock, sold on the day's page. Chosen
+     * on the form, as a charge has no product type; its name and percent are
+     * stamped from it when the charge is written, and kept.
+     */
+    taxRateId: bigint('tax_rate_id', { mode: 'number' }).references(() => taxRates.id),
     taxCents: bigint('tax_cents', { mode: 'number' }).generatedAlwaysAs(
-      sql`round((quantity::numeric * unit_price_cents - discount_cents) * tax_percent / 100)::bigint`,
+      sql`CASE WHEN tax_included THEN round((quantity::numeric * unit_price_cents - discount_cents) * tax_percent / (100 + tax_percent))::bigint ELSE round((quantity::numeric * unit_price_cents - discount_cents) * tax_percent / 100)::bigint END`,
     ),
     ...version,
     ...idempotency,
@@ -1919,16 +2005,27 @@ export const bulkSales = pgTable(
     check('bulk_sales_size_amount_positive', sql`${table.sizeAmount} > 0`),
     check(
       'bulk_sales_tax_percent',
-      sql`${table.taxPercent} >= 0 and ${table.taxPercent} <= 100 and (${table.invoiceId} is not null or ${table.taxPercent} = 0)`,
+      sql`${table.taxPercent} >= 0 and ${table.taxPercent} <= 100 and (${table.invoiceId} is not null or (${table.taxName} is null) = (${table.taxPercent} = 0)) and (${table.invoiceId} is null or (${table.taxName} is null and not ${table.taxIncluded}))`,
     ),
     index('bulk_sales_invoice_idx').on(table.invoiceId),
+    index('bulk_sales_stocktake_idx').on(table.stocktakeId),
     check(
-      'bulk_sales_by_weight',
-      sql`${table.chargeLabel} is not null or ((${table.sizeId} is not null and ${table.priceUnit} is null and ${table.pricePerUnitCents} is null) or (${table.sizeId} is null and ${table.quantity} = 1 and ${table.priceUnit} is not null and ${table.priceUnit} in ('g', 'kg', 'oz', 'lb') and ${table.pricePerUnitCents} is not null and ${table.pricePerUnitCents} >= 0))`,
+      'bulk_sales_stocktake_off_invoice',
+      sql`${table.stocktakeId} is null or ${table.invoiceId} is null`,
     ),
     check(
+      'bulk_sales_by_weight',
+      sql`${table.chargeLabel} is not null or ((${table.sizeId} is not null and ${table.priceUnit} is null and ${table.pricePerUnitCents} is null) or (${table.sizeId} is null and ${table.quantity} = 1 and ${table.priceUnit} is not null and ${table.priceUnit} in ('g', 'kg', 'oz', 'lb', 'ml', 'l', 'floz') and ${table.pricePerUnitCents} is not null and ${table.pricePerUnitCents} >= 0))`,
+    ),
+    check(
+      // A charge was only ever on an invoice until migration 0051 let one be
+      // sold on the day's page.
       'bulk_sales_charge',
-      sql`(${table.chargeLabel} is null and ${table.productId} is not null and ${table.brandId} is not null and ${table.varietyId} is not null and ${table.sizeLabel} is not null and ${table.sizeAmount} is not null) or (${table.chargeLabel} is not null and ${table.chargeLabel} = btrim(${table.chargeLabel}) and length(${table.chargeLabel}) between 1 and 80 and ${table.invoiceId} is not null and ${table.productId} is null and ${table.brandId} is null and ${table.varietyId} is null and ${table.variantId} is null and ${table.sizeId} is null and ${table.sizeLabel} is null and ${table.sizeAmount} is null and ${table.priceUnit} is null and ${table.pricePerUnitCents} is null and ${table.unitCostCents} is null)`,
+      sql`(${table.chargeLabel} is null and ${table.productId} is not null and ${table.brandId} is not null and ${table.varietyId} is not null and ${table.sizeLabel} is not null and ${table.sizeAmount} is not null) or (${table.chargeLabel} is not null and ${table.chargeLabel} = btrim(${table.chargeLabel}) and length(${table.chargeLabel}) between 1 and 80 and ${table.productId} is null and ${table.brandId} is null and ${table.varietyId} is null and ${table.variantId} is null and ${table.sizeId} is null and ${table.sizeLabel} is null and ${table.sizeAmount} is null and ${table.priceUnit} is null and ${table.pricePerUnitCents} is null and ${table.unitCostCents} is null)`,
+    ),
+    check(
+      'bulk_sales_tax_rate',
+      sql`${table.taxRateId} is null or (${table.chargeLabel} is not null and ${table.invoiceId} is null)`,
     ),
     foreignKey({
       name: 'bulk_sales_variant_fk',
@@ -2383,7 +2480,7 @@ export const deferredSales = pgTable(
     index('deferred_sales_invoice_idx').on(table.invoiceId),
     check(
       'deferred_sales_by_weight',
-      sql`${table.chargeLabel} is not null or ((${table.sizeId} is not null and ${table.priceUnit} is null and ${table.pricePerUnitCents} is null) or (${table.sizeId} is null and ${table.quantity} = 1 and ${table.priceUnit} is not null and ${table.priceUnit} in ('g', 'kg', 'oz', 'lb') and ${table.pricePerUnitCents} is not null and ${table.pricePerUnitCents} > 0))`,
+      sql`${table.chargeLabel} is not null or ((${table.sizeId} is not null and ${table.priceUnit} is null and ${table.pricePerUnitCents} is null) or (${table.sizeId} is null and ${table.quantity} = 1 and ${table.priceUnit} is not null and ${table.priceUnit} in ('g', 'kg', 'oz', 'lb', 'ml', 'l', 'floz') and ${table.pricePerUnitCents} is not null and ${table.pricePerUnitCents} > 0))`,
     ),
     check(
       'deferred_sales_charge',

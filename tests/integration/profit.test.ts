@@ -12,6 +12,7 @@ import {
 } from '@/lib/revenue/stock-categories';
 import { deleteOrphanTestAudit, deleteUnreferencedLookups } from './cleanup';
 import { testPayee } from './payees';
+import { addUser } from '../fixtures/users';
 
 /**
  * Profit and loss (migration 0031), against its own shop so every total is
@@ -35,16 +36,8 @@ const userIds: string[] = [];
 let businessOwner: Principal;
 let admin: Principal;
 
-async function makeUser(role: Principal['role']): Promise<Principal> {
-  const email = `profit-${randomUUID()}@authtest.local`;
-  const { rows } = await owner.query<{ id: string }>(
-    `INSERT INTO app_users (email, role, status) VALUES ($1, $2, 'active') RETURNING id`,
-    [email, role],
-  );
-  const id = rows[0]!.id;
-  userIds.push(id);
-  return { id, email, displayName: null, role, status: 'active', mustChangePassword: false };
-}
+const makeUser = (role: Principal['role']): Promise<Principal> =>
+  addUser(owner, 'profit', role, userIds);
 
 async function category(name: string, extra = ''): Promise<number> {
   const { rows } = await owner.query<{ id: number }>(

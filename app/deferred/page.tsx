@@ -15,7 +15,7 @@ import {
   goodsLabel,
   type UnitFormat,
   type UnitKind,
-  type WeightUnit,
+  type MeasureUnit,
 } from '@/lib/products';
 import { businessToday } from '@/lib/reporting/today';
 import { formatCents } from '@/lib/money';
@@ -86,10 +86,10 @@ function goodsOf(
     quantity: number;
     sizeLabel: string;
     sizeAmount: number;
-    priceUnit?: WeightUnit | null;
+    priceUnit?: MeasureUnit | null;
     unitKind: UnitKind;
-    measureUnit?: WeightUnit | null;
-    costUnit?: WeightUnit | null;
+    measureUnit?: MeasureUnit | null;
+    costUnit?: MeasureUnit | null;
     brandName: string;
     varietyName: string;
     typeName: string;

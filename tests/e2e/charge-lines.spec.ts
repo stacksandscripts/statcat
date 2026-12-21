@@ -1,25 +1,16 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { farFutureDate } from './dates';
 import { confirmFinancialEntry, openFinancialForm } from './financial-actions';
-import { signInShop } from './shop-choice';
 import { ADMIN_EMAIL } from './seed-users';
 import { E2E_PRODUCT_LABEL } from './product';
+import { signIn as signInAs } from './sign-in';
 
 /**
  * Charges on invoices (migration 0017): delivery, a service or a fee, billed
  * beside the goods, taking no stock. Every name and figure is invented.
  */
 
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
-async function signIn(page: Page): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(ADMIN_EMAIL);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
-}
+const signIn = (page: Page): Promise<void> => signInAs(page, ADMIN_EMAIL);
 
 async function fillGoods(line: Locator, quantity: string, price: string): Promise<void> {
   const product = line.getByLabel('Product', { exact: true });

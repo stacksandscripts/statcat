@@ -8,11 +8,11 @@ import { isEntryKind, KIND_NAME, type EntryKind } from '@/lib/corrections/kinds'
 import { listCorrections } from '@/lib/corrections/log';
 import { parseCorrection } from '@/lib/corrections/parse';
 import { normalizeKey } from '@/lib/normalize';
-import { amountText, goodsLabel, productLabel } from '@/lib/products';
+import { amountText, baseUnitOf, goodsLabel, productLabel } from '@/lib/products';
 import { getCategoryBreakdown, getExpenseEntries } from '@/lib/reporting/expenses';
 import { getProfitAndLoss } from '@/lib/reporting/profit';
 import { getReport, isGrouping, type Grouping } from '@/lib/reporting/queries';
-import { addDays, daysBetween, isValidDate } from '@/lib/reporting/range';
+import { addDays, daysInRange, isValidDate } from '@/lib/reporting/range';
 import { todayIn } from '@/lib/reporting/today-in';
 import { getBillsOwed } from '@/lib/revenue/bills';
 import { getDeferredTotals, getOutstandingByBuyer } from '@/lib/revenue/deferred';
@@ -20,7 +20,9 @@ import { listInvoices } from '@/lib/revenue/invoices';
 import { getLoanTotals } from '@/lib/revenue/loans';
 import { listPayees } from '@/lib/revenue/payees';
 import { listStockMovements, listProducts } from '@/lib/revenue/products';
+import { listRevenueLines } from '@/lib/revenue/lines';
 import { getDay, listExpenseCategories } from '@/lib/revenue/queries';
+import { getTillCheck, listTillChecks } from '@/lib/revenue/till-check';
 import { expenseInput } from '@/lib/revenue/schemas';
 import { ENTRY_KINDS, search } from '@/lib/search/queries';
 import type { Shop } from '@/lib/shops/shops';
@@ -29,6 +31,7 @@ import type { ClaudeScope } from './keys';
 import { SERVICE_INSTRUCTIONS } from './guide';
 import { DraftError, draftPath, listDrafts, makeDraft, type Draft } from './drafts';
 import { getKeyBankView, getShopPay } from './reads';
+import { centsToDecimal } from '@/lib/money';
 
 /**
  * What Claude can ask Statcat, all of it read-only.
@@ -124,6 +127,13 @@ export function entryRef(kind: EntryKind, id: number): string {
   return `${kind}/${id}`;
 }
 
+/** A till's count against what it should hold, in a word, as the day page says it. */
+export function tillResult(differenceCents: number): 'over' | 'short' | 'balanced' {
+  if (differenceCents > 0) return 'over';
+  if (differenceCents < 0) return 'short';
+  return 'balanced';
+}
+
 export function parseEntryRef(raw: string): { kind: EntryKind; id: number } {
   const match = /^([a-z-]+)\/([1-9][0-9]{0,15})$/.exec(raw.trim());
   if (!match || !isEntryKind(match[1])) {
@@ -186,14 +196,14 @@ export function checkRange(from: string, to: string): void {
     throw new ToolRefusal('Give dates as YYYY-MM-DD.');
   }
   if (from > to) throw new ToolRefusal('The range starts after it ends.');
-  if (daysBetween(from, to) + 1 > MAX_RANGE_DAYS) {
+  if (daysInRange(from, to) > MAX_RANGE_DAYS) {
     throw new ToolRefusal(`Ask about at most ${MAX_RANGE_DAYS} days at a time.`);
   }
 }
 
 /** Day for short ranges, week for up to six months, month after that. */
 export function groupingFor(from: string, to: string): Grouping {
-  const days = daysBetween(from, to) + 1;
+  const days = daysInRange(from, to);
   if (days <= 31) return 'day';
   if (days <= 186) return 'week';
   return 'month';
@@ -224,7 +234,7 @@ export function buildClaudeServer(ctx: ClaudeContext): McpServer {
     { name: 'statcat', version: '1.0.0' },
     { instructions: SERVICE_INSTRUCTIONS },
   );
-  const today = todayIn(ctx.settings.timezone);
+  const today = todayIn(ctx.settings.timezone, new Date(), ctx.settings.dayEndsHour);
   const seesPay = ctx.grant.scopes.includes('pay');
   const format = { locale: ctx.settings.locale, gramsPerOunce: ctx.settings.gramsPerOunce };
 
@@ -327,7 +337,7 @@ export function buildClaudeServer(ctx: ClaudeContext): McpServer {
     {
       title: 'Report for a range',
       description:
-        'Revenue, expenses and net for a shop over a range, by period, with expenses by category, top products and sales tax collected. Grouping defaults to day for up to a month, week up to six months, month beyond.',
+        'Revenue, expenses and net for a shop over a range, by period, with expenses by category, top products, sales tax collected, takings held for others by line (such as tips; not revenue) and the till checks in the range. Grouping defaults to day for up to a month, week up to six months, month beyond.',
       inputSchema: z.object({
         shop: shopArg,
         from: dateArg,
@@ -349,8 +359,28 @@ export function buildClaudeServer(ctx: ClaudeContext): McpServer {
             args.grouping && isGrouping(args.grouping)
               ? args.grouping
               : groupingFor(args.from, args.to);
-          const report = await getReport(shopId!, args.from, args.to, grouping);
-          return { rows: report.periods.length, body: { shopId, ...report } };
+          const [report, checks] = await Promise.all([
+            getReport(shopId!, args.from, args.to, grouping),
+            listTillChecks(shopId!, args.from, args.to),
+          ]);
+          const sum = (pick: (check: (typeof checks)[number]) => number) =>
+            checks.reduce((total, check) => total + pick(check), 0);
+          const netCents = sum((check) => check.differenceCents);
+          return {
+            rows: report.periods.length,
+            body: {
+              shopId,
+              ...report,
+              tillChecks: {
+                daysChecked: checks.length,
+                daysOverOrShort: checks.filter((check) => check.differenceCents !== 0).length,
+                expectedCents: sum((check) => check.expectedCents),
+                countedCents: sum((check) => check.countedCents),
+                netDifferenceCents: netCents,
+                result: tillResult(netCents),
+              },
+            },
+          };
         },
       ),
   );
@@ -360,7 +390,7 @@ export function buildClaudeServer(ctx: ClaudeContext): McpServer {
     {
       title: 'One day in a shop',
       description:
-        'Everything recorded for a shop on one day: counter revenue, product sales, credit payments received, returns, expenses, totals, and whether the day is closed.',
+        'Everything recorded for a shop on one day: counter takings by line (with the sales tax in them and what is held for others, such as tips, which is not revenue), product sales, credit payments received, returns, expenses, the till check if the till was counted, totals, and whether the day is closed.',
       inputSchema: z.object({ shop: shopArg, date: dateArg }),
       annotations: READ_ONLY,
     },
@@ -373,7 +403,17 @@ export function buildClaudeServer(ctx: ClaudeContext): McpServer {
           return { shopId: resolveShop(ctx, args.shop).id, from: args.date, to: args.date };
         },
         async ({ shopId }) => {
-          const day = await getDay(shopId!, args.date);
+          const [day, lines, till] = await Promise.all([
+            getDay(shopId!, args.date),
+            listRevenueLines(shopId!, { from: args.date, to: args.date }),
+            getTillCheck(shopId!, args.date),
+          ]);
+          const lineName = new Map(lines.map((line) => [line.id, line.name]));
+          const counterLines = day.counterRevenue?.lines ?? [];
+          const heldForOthersCents = counterLines.reduce(
+            (sum, line) => sum + Number(line.heldCents),
+            0,
+          );
           const body = {
             shopId,
             date: day.businessDate,
@@ -381,8 +421,31 @@ export function buildClaudeServer(ctx: ClaudeContext): McpServer {
             counterRevenue: day.counterRevenue
               ? {
                   entry: entryRef('counter', day.counterRevenue.id),
+                  // What the till took: revenue is this less the tax in it
+                  // and less what is held for others (totals.counterRevenueCents).
                   amountCents: day.counterRevenue.amountCents,
                   notes: day.counterRevenue.notes,
+                  lines: counterLines.map((line) => ({
+                    line: lineName.get(line.lineId) ?? null,
+                    takingsCents: line.amountCents,
+                    taxCents: Number(line.taxCents),
+                    heldForOthers: Number(line.heldCents) > 0,
+                    heldCents: Number(line.heldCents),
+                  })),
+                }
+              : null,
+            // The cash counted against what the till should hold (start +
+            // taken - paid out). It measures the till and is in no figure.
+            tillCheck: till
+              ? {
+                  startCents: till.floatCents,
+                  cashTakenCents: till.cashInCents,
+                  paidOutCents: till.cashOutCents,
+                  expectedCents: till.expectedCents,
+                  countedCents: till.countedCents,
+                  differenceCents: till.differenceCents,
+                  result: tillResult(till.differenceCents),
+                  notes: till.notes,
                 }
               : null,
             productSales: day.bulkSales.map((sale) => ({
@@ -411,9 +474,10 @@ export function buildClaudeServer(ctx: ClaudeContext): McpServer {
             })),
             totals: {
               counterRevenueCents: day.counterRevenueCents,
+              heldForOthersCents,
               productSalesCents: day.bulkRevenueCents,
               creditReceivedCents: day.deferredRevenueCents,
-              interestCents: day.interestRevenueCents,
+              otherIncomeCents: day.otherIncomeCents,
               revenueCents: day.totalRevenueCents,
               expensesCents: day.expensesCents,
               netCents: day.netCents,
@@ -630,7 +694,7 @@ export function buildClaudeServer(ctx: ClaudeContext): McpServer {
                 type: product.typeName,
                 onHand: amountText(product.onHand, product, format),
                 onHandBase: product.onHand,
-                baseUnit: product.unitKind === 'count' ? 'unit' : 'g',
+                baseUnit: product.unitKind === 'count' ? 'unit' : baseUnitOf(product.unitKind),
                 variants: (product.variants ?? []).map((variant) => ({
                   label: variant.label,
                   onHand: amountText(variant.onHand, product, format),
@@ -950,7 +1014,7 @@ export function buildClaudeServer(ctx: ClaudeContext): McpServer {
           // here, to the assistant, and not to the person who opens the draft.
           const checked = expenseInput.safeParse({
             businessDate: args.date,
-            amountCents: (args.amountCents / 100).toFixed(2),
+            amountCents: centsToDecimal(args.amountCents),
             categoryId: category.id,
             payeeId: payee.id,
             notes: args.notes ?? '',

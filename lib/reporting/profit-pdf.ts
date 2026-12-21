@@ -16,9 +16,9 @@ import {
   pdfMoney,
 } from '@/lib/pdf/kit';
 import { roomLeft } from '@/lib/pdf/table';
-import { addDays, daysBetween } from './range';
+import { addDays, daysInRange } from './range';
 import { formatDay, formatSpan } from './days';
-import { change, percentText } from './pdf-summary';
+import { change, fractionText, changeText } from './pdf-summary';
 import {
   CREDIT_SALES_LABEL,
   MONEY_IN_LINE_LABELS,
@@ -53,7 +53,7 @@ export function buildProfitPdf(
     createdAt: context.generatedAt,
   });
   const width = contentWidth(doc);
-  const days = daysBetween(pl.from, pl.to);
+  const days = daysInRange(pl.from, pl.to);
 
   // --- Header ---------------------------------------------------------------
   const top = doc.y;
@@ -155,7 +155,7 @@ export function buildProfitPdf(
     const delta = change(cents, before);
     const sub =
       delta !== null && before !== null
-        ? `${delta >= 0 ? '▲' : '▼'} ${percentText(delta)} vs ${money(before)}`
+        ? `${delta >= 0 ? '▲' : '▼'} ${fractionText(delta)} vs ${money(before)}`
         : (note ?? '');
     doc
       .font(FONT.body)
@@ -260,8 +260,8 @@ export function buildProfitPdf(
   row('Counter sales', pl.counterCents, previous?.counterCents ?? null);
   row('Product sales', pl.productSalesCents, previous?.productSalesCents ?? null);
   row(CREDIT_SALES_LABEL, pl.creditCents, previous?.creditCents ?? null);
-  if (pl.interestCents !== 0 || (previous && previous.interestCents !== 0)) {
-    row('Loan interest', pl.interestCents, previous?.interestCents ?? null);
+  if (pl.otherIncomeCents !== 0 || (previous && previous.otherIncomeCents !== 0)) {
+    row('Other income', pl.otherIncomeCents, previous?.otherIncomeCents ?? null);
   }
   row('Total revenue', pl.revenueCents, previous?.revenueCents ?? null, 'total');
 
@@ -391,9 +391,4 @@ export function buildProfitPdf(
     logo: context.logo,
   });
   return finished;
-}
-
-function changeText(delta: number | null): string {
-  if (delta === null) return '—';
-  return `${delta >= 0 ? '+' : '−'}${percentText(delta)}`;
 }

@@ -152,3 +152,19 @@ export function sumCents(values: readonly number[]): number {
   }
   return total;
 }
+
+/**
+ * Integer cents as a plain decimal with two places and no symbol: 123450 is
+ * "1234.50", -150 is "-1.50". What a money field is refilled with and what a
+ * spreadsheet reads as a number. Whole-number arithmetic throughout: this was
+ * written a dozen ways across the forms, some through a float and some that
+ * printed "-1.-50" for a negative amount.
+ */
+export function centsToDecimal(cents: number): string {
+  if (!Number.isInteger(cents)) {
+    throw new TypeError(`centsToDecimal expects integer cents, received ${cents}`);
+  }
+  const sign = cents < 0 ? '-' : '';
+  const abs = Math.abs(cents);
+  return `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;
+}

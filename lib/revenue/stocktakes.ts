@@ -1,7 +1,7 @@
 import { withActor } from '@/lib/db/tx';
 import { getPool } from '@/lib/db/client';
 import { require_, type Principal } from '@/lib/auth/authorize';
-import type { UnitKind, WeightUnit } from '@/lib/products';
+import type { UnitKind, MeasureUnit } from '@/lib/products';
 import { EntryNotFoundAfterRetryError, translateDatabaseError } from './errors';
 import { baseAmount, productForSale } from './product-cost';
 import type { StocktakeInput } from './schemas';
@@ -71,6 +71,8 @@ export interface StocktakeSummary {
   readonly id: number;
   readonly businessDate: string;
   readonly notes: string | null;
+  /** 'count' for a stocktake, 'sales' for sales from a count (migration 0049). */
+  readonly kind: 'count' | 'sales';
   readonly createdByName: string | null;
   readonly lineCount: number;
   /** Lines whose count differed from the books. */
@@ -103,10 +105,12 @@ export async function stockOnHandOn(shopId: number, date: string): Promise<Map<s
 /** A shop's counts, newest first. */
 export async function listStocktakes(shopId: number, limit = 20): Promise<StocktakeSummary[]> {
   const { rows } = await getPool().query<StocktakeSummary>(
-    `SELECT s.id::int, s.business_date::text AS "businessDate", s.notes,
+    `SELECT s.id::int, s.business_date::text AS "businessDate", s.notes, s.kind,
             coalesce(u.display_name, u.email) AS "createdByName",
             count(l.id)::int AS "lineCount",
-            count(l.id) FILTER (WHERE l.counted_amount <> l.expected_amount)::int AS differences
+            count(l.id) FILTER (WHERE l.counted_amount <> l.expected_amount
+                                 OR l.sold_amount + l.given_amount + l.damaged_amount <> 0)::int
+              AS differences
        FROM stocktakes s
        LEFT JOIN stocktake_lines l ON l.stocktake_id = s.id
        LEFT JOIN app_users u ON u.id = s.created_by
@@ -122,11 +126,15 @@ export async function listStocktakes(shopId: number, limit = 20): Promise<Stockt
 export interface StocktakeLine {
   readonly productLabel: string;
   readonly unitKind: UnitKind;
-  readonly measureUnit: WeightUnit | null;
-  readonly costUnit: WeightUnit | null;
+  readonly measureUnit: MeasureUnit | null;
+  readonly costUnit: MeasureUnit | null;
   /** In the product's base unit. */
   readonly expected: number;
   readonly counted: number;
+  /** Sales from a count (migration 0049): what of the rest was sold, given away, damaged. */
+  readonly sold: number;
+  readonly given: number;
+  readonly damaged: number;
   /** Whether the adjustment it wrote still stands (it may have been voided since). */
   readonly settled: boolean;
 }
@@ -139,12 +147,20 @@ export async function getStocktake(
   const head = (await listStocktakesById(shopId, id))[0];
   if (!head) return null;
   const { rows } = await getPool().query<
-    Omit<StocktakeLine, 'expected' | 'counted'> & { expected: string; counted: string }
+    Omit<StocktakeLine, 'expected' | 'counted' | 'sold' | 'given' | 'damaged'> & {
+      expected: string;
+      counted: string;
+      sold: string;
+      given: string;
+      damaged: string;
+    }
   >(
     `SELECT concat_ws(' · ', b.name, v.canonical_name) || ' (' || t.name || ')'
               || coalesce(' · ' || pv.label, '') AS "productLabel",
             t.unit_kind AS "unitKind", t.measure_unit AS "measureUnit", t.cost_unit AS "costUnit",
             l.expected_amount::text AS expected, l.counted_amount::text AS counted,
+            l.sold_amount::text AS sold, l.given_amount::text AS given,
+            l.damaged_amount::text AS damaged,
             (m.id IS NOT NULL AND m.voided_at IS NULL) AS settled
        FROM stocktake_lines l
        JOIN products p ON p.id = l.product_id
@@ -154,7 +170,9 @@ export async function getStocktake(
        LEFT JOIN product_variants pv ON pv.id = l.variant_id
        LEFT JOIN stock_movements m ON m.id = l.movement_id
       WHERE l.stocktake_id = $1
-      ORDER BY l.counted_amount = l.expected_amount, b.name, v.canonical_name, pv.label`,
+      ORDER BY l.counted_amount = l.expected_amount,
+               l.sold_amount + l.given_amount + l.damaged_amount = 0,
+               b.name, v.canonical_name, pv.label`,
     [id],
   );
   return {
@@ -163,17 +181,21 @@ export async function getStocktake(
       ...row,
       expected: Number(row.expected),
       counted: Number(row.counted),
+      sold: Number(row.sold),
+      given: Number(row.given),
+      damaged: Number(row.damaged),
     })),
   };
 }
 
 async function listStocktakesById(shopId: number, id: number): Promise<StocktakeSummary[]> {
   const { rows } = await getPool().query<StocktakeSummary>(
-    `SELECT s.id::int, s.business_date::text AS "businessDate", s.notes,
+    `SELECT s.id::int, s.business_date::text AS "businessDate", s.notes, s.kind,
             coalesce(u.display_name, u.email) AS "createdByName",
             (SELECT count(*) FROM stocktake_lines l WHERE l.stocktake_id = s.id)::int AS "lineCount",
             (SELECT count(*) FROM stocktake_lines l
-              WHERE l.stocktake_id = s.id AND l.counted_amount <> l.expected_amount)::int
+              WHERE l.stocktake_id = s.id AND (l.counted_amount <> l.expected_amount
+                     OR l.sold_amount + l.given_amount + l.damaged_amount <> 0))::int
               AS differences
        FROM stocktakes s
        LEFT JOIN app_users u ON u.id = s.created_by

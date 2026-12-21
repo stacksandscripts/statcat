@@ -16,6 +16,7 @@ import { getDay, getRecentDays } from '@/lib/revenue/queries';
 import { getReport } from '@/lib/reporting/queries';
 import { withActor } from '@/lib/db/tx';
 import { deleteAuthEvents, deleteOrphanTestAudit } from './cleanup';
+import { addUser } from '../fixtures/users';
 
 /**
  * Counter revenue counted in lines, as South counts Window and Floor.
@@ -43,22 +44,8 @@ function nextDate(): string {
   return new Date(Date.UTC(2153, 0, 1) + counter * 86_400_000).toISOString().slice(0, 10);
 }
 
-async function makeUser(role: 'member' | 'admin'): Promise<Principal> {
-  const email = `lines-${randomUUID()}@authtest.local`;
-  const { rows } = await owner.query<{ id: string }>(
-    `INSERT INTO app_users (email, role, status) VALUES ($1, $2, 'active') RETURNING id`,
-    [email, role],
-  );
-  users.push(rows[0]!.id);
-  return {
-    id: rows[0]!.id,
-    email,
-    displayName: null,
-    role,
-    status: 'active',
-    mustChangePassword: false,
-  };
-}
+const makeUser = (role: 'member' | 'admin'): Promise<Principal> =>
+  addUser(owner, 'lines', role, users);
 
 async function makeShop(name: string): Promise<number> {
   const { rows } = await owner.query<{ id: string }>(
@@ -150,7 +137,7 @@ describe('a shop that counts in lines', () => {
     const day = await getDay(shop, date);
     expect(day.counterRevenueCents).toBe(150_000);
     expect(day.counterRevenue!.lines).toEqual(
-      lines.map((line) => ({ ...line, taxCents: 0, taxPercent: 0 })),
+      lines.map((line) => ({ ...line, taxCents: 0, taxPercent: 0, heldCents: 0 })),
     );
   });
 

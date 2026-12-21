@@ -4,7 +4,7 @@ import { Pool } from 'pg';
 import { formatCents } from '../../lib/money';
 import { farFutureDate } from './dates';
 import { E2E_PAYEE } from './payee';
-import { signInShop } from './shop-choice';
+import { signIn } from './sign-in';
 
 /**
  * Finding an entry again, as someone actually would.
@@ -19,8 +19,6 @@ import { signInShop } from './shop-choice';
  */
 
 const MEMBER_EMAIL = process.env.E2E_MEMBER_EMAIL ?? 'e2e-member@authtest.local';
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
 const RUN = Date.now() % 900;
 let counter = 0;
 function nextDate(): string {
@@ -31,15 +29,6 @@ function nextDate(): string {
 /** A word no other run, and no real note, will contain. */
 function token(): string {
   return `zephyrine${RUN}${counter}`;
-}
-
-async function signIn(page: Page, email: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await expect(page).toHaveURL('/');
 }
 
 async function searchFor(page: Page, words: string): Promise<void> {

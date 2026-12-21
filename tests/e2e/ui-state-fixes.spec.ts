@@ -2,10 +2,10 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { farFutureDate } from './dates';
 import { confirmFinancialEntry, openFinancialForm } from './financial-actions';
-import { signInShop } from './shop-choice';
 import { ADMIN_EMAIL, OWNER_EMAIL } from './seed-users';
 import { choosePayee } from './payee';
 import { E2E_PRODUCT_LABEL } from './product';
+import { signIn as signInAs } from './sign-in';
 
 /**
  * What a form shows after the server has answered: a saved choice stays
@@ -14,16 +14,7 @@ import { E2E_PRODUCT_LABEL } from './product';
  * reviewed form is not itself reviewed. Every name and figure is invented.
  */
 
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
-async function signIn(page: Page, email: string = ADMIN_EMAIL): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
-}
+const signIn = (page: Page, email: string = ADMIN_EMAIL): Promise<void> => signInAs(page, email);
 
 /** Fills one line of an invoice with the test product, by size. */
 async function fillLine(line: Locator, quantity: string, price: string): Promise<void> {

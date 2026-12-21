@@ -35,7 +35,7 @@ function totalsOf(days: DaySummary[], counter: CounterColumn[]) {
       weight: sum.weight + day.bulkRevenueCents,
       revenue: sum.revenue + day.totalRevenueCents,
       credit: sum.credit + day.deferredRevenueCents,
-      interest: sum.interest + day.interestRevenueCents,
+      interest: sum.interest + day.otherIncomeCents,
       expenses: sum.expenses + day.expensesCents,
       net: sum.net + day.netCents,
     }),
@@ -243,8 +243,8 @@ export default async function HomePage() {
                     formatCents(day.deferredRevenueCents, business),
                   ),
                   interest: quiet(
-                    day.interestRevenueCents,
-                    formatCents(day.interestRevenueCents, business),
+                    day.otherIncomeCents,
+                    formatCents(day.otherIncomeCents, business),
                   ),
                   revenue: quiet(
                     day.totalRevenueCents,

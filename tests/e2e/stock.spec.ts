@@ -2,10 +2,11 @@ import { openFinancialForm } from './financial-actions';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { farFutureDate } from './dates';
-import { changeShop, chooseShop, signInShop } from './shop-choice';
+import { changeShop, chooseShop } from './shop-choice';
 import { FIRST_SHOP, SECOND_SHOP } from './global-setup';
 import { MEMBER_EMAIL, OWNER_EMAIL } from './seed-users';
 import { chooseSize, E2E_PRODUCT } from './product';
+import { signIn } from './sign-in';
 
 /**
  * Products and their stock (migrations 0034 and 0001), as staff and the
@@ -20,15 +21,6 @@ import { chooseSize, E2E_PRODUCT } from './product';
 const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
 
 const nextDate = () => farFutureDate('daily-workflow');
-
-async function signIn(page: Page, email: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
-}
 
 /** A product of this test's own, added from the form's "not listed" link. */
 async function addProductInline(page: Page, form: Locator, strain: string): Promise<void> {
@@ -83,7 +75,7 @@ test('stock is received a pound at a time, and a sale takes it out', async ({ pa
   await expect(receive.getByLabel('Grams received')).toHaveValue('672');
   await receive.getByRole('button', { name: /^Receive stock/ }).click();
   await expect(receive.getByRole('status')).toContainText(
-    `Received 672 g of Inline Supply · ${strain}`,
+    `Receipt of 672 g of Inline Supply · ${strain}`,
   );
   await expect(receive.getByLabel('Cost per pound')).toHaveCount(0);
   await page
@@ -366,7 +358,7 @@ test('a type sold by count is added, and its product is costed and sold each', a
   await receive.getByLabel('Units received').fill('5');
   await receive.getByRole('button', { name: /^Receive stock/ }).click();
   await expect(receive.getByRole('status')).toContainText(
-    `Received 5 units of Killco · ${name} (${typeName})`,
+    `Receipt of 5 units of Killco · ${name} (${typeName})`,
   );
   await page
     .getByRole('dialog', { name: 'Receive stock', exact: true })
@@ -460,7 +452,7 @@ test('a type sold by count gets a case of 12, received and sold a case at a time
   await expect(receive.getByLabel('Units received')).toHaveValue('36');
   await receive.getByRole('button', { name: /^Receive stock/ }).click();
   await expect(receive.getByRole('status')).toContainText(
-    `Received 36 units of Hillside Farm · ${name} (${typeName})`,
+    `Receipt of 36 units of Hillside Farm · ${name} (${typeName})`,
   );
   await page
     .getByRole('dialog', { name: 'Receive stock', exact: true })
@@ -534,7 +526,7 @@ test('a type sold by the kilogram is received, shown and costed in kilograms', a
   await receive.getByLabel('Kilograms received').fill('2500.5');
   await receive.getByRole('button', { name: /^Receive stock/ }).click();
   await expect(receive.getByRole('status')).toContainText(
-    `Received 2500.5 kg of Valley Farm · ${name} (${typeName})`,
+    `Receipt of 2500.5 kg of Valley Farm · ${name} (${typeName})`,
   );
   await page
     .getByRole('dialog', { name: 'Receive stock', exact: true })
@@ -598,7 +590,7 @@ test('a bird is sold by its weight on the scale, rounded half up to the cent', a
   await receive.getByLabel('Date received').fill(date);
   await receive.getByLabel('Kilograms received').fill('50');
   await receive.getByRole('button', { name: /^Receive stock/ }).click();
-  await expect(receive.getByRole('status')).toContainText('Received 50 kg');
+  await expect(receive.getByRole('status')).toContainText('Receipt of 50 kg');
 
   await page.goto(`/days/${date}`);
   await openFinancialForm(page, 'Add a product sale');

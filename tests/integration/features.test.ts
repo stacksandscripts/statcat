@@ -199,6 +199,7 @@ describe('switching features', () => {
         currency: 'USD',
         locale: 'en-US',
         timezone: 'America/Chicago',
+        dayEndsHour: 0,
         gramsPerOunce: 28,
         accent: 'sage',
       },

@@ -17,6 +17,8 @@ import {
   ACCENTS,
   CURRENCIES,
   FEATURES,
+  DAY_END_HOURS,
+  dayEndLabel,
   GRAMS_PER_OUNCE_OPTIONS,
   LOCALES,
   NAME_MAX,
@@ -29,25 +31,9 @@ import { ConfirmAction } from '@/components/confirm-action';
 import { logoForUpload } from '@/components/logo-png';
 import { useKeptForm } from '@/components/use-kept-form';
 import { FieldError } from '@/components/field-error';
+import { Feedback } from '@/components/feedback';
 
 const EMPTY: SettingsFormState = {};
-
-function Feedback({ state }: { state: SettingsFormState }) {
-  return (
-    <>
-      {state.error ? (
-        <p className="error" role="alert">
-          {state.error}
-        </p>
-      ) : null}
-      {state.notice ? (
-        <p className="notice" role="status">
-          {state.notice}
-        </p>
-      ) : null}
-    </>
-  );
-}
 
 function SettingsFieldError({ state, name }: { state: SettingsFormState; name: string }) {
   return <FieldError message={state.fieldErrors?.[name]} name={name} />;
@@ -184,6 +170,27 @@ export function SettingsForm({
               Decides which day “today” is, and the times shown beside entries.
             </p>
             <SettingsFieldError state={state} name="timezone" />
+          </div>
+          <div className="field">
+            <label htmlFor="settings-day-ends">The day ends at</label>
+            <select
+              id="settings-day-ends"
+              name="dayEndsHour"
+              defaultValue={String(settings.dayEndsHour)}
+              disabled={pending}
+              aria-describedby="settings-day-ends-help"
+            >
+              {DAY_END_HOURS.map((hour) => (
+                <option key={hour} value={String(hour)}>
+                  {dayEndLabel(hour)}
+                </option>
+              ))}
+            </select>
+            <p id="settings-day-ends-help" className="muted small">
+              For a business open past midnight. At 6:00 am, a sale entered at 4 am still belongs to
+              the night before.
+            </p>
+            <SettingsFieldError state={state} name="dayEndsHour" />
           </div>
         </div>
       </fieldset>
@@ -539,7 +546,8 @@ export function TaxRatesForm({
 
       {rates.length > 0 && settings.version === 0 ? (
         <p className="muted small">
-          Save the business settings once to choose the tax a new invoice starts with.
+          Save the business settings once to choose the tax a new invoice starts with, and whether
+          product prices include tax.
         </p>
       ) : null}
       {rates.length > 0 && settings.version > 0 ? (
@@ -548,7 +556,7 @@ export function TaxRatesForm({
           {...form}
           aria-busy={pending}
           className="entry-form settings-form"
-          aria-label="Default sales tax"
+          aria-label="Sales tax choices"
         >
           <input type="hidden" name="version" value={settings.version} />
           <div className="fields">
@@ -568,10 +576,27 @@ export function TaxRatesForm({
                 ))}
               </select>
             </div>
+            <div className="field">
+              <label htmlFor="settings-prices-include-tax">Prices</label>
+              <select
+                id="settings-prices-include-tax"
+                name="pricesIncludeTax"
+                defaultValue={settings.pricesIncludeTax ? 'included' : 'added'}
+                aria-describedby="settings-prices-include-tax-help"
+                disabled={pending}
+              >
+                <option value="added">Have the tax added on top</option>
+                <option value="included">Already include the tax</option>
+              </select>
+              <p id="settings-prices-include-tax-help" className="muted small">
+                For sales off an invoice that charge a tax: products whose type charges one, and
+                sales without stock. Sales already recorded keep the tax they had.
+              </p>
+            </div>
           </div>
           <div className="form-actions">
             <button type="submit" disabled={pending}>
-              {pending ? 'Saving…' : 'Save default'}
+              {pending ? 'Saving…' : 'Save tax choices'}
             </button>
           </div>
           <Feedback state={state} />

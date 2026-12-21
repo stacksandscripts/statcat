@@ -21,19 +21,12 @@ import {
   correctPackReceipt,
   correctStockMovement,
   correctBulkSale,
+  correctChargeSale,
   voidRow,
 } from '@/lib/revenue/mutations';
-import {
-  ClosedPeriodError,
-  ConcurrentEditError,
-  CorrectionRefusedError,
-  EntryInAnotherShopError,
-  LedgerRefusalError,
-  REOPEN_FIRST,
-  editConflict,
-} from '@/lib/revenue/errors';
 import { changeReason } from '@/lib/revenue/schemas';
 import { shopForForm } from '@/lib/shops/current';
+import { refusalText } from '@/lib/revenue/errors';
 
 /**
  * Correcting and voiding recorded entries, for administrators and the owner.
@@ -50,17 +43,8 @@ export interface CorrectionState {
 }
 
 function explain(error: unknown): CorrectionState {
-  if (error instanceof CorrectionRefusedError) return { error: error.message };
-  if (error instanceof EntryInAnotherShopError) return { error: error.message };
-  if (error instanceof LedgerRefusalError) return { error: error.message };
-  if (error instanceof ConcurrentEditError) {
-    return {
-      error: editConflict('entry'),
-    };
-  }
-  if (error instanceof ClosedPeriodError) {
-    return { error: `${error.message} ${REOPEN_FIRST}` };
-  }
+  const refused = refusalText(error, 'entry');
+  if (refused) return { error: refused };
   throw error;
 }
 
@@ -186,6 +170,9 @@ export async function correctEntryAction(
         break;
       case 'bulk-sale':
         await correctBulkSale(auth.principal, shopId, parsed.data, date, reason.data);
+        break;
+      case 'charge-sale':
+        await correctChargeSale(auth.principal, shopId, parsed.data, date, reason.data);
         break;
       case 'credit-sale':
         await correctDeferredSale(auth.principal, shopId, parsed.data, reason.data);

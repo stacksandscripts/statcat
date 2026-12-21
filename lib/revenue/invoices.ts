@@ -2,7 +2,7 @@ import type { PoolClient } from 'pg';
 import { getPool } from '@/lib/db/client';
 import { withActor } from '@/lib/db/tx';
 import type { Principal } from '@/lib/auth/authorize';
-import { BY_WEIGHT, type UnitKind, type WeightUnit } from '@/lib/products';
+import { BY_WEIGHT, type UnitKind, type MeasureUnit } from '@/lib/products';
 import { todayIn } from '@/lib/reporting/today';
 import { readBusinessSettings } from '@/lib/settings/business';
 import { buyerNameFor } from './buyers';
@@ -22,6 +22,9 @@ import {
   type InvoicePaymentInput,
   type SaleGoods,
 } from './schemas';
+import { daysApart } from '@/lib/reporting/range';
+import { ageBand } from './aging';
+import { centsToDecimal } from '@/lib/money';
 
 /**
  * Invoices (migrations 0008, 0013, 0016 and 0017): one sale of several lines, under one
@@ -84,6 +87,8 @@ export interface InvoiceSummary {
   readonly totalCents: number;
   /** The lines before tax, and the tax on them (migration 0016). */
   readonly subtotalCents: number;
+  /** The part of the subtotal on lines that are taxed: what the tax is worked out on. */
+  readonly taxedCents: number;
   readonly taxCents: number;
   /** The sales tax chosen; on an issued invoice, its name and percent as issued. */
   readonly taxRateId: number | null;
@@ -137,15 +142,15 @@ export interface InvoiceLine {
   readonly varietyName: string;
   readonly typeName: string;
   readonly unitKind: UnitKind;
-  readonly measureUnit: WeightUnit | null;
-  readonly costUnit: WeightUnit | null;
+  readonly measureUnit: MeasureUnit | null;
+  readonly costUnit: MeasureUnit | null;
   readonly sizeLabel: string;
   /** The variant sold (migration 0009), as it was labelled then. */
   readonly variantLabel?: string | null;
   readonly sizeAmount: number;
   readonly quantity: number;
   readonly unitPriceCents: number;
-  readonly priceUnit: WeightUnit | null;
+  readonly priceUnit: MeasureUnit | null;
   readonly pricePerUnitCents: number | null;
   /** Taken off the line (migration 0027); 0 for none, with its percent if one was given. */
   readonly discountCents?: number;
@@ -212,6 +217,8 @@ const SUMMARY = `
            ::bigint::float8 AS "totalCents",
          coalesce(sum(l.total_cents) FILTER (WHERE l.voided_at IS NULL), 0)::bigint::float8
            AS "subtotalCents",
+         coalesce(sum(l.total_cents) FILTER (WHERE l.voided_at IS NULL AND l.tax_percent > 0), 0)
+           ::bigint::float8 AS "taxedCents",
          coalesce(sum(l.tax_cents) FILTER (WHERE l.voided_at IS NULL), 0)::bigint::float8
            AS "taxCents",
          i.tax_rate_id::int AS "taxRateId", i.tax_name AS "taxName",
@@ -229,11 +236,6 @@ const SUMMARY = `
     LEFT JOIN (${LINES}) l ON l.invoice_id = i.id`;
 
 type SummaryRow = Omit<InvoiceSummary, 'outstandingCents' | 'status' | 'daysOverdue'>;
-
-/** Whole days from one YYYY-MM-DD to another. */
-function daysBetween(from: string, to: string): number {
-  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
-}
 
 /** Where an invoice stands on `today`, from what it records. */
 export function invoiceStatus(
@@ -261,11 +263,7 @@ export function invoiceStatus(
 
 /** Which age an amount owed falls in, from its days past due. */
 export function ageBucket(daysOverdue: number): AgeBucket {
-  if (daysOverdue <= 0) return 'current';
-  if (daysOverdue <= 30) return '1-30';
-  if (daysOverdue <= 60) return '31-60';
-  if (daysOverdue <= 90) return '61-90';
-  return '90+';
+  return AGE_BUCKETS[ageBand(daysOverdue)]!;
 }
 
 function summarised<T extends SummaryRow>(row: T, today: string): T & InvoiceSummaryExtras {
@@ -277,7 +275,7 @@ function summarised<T extends SummaryRow>(row: T, today: string): T & InvoiceSum
   return {
     ...withOwed,
     status: invoiceStatus(withOwed, today),
-    daysOverdue: owed > 0 ? daysBetween(row.dueDate ?? row.businessDate, today) : null,
+    daysOverdue: owed > 0 ? daysApart(row.dueDate ?? row.businessDate, today) : null,
   };
 }
 
@@ -299,7 +297,9 @@ export async function nextInvoiceNumber(): Promise<string> {
 
 /** Today in the business's timezone, for a caller that did not say. */
 async function todayOr(today: string | undefined): Promise<string> {
-  return today ?? todayIn((await readBusinessSettings()).timezone);
+  if (today) return today;
+  const { timezone, dayEndsHour } = await readBusinessSettings();
+  return todayIn(timezone, new Date(), dayEndsHour);
 }
 
 export interface InvoiceFilter {
@@ -432,12 +432,12 @@ function draftLinesOf(input: InvoiceInput): InvoiceLineFields[] {
     variantId: text(line.variantId),
     sizeId: line.sizeId === null ? BY_WEIGHT : String(line.sizeId),
     quantity: line.sizeId === null ? null : String(line.quantity),
-    unitPriceCents: line.unitPriceCents === null ? null : (line.unitPriceCents / 100).toFixed(2),
+    unitPriceCents: line.unitPriceCents === null ? null : centsToDecimal(line.unitPriceCents),
     weight: line.weight ?? null,
     pricePerUnitCents:
       line.pricePerUnitCents === null || line.pricePerUnitCents === undefined
         ? null
-        : (line.pricePerUnitCents / 100).toFixed(2),
+        : centsToDecimal(line.pricePerUnitCents),
     ...(line.taxable === false ? { taxable: 'false' } : {}),
   }));
 }

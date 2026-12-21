@@ -28,7 +28,10 @@ import type {
   ExpenseInput,
   PackReceiptInput,
   BulkSaleInput,
+  ChargeSaleInput,
+  CorrectChargeSaleInput,
 } from './schemas';
+import { discountCents, type Discount } from '@/lib/discount';
 import { normalizeKey } from '@/lib/normalize';
 import { buyerNameFor } from './buyers';
 import {
@@ -39,7 +42,7 @@ import {
   type ProductForSale,
   type SaleLine,
 } from './product-cost';
-import type { UnitKind, WeightUnit } from '@/lib/products';
+import type { UnitKind, MeasureUnit } from '@/lib/products';
 import type { CounterLineAmount } from './line-amounts';
 
 // Re-exported so existing callers and tests keep one import site.
@@ -245,6 +248,92 @@ function assertLinesAddUp(amountCents: number, lines: readonly CounterLineAmount
   }
 }
 
+/** A day's revenue figure as its row holds it. */
+export interface RevenueRow {
+  readonly businessDate: string;
+  readonly amountCents: number;
+  readonly notes: string | null;
+  readonly idempotencyKey: string;
+}
+
+/**
+ * The one INSERT of a day's revenue figure, for a form and for an imported
+ * file alike (lib/import/save.ts kept a copy of its own). Returns the new
+ * row's id, or null when the idempotency key has already been used; the
+ * caller decides what that means and translates what the database refuses.
+ */
+export async function writeRevenueRow(
+  client: PoolClient,
+  actorId: string,
+  shopId: number,
+  row: RevenueRow,
+): Promise<number | null> {
+  const { rows } = await client.query<{ id: number }>(
+    `INSERT INTO daily_revenue
+       (shop_id, business_date, amount_cents, notes, created_by, updated_by, idempotency_key)
+     VALUES ($1, $2, $3, $4, $5, $5, $6)
+     ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
+     RETURNING id`,
+    [shopId, row.businessDate, row.amountCents, row.notes, actorId, row.idempotencyKey],
+  );
+  return rows[0] ? Number(rows[0].id) : null;
+}
+
+/** An expense as its row holds it; the pay fields only from the Pay page. */
+export type ExpenseRow = Pick<
+  ExpenseInput,
+  'businessDate' | 'amountCents' | 'categoryId' | 'notes' | 'idempotencyKey'
+> & {
+  readonly staffId?: number | null | undefined;
+  readonly payeeId?: number | null | undefined;
+} & Partial<PayDetail>;
+
+/**
+ * The one INSERT of an expense, for a form, a confirmed draft and an imported
+ * file alike. Returns the new row's id, or null when the idempotency key has
+ * already been used.
+ */
+export async function writeExpenseRow(
+  client: PoolClient,
+  actorId: string,
+  shopId: number,
+  row: ExpenseRow,
+): Promise<number | null> {
+  const { rows } = await client.query<{ id: number }>(
+    `INSERT INTO expenses
+       (shop_id, business_date, amount_cents, category_id, notes, created_by, updated_by,
+        idempotency_key, staff_id, payee_id, pay_kind, pay_period_start, pay_period_end,
+        advance_settled_cents, pay_units, pay_unit, pay_rate_cents)
+     VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+     ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
+     RETURNING id`,
+    [
+      shopId,
+      row.businessDate,
+      row.amountCents,
+      row.categoryId,
+      row.notes,
+      actorId,
+      row.idempotencyKey,
+      // Required for salary and refused otherwise, by the database
+      // (migration 0032), which knows which categories pay staff.
+      row.staffId ?? null,
+      // Required on any other expense, and only one tagged for its
+      // category (migration 0033).
+      row.payeeId ?? null,
+      // Only from the Pay page, and only with a staff member (0024).
+      row.payKind ?? null,
+      row.payPeriodStart ?? null,
+      row.payPeriodEnd ?? null,
+      row.advanceSettledCents ?? null,
+      row.payUnits ?? null,
+      row.payUnit ?? null,
+      row.payRateCents ?? null,
+    ],
+  );
+  return rows[0] ? Number(rows[0].id) : null;
+}
+
 /**
  * Records the counter revenue for a day.
  *
@@ -265,24 +354,10 @@ export async function recordCounterRevenue(
   assertLinesAddUp(input.amountCents, lines);
   return withActor(principal, async (client) => {
     try {
-      const { rows } = await client.query<{ id: number }>(
-        `INSERT INTO daily_revenue
-           (shop_id, business_date, amount_cents, notes, created_by, updated_by, idempotency_key)
-         VALUES ($1, $2, $3, $4, $5, $5, $6)
-         ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
-         RETURNING id`,
-        [
-          shopId,
-          input.businessDate,
-          input.amountCents,
-          input.notes,
-          principal.id,
-          input.idempotencyKey,
-        ],
-      );
-      if (rows[0]) {
-        await writeCounterLines(client, principal, rows[0].id, lines);
-        return rows[0].id;
+      const id = await writeRevenueRow(client, principal.id, shopId, input);
+      if (id !== null) {
+        await writeCounterLines(client, principal, id, lines);
+        return id;
       }
 
       // The key was already used: return the row it produced, lines and all.
@@ -379,39 +454,8 @@ export async function insertExpense(
   input: StaffOptional<ExpenseInput> & Partial<PayDetail>,
 ): Promise<number> {
   try {
-    const { rows } = await client.query<{ id: number }>(
-      `INSERT INTO expenses
-           (shop_id, business_date, amount_cents, category_id, notes, created_by, updated_by,
-            idempotency_key, staff_id, payee_id, pay_kind, pay_period_start, pay_period_end,
-            advance_settled_cents, pay_units, pay_unit, pay_rate_cents)
-         VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
-         ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
-         RETURNING id`,
-      [
-        shopId,
-        input.businessDate,
-        input.amountCents,
-        input.categoryId,
-        input.notes,
-        principal.id,
-        input.idempotencyKey,
-        // Required for salary and refused otherwise, by the database
-        // (migration 0032), which knows which categories pay staff.
-        input.staffId ?? null,
-        // Required on any other expense, and only one tagged for its
-        // category (migration 0033).
-        input.payeeId ?? null,
-        // Only from the Pay page, and only with a staff member (0024).
-        input.payKind ?? null,
-        input.payPeriodStart ?? null,
-        input.payPeriodEnd ?? null,
-        input.advanceSettledCents ?? null,
-        input.payUnits ?? null,
-        input.payUnit ?? null,
-        input.payRateCents ?? null,
-      ],
-    );
-    if (rows[0]) return rows[0].id;
+    const id = await writeExpenseRow(client, principal.id, shopId, input);
+    if (id !== null) return id;
     const existing = await client.query<{ id: number }>(
       'SELECT id FROM expenses WHERE idempotency_key = $1 AND shop_id = $2',
       [input.idempotencyKey, shopId],
@@ -435,6 +479,8 @@ interface SaleLineWrite {
   readonly invoiceId: number | null;
   /** An invoice line's sales tax percent, or "0" (the default) for none (migration 0016). */
   readonly taxPercent?: string;
+  /** The sales from a count that wrote it (migration 0049), if any. */
+  readonly stocktakeId?: number | null;
 }
 
 /**
@@ -452,9 +498,10 @@ export async function insertBulkSaleLine(
        (shop_id, business_date, product_id, unit_cost_cents, brand_id, brand_source_text,
         variety_id, variety_source_text, size_id, size_label, size_amount, quantity,
         unit_price_cents, created_by, updated_by, idempotency_key, price_unit,
-        price_per_unit_cents, invoice_id, variant_id, tax_percent, discount_percent, discount_cents)
+        price_per_unit_cents, invoice_id, variant_id, tax_percent, discount_percent, discount_cents,
+        stocktake_id)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $14, $15, $16, $17, $18, $19,
-             $20::numeric, $21::numeric, $22)
+             $20::numeric, $21::numeric, $22, $23)
      ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
      RETURNING id`,
     [
@@ -480,6 +527,7 @@ export async function insertBulkSaleLine(
       w.taxPercent ?? '0',
       w.line.discountPercent,
       w.line.discountCents,
+      w.stocktakeId ?? null,
     ],
   );
   return rows;
@@ -570,6 +618,66 @@ export async function addBulkSale(
         [input.idempotencyKey, shopId],
       );
       if (!existing.rows[0]) throw new EntryNotFoundAfterRetryError('product sale');
+      return existing.rows[0].id;
+    } catch (error) {
+      translateDatabaseError(error, input.businessDate);
+    }
+  });
+}
+
+/** A charge's discount as it is written: a percent is also worked out here. */
+function chargeDiscount(
+  quantity: number,
+  unitPriceCents: number,
+  discount: Discount | null,
+): { percent: string | null; cents: number } {
+  return {
+    percent: discount !== null && 'percent' in discount ? discount.percent : null,
+    cents: discountCents(quantity * unitPriceCents, discount),
+  };
+}
+
+/**
+ * Records a charge sold on the day's page, off an invoice (migration 0051):
+ * a service, or an item the shop does not keep in stock. It takes no stock
+ * and needs no product, so it is taken with Products & stock switched off.
+ * Its tax is the rate chosen, stamped by the database, which refuses one no
+ * longer charged (SC093).
+ */
+export async function addChargeSale(
+  principal: Principal,
+  shopId: number,
+  input: ChargeSaleInput,
+): Promise<number> {
+  return withActor(principal, async (client) => {
+    try {
+      const discount = chargeDiscount(input.quantity, input.unitPriceCents, input.discount);
+      const { rows } = await client.query<{ id: number }>(
+        `INSERT INTO bulk_sales
+           (shop_id, business_date, charge_label, quantity, unit_price_cents, discount_percent,
+            discount_cents, tax_rate_id, created_by, updated_by, idempotency_key)
+         VALUES ($1, $2, $3, $4, $5, $6::numeric, $7, $8, $9, $9, $10)
+         ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
+         RETURNING id::int`,
+        [
+          shopId,
+          input.businessDate,
+          input.label,
+          input.quantity,
+          input.unitPriceCents,
+          discount.percent,
+          discount.cents,
+          input.taxRateId,
+          principal.id,
+          input.idempotencyKey,
+        ],
+      );
+      if (rows[0]) return rows[0].id;
+      const existing = await client.query<{ id: number }>(
+        'SELECT id::int FROM bulk_sales WHERE idempotency_key = $1 AND shop_id = $2',
+        [input.idempotencyKey, shopId],
+      );
+      if (!existing.rows[0]) throw new EntryNotFoundAfterRetryError('sale');
       return existing.rows[0].id;
     } catch (error) {
       translateDatabaseError(error, input.businessDate);
@@ -982,6 +1090,56 @@ export async function correctBulkSale(
   );
 }
 
+/**
+ * Corrects a charge sold off an invoice (migration 0051): its quantity,
+ * price and discount. Its label is fixed (SC036) and its tax stays the one
+ * it was rung up with, kept by the database. A charge on an invoice is
+ * changed with its invoice.
+ */
+export async function correctChargeSale(
+  principal: Principal,
+  shopId: number,
+  input: CorrectChargeSaleInput,
+  businessDate: string,
+  reason: string,
+): Promise<void> {
+  const why = correctionReason(principal, 'revenue:correct', reason);
+  return withActor(
+    principal,
+    async (client) => {
+      try {
+        await assertInShop(client, 'bulk_sales', input.id, shopId);
+        const discount = chargeDiscount(input.quantity, input.unitPriceCents, input.discount);
+        const { rowCount } = await client.query(
+          `UPDATE bulk_sales
+              SET quantity = $3, unit_price_cents = $4,
+                  discount_percent = $5::numeric, discount_cents = $6, updated_by = $7
+            WHERE id = $1 AND version = $2 AND voided_at IS NULL AND shop_id = $8
+              AND charge_label IS NOT NULL AND invoice_id IS NULL`,
+          [
+            input.id,
+            input.version,
+            input.quantity,
+            input.unitPriceCents,
+            discount.percent,
+            discount.cents,
+            principal.id,
+            shopId,
+          ],
+        );
+        if (rowCount === 0) throw new ConcurrentEditError();
+        await client.query('SET CONSTRAINTS ALL IMMEDIATE');
+      } catch (error) {
+        if (error instanceof ConcurrentEditError || error instanceof CorrectionRefusedError) {
+          throw error;
+        }
+        translateDatabaseError(error, businessDate);
+      }
+    },
+    { reason: why },
+  );
+}
+
 export async function correctPackReceipt(
   principal: Principal,
   shopId: number,
@@ -1135,8 +1293,8 @@ export async function correctStockMovement(
         // Typed in the product type's unit, as the form shows it; stored in grams.
         const measure = await client.query<{
           unitKind: UnitKind;
-          measureUnit: WeightUnit | null;
-          costUnit: WeightUnit | null;
+          measureUnit: MeasureUnit | null;
+          costUnit: MeasureUnit | null;
         }>(
           `SELECT t.unit_kind AS "unitKind", t.measure_unit AS "measureUnit",
                   t.cost_unit AS "costUnit"

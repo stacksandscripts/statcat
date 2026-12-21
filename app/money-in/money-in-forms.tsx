@@ -16,6 +16,7 @@ import { formatCents, parseMoneyToCents } from '@/lib/money';
 import { NOTES_MAX, REASON_MAX, REASON_MIN } from '@/lib/text-limits';
 import type { FormState } from '@/app/days/actions';
 import { saveMoneyIn, voidMoneyInAction } from './actions';
+import { KeyField } from '@/components/key-field';
 
 const EMPTY: FormState = {};
 
@@ -29,9 +30,14 @@ const KINDS = [
     'Money a supplier gave back. Profit and loss takes it off the category it was spent under.',
   ],
   [
+    'income',
+    'Other income',
+    'Earned, though not from a sale: rent received, a fee or a commission. Counted as revenue. Say what in the notes.',
+  ],
+  [
     'other',
     'Other money in',
-    'Anything else that came in and is not a sale. Say what in the notes.',
+    'Anything else that came in and is not a sale or income. Say what in the notes.',
   ],
 ] as const;
 
@@ -83,7 +89,7 @@ export function MoneyInForm({
   return (
     <form {...form} aria-busy={pending} className="stack entry-form" aria-label="Record money in">
       <ShopField />
-      <input type="hidden" name="idempotencyKey" value={submissionKey} />
+      <KeyField value={submissionKey} />
       <fieldset className="entry-fieldset">
         <legend>What came in</legend>
         <div className="fields">
@@ -135,7 +141,7 @@ export function MoneyInForm({
               ))}
             </select>
             <p id="money-in-kind-hint" className="muted small">
-              {chosen ? chosen[2] : 'None of these is revenue.'}
+              {chosen ? chosen[2] : 'Only other income counts as revenue.'}
             </p>
             <FieldError message={state.fieldErrors?.kind} />
           </div>

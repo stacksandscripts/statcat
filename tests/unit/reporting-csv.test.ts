@@ -87,7 +87,7 @@ const report: Report = {
       counterRevenueCents: 100000,
       lineCents: {},
       deferredRevenueCents: 0,
-      interestRevenueCents: 0,
+      otherIncomeCents: 0,
       bulkRevenueCents: 50000,
       totalRevenueCents: 150000,
       expensesCents: 25000,
@@ -101,7 +101,7 @@ const report: Report = {
       counterRevenueCents: 0,
       lineCents: {},
       deferredRevenueCents: 0,
-      interestRevenueCents: 0,
+      otherIncomeCents: 0,
       bulkRevenueCents: 0,
       totalRevenueCents: 0,
       expensesCents: 0,
@@ -113,7 +113,7 @@ const report: Report = {
     counterRevenueCents: 100000,
     lineCents: {},
     deferredRevenueCents: 0,
-    interestRevenueCents: 0,
+    otherIncomeCents: 0,
     bulkRevenueCents: 50000,
     totalRevenueCents: 150000,
     expensesCents: 25000,
@@ -193,7 +193,7 @@ describe('buildReportCsv', () => {
     expect(csv).toContain('Total revenue,1500.00');
     // Always present, so a spreadsheet built on the export keeps its columns
     // whether or not the range had a loan in it.
-    expect(csv).toContain('Loan interest received,0.00');
+    expect(csv).toContain('Other income,0.00');
     expect(csv).toContain('Net,1250.00');
     expect(csv).toContain('Days traded,1');
   });
@@ -256,7 +256,7 @@ describe('buildReportCsv for a shop that counts in lines', () => {
 
   it('adds a column per line beside Counter revenue, which stays as the check', () => {
     expect(rows).toContain(
-      'Period,Period start,Period end,Partial period,Counter revenue,Window,Floor,Product sales revenue,Credit payments received,Loan interest received,Total revenue,Expenses,Net',
+      'Period,Period start,Period end,Partial period,Counter revenue,Window,Floor,Product sales revenue,Credit payments received,Other income,Total revenue,Expenses,Net',
     );
   });
 

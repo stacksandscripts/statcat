@@ -17,6 +17,7 @@ import { addTaxRate, type TaxRate } from '@/lib/settings/tax-rates';
 import { listShops } from '@/lib/shops/shops';
 import { deleteAuthEvents, deleteOrphanTestAudit, deleteUnreferencedLookups } from './cleanup';
 import { testType, WEIGHT_SIZES, type TestType } from './products';
+import { addUser } from '../fixtures/users';
 
 /**
  * Charges on invoices (migration 0017): delivery, a service, a fee, billed
@@ -51,16 +52,8 @@ function _plusDays(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
-async function makeUser(role: Principal['role']): Promise<Principal> {
-  const email = `charge-lines-${randomUUID()}@authtest.local`;
-  const { rows } = await owner.query<{ id: string }>(
-    `INSERT INTO app_users (email, role, status) VALUES ($1, $2, 'active') RETURNING id`,
-    [email, role],
-  );
-  const id = rows[0]!.id;
-  userIds.push(id);
-  return { id, email, displayName: null, role, status: 'active', mustChangePassword: false };
-}
+const makeUser = (role: Principal['role']): Promise<Principal> =>
+  addUser(owner, 'charge-lines', role, userIds);
 
 let counter = 0;
 async function product(): Promise<number> {
@@ -212,6 +205,8 @@ describe('a charge on a cash invoice', () => {
     );
     const invoice = (await getInvoice(shopId, id))!;
     expect(invoice).toMatchObject({ subtotalCents: 40_50, taxCents: 3_80, totalCents: 44_30 });
+    // The tax is on the taxed lines only, not on the untaxed fee.
+    expect(invoice.taxedCents).toBe(38_00);
     expect(invoice.lines.map((each) => each.chargeLabel ?? null)).toEqual([
       null,
       'Delivery',
@@ -329,7 +324,7 @@ describe('a draft with a charge', () => {
 });
 
 describe('the database', () => {
-  it('keeps a charge on an invoice, with no product, and never turns it into goods (SC036)', async () => {
+  it('keeps a charge free of a product, and never turns it into goods (SC036)', async () => {
     const goods = await product();
     const date = nextDate();
     const { id } = await addInvoice(
@@ -344,12 +339,14 @@ describe('the database', () => {
       [id, goods],
     );
     const { id: chargeId } = rows[0]!;
-    // Off an invoice, or naming a product as well, is refused.
+    // Naming a product as well is refused. (Off an invoice it may now be
+    // sold on the day's page, migration 0051: tests/integration/day-charges.test.ts.)
     await expect(
       owner.query(
-        `INSERT INTO bulk_sales (shop_id, business_date, charge_label, quantity, unit_price_cents)
-         VALUES ($1, $2, 'Delivery', 1, 500)`,
-        [shopId, date],
+        `INSERT INTO bulk_sales (shop_id, business_date, charge_label, product_id, quantity,
+                                 unit_price_cents)
+         VALUES ($1, $2, 'Delivery', $3, 1, 500)`,
+        [shopId, date, goods],
       ),
     ).rejects.toMatchObject({ code: '23514', constraint: 'bulk_sales_charge' });
     await expect(

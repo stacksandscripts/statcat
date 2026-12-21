@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { discountProblem, parseDiscount, type Discount } from '@/lib/discount';
 import { MAX_MONEY_CENTS, parseMoneyToCents } from '@/lib/money';
-import { ADJUSTMENT_REASONS, BY_WEIGHT } from '@/lib/products';
+import { ADJUSTMENT_REASONS, BY_WEIGHT, unitsOf } from '@/lib/products';
 import { MAX_CHARGE_LABEL } from './invoice-text';
 import { LIST_NAME_MAX, NOTES_MAX, REASON_MAX, REASON_MIN } from '@/lib/text-limits';
 
@@ -339,8 +339,8 @@ const saleGoodsFields = {
 const saleWeight = z
   .string()
   .trim()
-  .regex(/^\d{1,8}(\.\d{1,3})?$/, 'Enter the weight as a number, with at most three decimals.')
-  .refine((value) => Number(value) > 0, 'Enter a weight above zero.');
+  .regex(/^\d{1,8}(\.\d{1,3})?$/, 'Enter the amount sold as a number, with at most three decimals.')
+  .refine((value) => Number(value) > 0, 'Enter an amount above zero.');
 
 /**
  * The goods of a sale, checked the way they were sold. `positive` is for a
@@ -386,12 +386,12 @@ function soldGoods(
   };
 
   if (value.sizeId === null) {
-    const weight = check(saleWeight, value.weight, 'weight', 'Enter the weight sold.');
+    const weight = check(saleWeight, value.weight, 'weight', 'Enter how much was sold.');
     const perUnit = check(
       price,
       value.pricePerUnitCents,
       'pricePerUnitCents',
-      'Enter the price per unit of weight.',
+      'Enter the price per unit.',
     );
     if (weight === undefined || perUnit === undefined || !parsedDiscount.ok) return z.NEVER;
     // What a weighed line comes to is known once its weight is in grams, so
@@ -448,6 +448,93 @@ export const bulkSaleInput = z
       ),
     }),
   );
+
+/**
+ * What a charge sold on the day's page comes to (migration 0051): a
+ * quantity and a price as on any charge, and a discount as on goods.
+ */
+function chargePrice(
+  value: { quantity: string | null; unitPriceCents: string | null; discount: string | null },
+  ctx: IssueSink,
+): { quantity: number; unitPriceCents: number; discount: Discount | null } {
+  const parsedDiscount = parseDiscount(value.discount);
+  if (!parsedDiscount.ok) {
+    ctx.addIssue({ code: 'custom', message: parsedDiscount.message, path: ['discount'] });
+  }
+  const quantity = saleQuantity.safeParse(value.quantity ?? '');
+  if (!quantity.success) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Quantity must be a whole number above zero.',
+      path: ['quantity'],
+    });
+  }
+  const price = moneyCents
+    .refine((cents) => cents >= 0, 'Price cannot be negative.')
+    .safeParse(value.unitPriceCents ?? '');
+  if (!price.success) {
+    ctx.addIssue({
+      code: 'custom',
+      message:
+        value.unitPriceCents === null
+          ? 'Enter the price.'
+          : (price.error.issues[0]?.message ?? 'Enter the price.'),
+      path: ['unitPriceCents'],
+    });
+  }
+  if (!quantity.success || !price.success || !parsedDiscount.ok) return z.NEVER;
+  if (quantity.data * price.data > MAX_MONEY_CENTS) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'That quantity at that price comes to more than can be recorded on one line.',
+      path: ['quantity'],
+    });
+    return z.NEVER;
+  }
+  const tooMuch = discountProblem(quantity.data * price.data, parsedDiscount.discount, false);
+  if (tooMuch !== null) {
+    ctx.addIssue({ code: 'custom', message: tooMuch, path: ['discount'] });
+    return z.NEVER;
+  }
+  return { quantity: quantity.data, unitPriceCents: price.data, discount: parsedDiscount.discount };
+}
+
+const chargePriceFields = {
+  quantity: typedOrBlank,
+  unitPriceCents: typedOrBlank,
+  discount: typedOrBlank,
+};
+
+/**
+ * A charge sold on the day's page, off an invoice (migration 0051): a
+ * service, or an item the shop does not keep in stock. Its label, what it
+ * comes to, and the sales tax it is rung up with, or none. It takes no
+ * stock.
+ */
+export const chargeSaleInput = z
+  .object({
+    businessDate,
+    charge: typedOrBlank,
+    ...chargePriceFields,
+    taxRateId: optionalId('Choose the sales tax, or none.'),
+    idempotencyKey,
+  })
+  .transform(({ charge, quantity, unitPriceCents, discount, ...rest }, ctx) => {
+    const label = (charge ?? '').trim();
+    if (label === '') {
+      ctx.addIssue({ code: 'custom', message: 'Say what was sold.', path: ['charge'] });
+    } else if (hasControlCharacter(label)) {
+      ctx.addIssue({ code: 'custom', message: NO_CONTROL_MESSAGE, path: ['charge'] });
+    } else if (label.length > MAX_CHARGE_LABEL) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `Keep it to ${MAX_CHARGE_LABEL} characters or fewer.`,
+        path: ['charge'],
+      });
+    }
+    const priced = chargePrice({ quantity, unitPriceCents, discount }, ctx);
+    return { ...rest, label, ...priced };
+  });
 
 /** Blank is "not given": an empty input submits "", not nothing. */
 const optionalMoney = z
@@ -523,20 +610,39 @@ export const productCostInput = z.object({
   costCents: moneyCents.refine((cents) => cents >= 0, 'Cost cannot be negative.'),
 });
 
-/** A product type: its name, and whether it is sold by weight or by count. */
-const weightUnit = z.enum(['g', 'kg', 'oz', 'lb'], { error: 'Choose a unit.' });
+/** A unit a weight or volume type is shown and costed in. */
+const measureUnit = z.enum(['g', 'kg', 'oz', 'lb', 'ml', 'l', 'floz'], {
+  error: 'Choose a unit.',
+});
 
 /**
- * A product type: its name, whether it is sold by weight or by count, and for
- * a weight type the unit amounts are shown in and the one cost is per. Left
- * out, the database makes them grams and pounds, as every weight type was.
+ * A product type: its name, whether it is sold by weight, by volume or by
+ * count, and for a weight or volume type the unit amounts are shown in and
+ * the one cost is per, both of its own kind. Left out, the database makes
+ * them grams and pounds for weight, millilitres and litres for volume.
  */
-export const productTypeInput = z.object({
-  name: nameField('product type'),
-  unitKind: z.enum(['weight', 'count'], { error: 'Choose how this type is measured.' }),
-  measureUnit: weightUnit.optional(),
-  costUnit: weightUnit.optional(),
-});
+export const productTypeInput = z
+  .object({
+    name: nameField('product type'),
+    unitKind: z.enum(['weight', 'volume', 'count'], {
+      error: 'Choose how this type is measured.',
+    }),
+    measureUnit: measureUnit.optional(),
+    costUnit: measureUnit.optional(),
+  })
+  .superRefine((value, context) => {
+    const allowed = unitsOf(value.unitKind).map((unit) => unit.value);
+    for (const field of ['measureUnit', 'costUnit'] as const) {
+      const unit = value[field];
+      if (unit !== undefined && value.unitKind !== 'count' && !allowed.includes(unit)) {
+        context.addIssue({
+          code: 'custom',
+          path: [field],
+          message: `Choose a unit of ${value.unitKind}.`,
+        });
+      }
+    }
+  });
 
 /**
  * An amount of stock as typed, in the product type's unit: grams, kilograms,
@@ -777,6 +883,18 @@ export const correctBulkSaleInput = correctionInput
       ),
     }),
   );
+
+/**
+ * A charge off an invoice, corrected: what it comes to. Its label is fixed
+ * (a charge is voided and sold again under another), and its tax stays as
+ * it was rung up.
+ */
+export const correctChargeSaleInput = correctionInput
+  .extend(chargePriceFields)
+  .transform(({ quantity, unitPriceCents, discount, ...rest }, ctx) => ({
+    ...rest,
+    ...chargePrice({ quantity, unitPriceCents, discount }, ctx),
+  }));
 
 /** The stock movement's amount and notes; product and kind stay as recorded. */
 export const correctStockMovementInput = correctionInput.extend({
@@ -1274,6 +1392,8 @@ export type CounterRevenueInput = z.infer<typeof counterRevenueInput>;
 export type ExpenseInput = z.infer<typeof expenseInput>;
 export type PayInput = z.infer<typeof payInput>;
 export type BulkSaleInput = z.infer<typeof bulkSaleInput>;
+export type ChargeSaleInput = z.infer<typeof chargeSaleInput>;
+export type CorrectChargeSaleInput = z.infer<typeof correctChargeSaleInput>;
 export type PackReceiptInput = z.infer<typeof packReceiptInput>;
 export type DeferredSaleInput = z.infer<typeof deferredSaleInput>;
 export type DeferredPaymentInput = z.infer<typeof deferredPaymentInput>;
@@ -1376,6 +1496,59 @@ export const stocktakeInput = z.object({
   idempotencyKey,
 });
 export type StocktakeInput = z.infer<typeof stocktakeInput>;
+
+/** An amount counted on the shelf, in the product type's unit, as typed. */
+const shelfAmount = (message: string) =>
+  z
+    .string({ error: message })
+    .trim()
+    .regex(/^\d{1,8}(\.\d{1,3})?$/, message);
+
+/** Blank is none: a column left empty counts nothing given away or damaged. */
+const shelfAmountOrNone = (message: string) =>
+  z.preprocess(
+    (value) => (value === undefined || value === null || String(value).trim() === '' ? '0' : value),
+    shelfAmount(message),
+  );
+
+/**
+ * Sales from a count (migration 0049): what is left of each product at the
+ * end of the day, what of it was given away or damaged, and the price what
+ * sold went at. What is gone since the books, less what was given away or
+ * damaged, was sold.
+ */
+export const countSalesInput = z.object({
+  businessDate,
+  notes: notes.optional().default(null),
+  lines: z
+    .array(
+      z.object({
+        productId,
+        variantId,
+        left: shelfAmount('Enter what is left as a number, with at most three decimals.'),
+        given: shelfAmountOrNone('Enter what was given away as a number.'),
+        damaged: shelfAmountOrNone('Enter what was damaged as a number.'),
+        /** The price of one, or per unit of weight; blank when nothing sold. */
+        priceCents: z.preprocess(
+          (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
+          moneyCents
+            .refine((cents) => cents >= 0, 'A price cannot be negative.')
+            .nullable()
+            .default(null),
+        ),
+      }),
+    )
+    .min(1, 'Count at least one product.')
+    .max(5000, 'Count at most 5,000 products at a time.')
+    .refine(
+      (lines) =>
+        new Set(lines.map((line) => `${line.productId}:${line.variantId ?? ''}`)).size ===
+        lines.length,
+      'A product is counted twice. Reload the page and enter each product once.',
+    ),
+  idempotencyKey,
+});
+export type CountSalesInput = z.infer<typeof countSalesInput>;
 
 /**
  * A bill from a supplier (migration 0032): who sent it, under which expense
@@ -1524,8 +1697,12 @@ export type SkipPeriodInput = z.infer<typeof skipPeriodInput>;
 /** A skipped period taken back (migration 0041): why, as for any void. */
 export const voidSkipInput = skipPeriodInput.extend({ reason: changeReason });
 
-/** The kinds of money in that are not revenue (migration 0044). */
-export const MONEY_IN_KINDS = ['capital', 'borrowed', 'refund', 'other'] as const;
+/**
+ * The kinds of money in (migration 0044). All but 'income' (migration 0054)
+ * are not revenue; income, such as rent received, fees or commissions, is
+ * revenue as other income.
+ */
+export const MONEY_IN_KINDS = ['capital', 'borrowed', 'refund', 'other', 'income'] as const;
 export type MoneyInKind = (typeof MONEY_IN_KINDS)[number];
 
 /**

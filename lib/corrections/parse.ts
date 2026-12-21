@@ -3,6 +3,7 @@ import { readCounterLines } from '@/lib/revenue/line-amounts';
 import { listRevenueLines } from '@/lib/revenue/lines';
 import {
   correctBulkSaleInput,
+  correctChargeSaleInput,
   correctCashLoanInput,
   correctCounterInput,
   correctDeferredPaymentInput,
@@ -13,6 +14,7 @@ import {
   correctStockMovementInput,
 } from '@/lib/revenue/schemas';
 import type { CorrectableEntry } from './entries';
+import { centsToDecimal } from '@/lib/money';
 
 /**
  * Reads a correction's values the way the correction form sends them, with
@@ -34,6 +36,7 @@ export type ParsedCorrection =
     }
   | { readonly kind: 'expense'; readonly data: z.infer<typeof correctExpenseInput> }
   | { readonly kind: 'bulk-sale'; readonly data: z.infer<typeof correctBulkSaleInput> }
+  | { readonly kind: 'charge-sale'; readonly data: z.infer<typeof correctChargeSaleInput> }
   | { readonly kind: 'credit-sale'; readonly data: z.infer<typeof correctDeferredSaleInput> }
   | { readonly kind: 'credit-payment'; readonly data: z.infer<typeof correctDeferredPaymentInput> }
   | { readonly kind: 'cash-loan'; readonly data: z.infer<typeof correctCashLoanInput> }
@@ -73,7 +76,7 @@ export async function parseCorrection(
       const parsed = correctCounterInput.safeParse({
         id: entry.id,
         version,
-        amountCents: lines.length > 0 ? (split.totalCents / 100).toFixed(2) : read('amount'),
+        amountCents: lines.length > 0 ? centsToDecimal(split.totalCents) : read('amount'),
         notes: read('notes') ?? '',
       });
       if (!parsed.success) return refused(parsed.error);
@@ -95,6 +98,18 @@ export async function parseCorrection(
       return { ok: true, parsed: { kind: 'expense', data: parsed.data } };
     }
     case 'bulk-sale': {
+      if (entry.charge) {
+        // A charge sold off an invoice (migration 0051).
+        const charge = correctChargeSaleInput.safeParse({
+          id: entry.id,
+          version,
+          quantity: read('quantity'),
+          unitPriceCents: read('unitPrice'),
+          discount: read('discount'),
+        });
+        if (!charge.success) return refused(charge.error);
+        return { ok: true, parsed: { kind: 'charge-sale', data: charge.data } };
+      }
       const parsed = correctBulkSaleInput.safeParse({
         id: entry.id,
         version,

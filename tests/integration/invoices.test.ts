@@ -14,16 +14,18 @@ import {
   payInvoice,
   voidInvoice,
 } from '@/lib/revenue/invoices';
-import { correctDeferredSale, voidRow } from '@/lib/revenue/mutations';
+import { correctDeferredSale, voidRow, writeOffDeferredSale } from '@/lib/revenue/mutations';
 import { addProduct, addProductType, receiveStock } from '@/lib/revenue/products';
 import { getDayHistory } from '@/lib/revenue/queries';
 import type { InvoiceInput } from '@/lib/revenue/schemas';
 import { readBusinessSettings } from '@/lib/settings/business';
 import { listShops } from '@/lib/shops/shops';
+import { countOverdueInvoices } from '@/lib/reporting/rail';
 import { deleteAuthEvents, deleteOrphanTestAudit, deleteUnreferencedLookups } from './cleanup';
 import { testType, type TestType } from './products';
 import { can } from '@/lib/auth/authorize';
 import { pdfText } from '../unit/pdf-text';
+import { addUser } from '../fixtures/users';
 
 // The PDF route's caller and shop come from the request's cookie; here they
 // are stand-ins, as in export-routes.test.ts. The invoice is real.
@@ -72,16 +74,8 @@ function nextDate(): string {
   return new Date(Date.UTC(2170, 0, 1) + dateCounter * 86_400_000).toISOString().slice(0, 10);
 }
 
-async function makeUser(role: Principal['role']): Promise<Principal> {
-  const email = `invoice-${randomUUID()}@authtest.local`;
-  const { rows } = await owner.query<{ id: string }>(
-    `INSERT INTO app_users (email, role, status) VALUES ($1, $2, 'active') RETURNING id`,
-    [email, role],
-  );
-  const id = rows[0]!.id;
-  userIds.push(id);
-  return { id, email, displayName: null, role, status: 'active', mustChangePassword: false };
-}
+const makeUser = (role: Principal['role']): Promise<Principal> =>
+  addUser(owner, 'invoice', role, userIds);
 
 let productCounter = 0;
 /** A product of the test coffee type with 10 kg on hand, and one of a kilogram type. */
@@ -484,6 +478,67 @@ describe('a credit invoice', () => {
       [invoiceId],
     );
     expect(rows[0]!.buyer_id).toBe(into);
+  });
+});
+
+describe("the menu's count beside Invoices", () => {
+  it('counts the credit invoices the list calls overdue, and only those', async () => {
+    const id = await product();
+    const buyerId = (await addBuyer(member, shopId, `Overdue Buyer ${RUN}`)).id;
+    const issued = nextDate();
+    const due = nextDate();
+    const today = nextDate(); // the day after it fell due
+    const credit = (dueDate: string | null) =>
+      addInvoice(
+        member,
+        shopId,
+        invoice('credit', [sized(id, 'qp', 1, 1000)], { businessDate: issued, buyerId, dueDate }),
+      );
+    const overdue = (on: string) =>
+      listInvoices(shopId, { today: on, status: 'overdue' }).then((list) => list.length);
+
+    const before = await countOverdueInvoices(shopId, today);
+    expect(before).toBe(await overdue(today));
+
+    await credit(due); // owed, past due: counted
+    const partPaid = await credit(due); // part paid, still owed: counted
+    await payInvoice(member, shopId, {
+      invoiceId: partPaid.id,
+      businessDate: today,
+      amountCents: 400,
+      notes: null,
+      idempotencyKey: randomUUID(),
+    });
+    const paid = await credit(due); // paid in full: not counted
+    await payInvoice(member, shopId, {
+      invoiceId: paid.id,
+      businessDate: today,
+      amountCents: 1000,
+      notes: null,
+      idempotencyKey: randomUUID(),
+    });
+    const writtenOff = await credit(due); // written off: not counted
+    const { rows: lines } = await owner.query<{ id: number; version: number }>(
+      'SELECT id::int, version FROM deferred_sales WHERE invoice_id = $1',
+      [writtenOff.id],
+    );
+    await writeOffDeferredSale(
+      admin,
+      shopId,
+      lines[0]!.id,
+      lines[0]!.version,
+      `Gone ${RUN}`,
+      today,
+    );
+    const voided = await credit(due); // voided: not counted
+    await voidInvoice(admin, shopId, voided.id, 1, `Mistake ${RUN}`);
+    await credit(today); // due today, not yet late: not counted
+    await credit(null); // no due date: not counted
+
+    expect(await countOverdueInvoices(shopId, today)).toBe(before + 2);
+    expect(await countOverdueInvoices(shopId, today)).toBe(await overdue(today));
+    // The day it falls due it is not yet overdue.
+    expect(await countOverdueInvoices(shopId, due)).toBe(await overdue(due));
   });
 });
 

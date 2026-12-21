@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SECOND_SHOP } from './global-setup';
 import { OWNER_EMAIL } from './seed-users';
-import { changeShop, signInShop } from './shop-choice';
+import { changeShop } from './shop-choice';
+import { signIn as signInAs } from './sign-in';
 
 /**
  * Every page fits a phone.
@@ -45,14 +46,7 @@ const PAGES = [
   '/corrections',
 ];
 
-async function signIn(page: Page): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(OWNER_EMAIL);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await expect(page).toHaveURL('/');
-}
+const signIn = (page: Page): Promise<void> => signInAs(page, OWNER_EMAIL);
 
 /**
  * So the Periods page has a table to lay out. Dated in 2199, past every date

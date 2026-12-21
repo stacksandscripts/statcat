@@ -14,6 +14,7 @@ import { saveSaleReturn, voidSaleReturnAction } from '@/app/days/return-actions'
 import type { FormState } from '@/app/days/actions';
 import { REASON_MAX, REASON_MIN } from '@/lib/text-limits';
 import { FieldError } from '@/components/field-error';
+import { KeyField } from '@/components/key-field';
 
 const EMPTY: FormState = {};
 
@@ -81,7 +82,7 @@ export function ReturnForm({
         aria-label={`${verb} ${line.goods}`}
       >
         <ShopField />
-        <input type="hidden" name="idempotencyKey" value={submissionKey} />
+        <KeyField value={submissionKey} />
         <input type="hidden" name="saleKind" value={line.saleKind} />
         <input type="hidden" name="saleId" value={line.saleId} />
         <div className="fields">

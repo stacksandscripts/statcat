@@ -12,6 +12,7 @@ import {
   renameLine,
   retireShop,
   setLineActive,
+  setLineHeld,
   setLineTax,
   SHOP_NAME_MAX,
   ShopRefusedError,
@@ -19,6 +20,7 @@ import {
 } from '@/lib/shops/manage';
 import { SHOP_TONES } from '@/lib/shops/tone';
 import { hasControlCharacter, NO_CONTROL_MESSAGE } from '@/lib/revenue/schemas';
+import { fieldErrorsFrom as fieldsOf } from '@/lib/form-errors';
 
 /**
  * The owner managing shops and their counter lines.
@@ -53,11 +55,9 @@ const lineName = z
 
 const tone = z.coerce.number().int().min(1, 'Choose a colour.').max(SHOP_TONES, 'Choose a colour.');
 
+/** The field messages, the first of them also above the form. */
 function fieldErrorsFrom(error: z.ZodError): ShopFormState {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    fieldErrors[issue.path.join('.') || 'form'] ??= issue.message;
-  }
+  const { fieldErrors } = fieldsOf(error);
   return { error: Object.values(fieldErrors)[0] ?? 'Check the form.', fieldErrors };
 }
 
@@ -203,11 +203,18 @@ export async function renameLineAction(
 const lineTaxInput = z.object({
   id,
   version,
-  // Empty for no tax.
-  taxRateId: z.union([z.literal('').transform(() => null), z.coerce.number().int().positive()]),
+  // Empty for no tax; "held" for takings held for others, such as tips.
+  taxRateId: z.union([
+    z.literal('').transform(() => null),
+    z.literal('held'),
+    z.coerce.number().int().positive(),
+  ]),
 });
 
-/** Says what sales tax is in a counter line's takings, from now on. */
+/**
+ * Says what a counter line's takings are, from now on: sales, with or
+ * without a sales tax in them, or held for others such as tips (0053).
+ */
 export async function lineTaxAction(
   _prev: ShopFormState,
   formData: FormData,
@@ -220,17 +227,21 @@ export async function lineTaxAction(
     taxRateId: formData.get('taxRateId') ?? '',
   });
   if (!parsed.success) return fieldErrorsFrom(parsed.error);
+  const { id: lineId, version: lineVersion, taxRateId } = parsed.data;
   try {
-    await setLineTax(auth.principal, parsed.data.id, parsed.data.version, parsed.data.taxRateId);
+    if (taxRateId === 'held') await setLineHeld(auth.principal, lineId, lineVersion);
+    else await setLineTax(auth.principal, lineId, lineVersion, taxRateId);
   } catch (error) {
     return explain(error);
   }
   refresh();
   return {
     notice:
-      parsed.data.taxRateId === null
-        ? 'Saved. Takings on this line carry no sales tax from now on.'
-        : 'Saved. Days recorded from now on take this tax out of the line’s takings.',
+      taxRateId === 'held'
+        ? 'Saved. Days recorded from now on hold this line’s takings for others, not as revenue.'
+        : taxRateId === null
+          ? 'Saved. Takings on this line carry no sales tax from now on.'
+          : 'Saved. Days recorded from now on take this tax out of the line’s takings.',
   };
 }
 

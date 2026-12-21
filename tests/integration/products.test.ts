@@ -33,6 +33,7 @@ import { getBulkProfit } from '@/lib/reporting/bulk-profit';
 import { deleteAuthEvents, deleteOrphanTestAudit, deleteUnreferencedLookups } from './cleanup';
 import { testType, type TestType } from './products';
 import { weighedPrice } from '@/lib/products';
+import { addUser } from '../fixtures/users';
 
 /**
  * The product catalog, its types and sizes, its stock and its cost
@@ -69,16 +70,8 @@ function names(): { brandName: string; varietyName: string } {
   return { brandName: `Stock Brand ${RUN}`, varietyName: `Stock Name ${RUN}-${productCounter}` };
 }
 
-async function makeUser(role: Principal['role']): Promise<Principal> {
-  const email = `stock-${randomUUID()}@authtest.local`;
-  const { rows } = await owner.query<{ id: string }>(
-    `INSERT INTO app_users (email, role, status) VALUES ($1, $2, 'active') RETURNING id`,
-    [email, role],
-  );
-  const id = rows[0]!.id;
-  userIds.push(id);
-  return { id, email, displayName: null, role, status: 'active', mustChangePassword: false };
-}
+const makeUser = (role: Principal['role']): Promise<Principal> =>
+  addUser(owner, 'stock', role, userIds);
 
 async function onHand(productId: number): Promise<number> {
   const { rows } = await owner.query<{ amount: string }>(

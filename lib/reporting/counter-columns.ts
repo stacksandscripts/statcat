@@ -22,7 +22,10 @@ export interface CounterColumn {
   cents(row: CounterFigures): number;
 }
 
-export function counterColumns(lines: readonly RevenueLine[]): CounterColumn[] {
+export function counterColumns(all: readonly RevenueLine[]): CounterColumn[] {
+  // A line held for others, such as tips (migration 0053), is not revenue,
+  // so it has no column among the revenue's.
+  const lines = all.filter((line) => !line.held);
   if (lines.length === 0) {
     return [{ key: 'counter', header: 'Counter', cents: (row) => row.counterRevenueCents }];
   }

@@ -11,6 +11,7 @@ import { listStocktakes, stockOnHandOn } from '@/lib/revenue/stocktakes';
 import { businessToday } from '@/lib/reporting/today';
 import { currentShop } from '@/lib/shops/current';
 import { StocktakeForm, type CountRow } from './stocktake-form';
+import { isValidDate } from '@/lib/reporting/range';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +38,7 @@ export default async function CountStockPage({
   ]);
   // The day being counted: what the books say is the stock at the end of it,
   // as the database will compare the count when it is saved (migration 0041).
-  const countedOn = isDay(params.on) ? params.on : today;
+  const countedOn = isValidDate(params.on) ? params.on : today;
   const books = await stockOnHandOn(shop.id, countedOn);
   // A product with variants is counted by variant, as it is received and sold.
   const rows: CountRow[] = products.flatMap((product): CountRow[] => {
@@ -82,7 +83,8 @@ export default async function CountStockPage({
             <h1>Count stock</h1>
             <p>
               Count what is on the shelf at {shop.name} and type it beside each product. Saving
-              brings the books to your count and keeps a record of what differed.
+              brings the books to your count and keeps a record of what differed. If what is gone
+              was sold, use <Link href="/stock/count/sales">Sales from a count</Link> instead.
             </p>
           </div>
         </div>
@@ -117,9 +119,14 @@ export default async function CountStockPage({
               key: String(count.id),
               cells: {
                 date: (
-                  <Link href={`/stock/count/${count.id}`}>
-                    <Day date={count.businessDate} today={today} />
-                  </Link>
+                  <>
+                    <Link href={`/stock/count/${count.id}`}>
+                      <Day date={count.businessDate} today={today} />
+                    </Link>
+                    {count.kind === 'sales' ? (
+                      <span className="muted small"> · sales from a count</span>
+                    ) : null}
+                  </>
                 ),
                 lines: count.lineCount,
                 differences: count.differences,
@@ -131,11 +138,4 @@ export default async function CountStockPage({
       </main>
     </AppShell>
   );
-}
-
-/** A real calendar day written YYYY-MM-DD. */
-function isDay(value: string | undefined): value is string {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const day = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === value;
 }

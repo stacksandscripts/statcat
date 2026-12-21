@@ -87,8 +87,11 @@ must be pure JavaScript, because the image is cross-built for ARM64.
   Never do arithmetic on a formatted string, and never use floats.
 - **The business's name, clock and ounce come from settings too.** Name:
   `businessName(business)` and `shortNameOf(business)` from `lib/branding`.
-  Today: `await businessToday()`; a stored time: `shopTime(at,
-business.timezone)`. Weights: pass `business.gramsPerOunce` (see §8).
+  Today: `await businessToday()`, never a date of your own: the business's
+  day may end after midnight (`business.dayEndsHour`, migration 0048; the
+  Settings field "The day ends at"), and a client component reckons it with
+  `todayIn(business.timezone, now, business.dayEndsHour)`. A stored time:
+  `shopTime(at, business.timezone)`. Weights: pass `business.gramsPerOunce` (see §8).
 - **`exactOptionalPropertyTypes` is on.** An optional prop that may be passed as
   `undefined` must say `| undefined` in its type.
 - **Accessible names are a contract.** The Playwright suite finds elements by
@@ -131,7 +134,8 @@ Every colour, radius and shadow is a custom property at the top of
   - Neutral fills, for buttons: `--action`, `--action-hover`, `--action-ink`
 - **Chart series:**
   - `--series-1` slate, `--series-2` plum, `--series-3` sage.
-  - `--series-4` ochre, used only for loan interest.
+  - `--series-4` ochre, used only for other income (loan interest and money
+    in recorded as other income).
   - Each colour was checked for colour-blind separation. Don't change one, or
     add a fifth, without re-checking it on both light and dark surfaces.
 - **Status:** `--good`, `--warn`, `--critical` and their `-wash` versions. These
@@ -251,7 +255,8 @@ fieldErrors={state.fieldErrors} />`. It shows any field message the form
   - Every `<select>` without a meaningful default starts on a disabled
     "Select …" option and is `required`.
 - **Charts.**
-  - One y-axis, starting at zero (`moneyAxis()`).
+  - One y-axis, starting at zero (`moneyAxis(peak, money)`, with `money` from
+    `useBusinessFormat()`, so the labels use the business's currency).
   - `isAnimationActive={false}`.
   - Always a legend, and always a table with the same figures nearby.
   - A series that may be empty is hidden entirely, not drawn as a zero line.
@@ -285,8 +290,10 @@ never need to know it.
    ```
 2. Write a throwaway spec, for example `tests/e2e/zz-look.spec.ts`. Model it on
    `tests/e2e/loans.spec.ts`:
-   - sign in with the `signIn` pattern, then `signInShop` (the shop step
-     after the password, `tests/e2e/shop-choice.ts`);
+   - sign in with `signIn(page, ADMIN_EMAIL)` from `tests/e2e/sign-in.ts`
+     (the addresses are in `tests/e2e/seed-users.ts`; pass a shop's name as
+     the third argument to answer the shop step, or leave it out for the
+     first shop);
    - create any data you need with dates from `farFutureDate('credit')`
      (`tests/e2e/dates.ts`; the blocks are in `tests/e2e/far-future.ts`), so
      the global setup sweeps it away;
@@ -367,6 +374,71 @@ For UI work, choose the test that actually proves the change:
 Read this before touching the pages it names. Check `git log` on `development`
 for anything newer than this list.
 
+### Shared form pieces (2026-12-20)
+
+Pieces that were copied between pages now have one copy each. Use them rather
+than writing another; `tests/unit/one-copy-components.test.ts` fails if a page
+grows its own again.
+
+- `components/feedback.tsx`: `<Feedback state={state} />` shows a form's saved
+  or refused message. `tone="success"` is the green form the AI access and bank
+  pages use.
+- `components/key-field.tsx`: `<KeyField value={submissionKey} />` is the hidden
+  field that stops a double save.
+- `components/chart-tooltip.tsx`: `<ChartTooltip title rows total />` for every
+  chart's hover card.
+- `components/retire-toggle.tsx`, `components/write-off.tsx`,
+  `components/filter-count.tsx`: the retire or bring-back button, the write-off
+  form (credit and loans) and the count on a Filters button.
+- `lib/paging.ts`: `pageFrom(value, pageSize, pageCount)` reads `?page=`.
+- `app/stock/count/count-row.tsx`: the row head and row filter both stock count
+  forms share.
+
+Every posting form still writes its own `<ShopField />`; that stays out of any
+shared piece.
+
+### The side menu, redrawn (2026-12-19)
+
+`components/app-shell.tsx`, `components/rail-day.tsx`, `components/nav-link.tsx`,
+`components/rail-group.tsx`, and the last section of `app/globals.css` ("The menu,
+redrawn"). Tests: `tests/e2e/side-menu.spec.ts`, `tests/unit/rail.test.ts`,
+`tests/integration/rail-summary.test.ts`. No migration.
+
+- **The top.** `.rail-head` holds the business's name (`.brand`) and the shop
+  (`.shop-tag`, still the "Current shop" region). On a desk the shop is a
+  one-line button under the name: its colour as a dot, its name in mono
+  capitals, the up-and-down mark that opens `/shop`. On a phone and a tablet
+  the name, the shop and the Menu button share the one-row header, so the
+  shop is in view and one tap away with the menu closed. Below 40rem the Menu
+  button shows only its three lines (its name stays "Menu").
+- **Yesterday** (`RailDay`), first inside the menu, for anyone with
+  `revenue:read` in a shop: yesterday's takings (`getTotals` money in, one tap
+  to that day's page), the same weekday the week before with a `Delta`, and
+  the till line (to `#till-check`). Yesterday, not today (the owner's choice):
+  a shop that records at closing has nothing for today until it is over.
+  Nothing recorded reads "Nothing recorded". The till line is quiet until the
+  day has takings (`data-till`: `idle`, `due` in amber, `checked`). Never give
+  it an animation that does not end: tests wait for `document.getAnimations()`.
+- **Counts** are only for things waiting for someone (`lib/reporting/rail.ts`):
+  Bills (late or due within 7 days, the Bills page's late plus due soon),
+  Invoices (overdue, `invoiceStatus`'s rule; only with Products & stock on) and
+  AI access (open drafts, owner only). Each is for the current shop except
+  drafts, which the AI access page lists for every shop. Pass
+  `count={{ n, says }}` to `NavLink`: `n` is drawn (99+ at most) and hidden from
+  screen readers, `says` is the link's description, so the link's name never
+  changes. A folded `RailGroup` takes `waiting` and shows the sum; it no
+  longer shows how many pages it holds. Don't add a count that isn't an action
+  (no totals, no "new").
+- **Mono.** `--font-mono` is Geist Mono (`public/fonts/geist-mono-latin.woff2`,
+  same licence as Geist). Use it only for the rail's small labels, its counts
+  and the shop name. Section names (`.rail-section`) are 0.625rem mono capitals.
+- **Rail tokens** added for its dark surface in both schemes: `--rail-warn`,
+  `--rail-warn-wash` (counts, a till check that is due), `--rail-good`,
+  `--rail-bad` (the card's change and the till dot).
+- **The foot.** Name, then role and Sign-in security, then Sign out in words
+  with its mark: across the foot on a desk, beside the name in the phone's
+  menu; Powered by under them.
+
 ### Final UI review before launch (2026-12-19)
 
 Browser checks in `tests/e2e/ui-review.spec.ts`, plus assertions in the
@@ -392,6 +464,10 @@ management specs. No migration.
   toolbar of their own above it.
 - Count stock on a phone is a slip per product: name across the top, by the
   books and the count beside it.
+- Sales from a count on a phone is a slip per product too (`.count-sales-table`):
+  name, by the books, then Left and Price, Given away and Damaged two by two
+  with their names drawn above them (`.count-sales-field`, `data-label`), and
+  what sold across the bottom.
 - Shops: each counter line is one row at desk width (name and Rename, tax and
   Save tax, days used, order, Retire), and on a phone name, then tax, then
   the rest.
@@ -406,7 +482,7 @@ management specs. No migration.
 - Expenses with no grouping chosen groups by the range's length
   (`spendGroupingForSpan`): days up to a fortnight, weeks up to three months.
 - The rail at desk width does not scroll; its menu scrolls inside it, so the
-  name, shop and who is signed in stay put.
+  name, shop, yesterday's card and who is signed in stay put.
 - A charge line (delivery, a fee) offers Refund, not Return.
 - Not allowed renders inside the app shell for a signed-in person.
 - Lists tabs are as wide as their names and never wrap at desk width; the
@@ -1237,6 +1313,18 @@ The catalog is general:
   counted up or down" by reason, valued at cost for the owner. A count's
   "books say" is the stock at the end of its date (migration 0041). Refusals:
   `adjustment_reason`, `stocktake_fixed`.
+  `/stock/count/sales` is Sales from a count (migration 0049):
+  `CountSalesForm` in `app/stock/count/sales/count-sales-form.tsx`, for
+  `revenue:write`. Each row has Left, Given away, Damaged and Price (prefilled
+  from the saved price), and shows what sold and its takings as it is typed;
+  a row's problem ("Enter the price", "More than the books hold", "Whole units
+  only", "No “Each” size to sell by") keeps Record sales disabled. The draft
+  is kept in the browser (`lib/count-sales-draft.ts`). Saving leads to
+  `/stock/count/[id]`, which for a count of kind 'sales' shows sold, given
+  away and damaged instead of differences. A day's Product sales has a
+  "From a count" link to `/stock/count/sales?on=<date>`. Refusals:
+  `count_sales_rules`, `count_more_than_books`, `count_needs_price`,
+  `count_no_each`.
 - **Profit and loss** (migration 0031, `/profit`, owner only: `cost:read`).
   `app/profit/page.tsx` reads `getProfitAndLoss` (`lib/reporting/profit.ts`)
   and lays it out as a two-column statement (`.statement` in
@@ -1284,7 +1372,7 @@ The catalog is general:
   the 403 page). `MoneyInForm` and `VoidMoneyInForm` are in
   `app/money-in/money-in-forms.tsx`, saved by `saveMoneyIn` and
   `voidMoneyInAction`. The form's Kind select (`capital`, `borrowed`,
-  `refund`, `other`) starts unchosen; only a refund shows
+  `refund`, `income`, `other`) starts unchosen; only a refund shows
   `ExpenseCategoryFields` (category and supplier, both required then), and
   the other kinds send neither. Entries are never edited: the row's only
   action is Void, with a reason, and a voided row stays listed (`quiet`,
@@ -1298,6 +1386,17 @@ The catalog is general:
   the PDF and the CSV, shown only when there are some (`PAID_IN`,
   `PAID_IN_NOTE`, `REFUND_NOTE`). The accountant's files gain "Other money
   in" (`money-in`).
+- **Other income** (migration 0054): money in of kind `income` ("Other
+  income": rent received, a fee, a commission) is revenue. The `other_income`
+  view is loan interest received plus standing `income` entries, and replaces
+  `loan_interest_received` in every revenue figure. The field once named
+  `interestRevenueCents` (day, `getRecentDays`, Reports periods and totals,
+  `getRangeBreakdown`) is now `otherIncomeCents`, and profit and loss's
+  `interestCents` is `otherIncomeCents`. Every label that said "Loan
+  interest" for that figure says "Other income" (day breakdown, home column,
+  Reports column, chart series, report CSV and PDF, profit and loss). The
+  money-in page shows an "Other income" stat, "counted as revenue", only when
+  there is some. `income` is not in `ProfitAndLoss.paidIn`.
 - **Supplier bills** (migration 0032, `/bills`, `/bills/[id]`, under Trade
   for everyone). `BillForm`, `PayBillForm`, `PaySupplierForm` and `VoidBillForm` are in
   `app/bills/bill-forms.tsx`; the bill form reuses `ExpenseCategoryFields`
@@ -1395,17 +1494,57 @@ The catalog is general:
   `lib/revenue/invoice-text.ts`. Revenue figures exclude tax; reports have
   `Report.tax` (rows of `name`, `percent`, `cents`), shown as "Sales tax
   collected". `tests/e2e/sales-tax.spec.ts` uses these names.
-- **Sales tax in counter takings** (migration 0046). On the Shops page each
-  trading line has a form "Sales tax in the takings of <line>" (`LineItem`
-  takes `taxRates`; select `taxRateId` labelled "Sales tax in its takings",
-  "None" first, button "Save tax", `lineTaxAction`), shown only when a rate
-  exists. Amounts typed on the day form are takings with the tax in them;
+- **Sales tax in counter takings** (migration 0046) **and takings held for
+  others** (migration 0053). On the Shops page each trading line has a form
+  "What the takings of <line> are" (`LineItem` takes `taxRates`; select
+  `taxRateId` labelled "Takings of <line>": "Sales, no tax" (or "Sales" with
+  no rates) as `''`, "Sales with <tax> (<n>%)" per rate, and "Held for
+  others, such as tips" as `held`; button "Save", `lineTaxAction`).
+  `RevenueLine.held` marks a held line: the day form says "Held for others,
+  such as tips: in the till, not revenue." under it, `counterColumns` gives
+  it no column, the day's recorded figures add "Held for others" with
+  "Revenue" after, and `CounterRevenue.lines` carry `heldCents`. Reports
+  has a "Held for others" table (`Report.held`). Amounts typed on the day form are takings with the tax in them;
   `RevenueLine.tax` (`name`, `percent`) gives the hint under a taxed line's
   field. A day's `CounterRevenue.lines` carry `taxCents` and `taxPercent`,
   `counterRevenueCents` and every report figure are after tax, and
   `counterRevenue.amountCents` is still what was typed. The counter export
-  has "Takings", "Sales tax in takings" and "Revenue" columns.
+  has "Takings", "Sales tax in takings", "Held for others" and "Revenue"
+  columns.
   `tests/e2e/shop-management.spec.ts` uses these names.
+- **Sales tax on product sales** (migration 0050). In Stock → Product types,
+  "Manage type" has a form "Sales tax on <type>" (`ProductTypeTaxForm`,
+  select `taxRateId` labelled "Sales tax", "None" first, button "Save tax",
+  `saveProductTypeTax`, owner only), shown only when a rate exists; the
+  type's row says the tax after how it is sold. Settings → Sales tax's form
+  is now "Sales tax choices" (button "Save tax choices") with a "Prices"
+  select (`pricesIncludeTax`: "added" or "included";
+  `BusinessSettings.pricesIncludeTax`). A day's `BulkSaleRow` has `taxName`,
+  `taxPercent` and `taxIncluded`; `lineTotalCents` is before tax either way,
+  and the line shows "+ <tax> <name>". `tests/e2e/product-sale-tax.spec.ts`
+  uses these names.
+- **Sales without stock** (migration 0051). A day's sales section has an
+  "Other sale" button (or "Record sale" with Products & stock off, when the
+  section is titled "Sales") opening `ChargeSaleForm`: form "Add a sale
+  without stock" with "What was sold" (`charge`, a datalist of past labels
+  from `listPastChargeLabels`), "Quantity", "Unit price", "Discount (amount
+  or %)" and, when a rate exists, "Sales tax" (`taxRateId`); action
+  `saveChargeSale`. A charge with no invoice gets "Correct or void"; its
+  correction entry has `charge: true` and fields `quantity`, `unitPrice`,
+  `discount`. `tests/e2e/day-charges.spec.ts` uses these names.
+- **Volume units** (migration 0052). `unitKind` is now `'weight' | 'volume' |
+'count'`. A volume type's `measureUnit`/`costUnit` are `ml`, `l` or `floz`
+  (`MeasureUnit`; `WeightUnit` stays the four weight units). Test "is it
+  measured?" with `isMeasured(kind)`, never `unitKind === 'weight'`; list a
+  kind's units with `unitsOf(kind)`; write a unit with `unitSymbol(unit)`
+  ("L", "fl oz", never the raw `l`/`floz`) or `costUnitSymbol(type)`; the
+  base unit is `baseUnitOf(kind)` (g or ml). A sale sold by its measure is
+  labelled `byMeasureLabel(kind)` ("By volume" for volume), still sent as
+  `sizeId=weight` with `weight` and `pricePerUnit`; its field reads "Amount
+  (fl oz)" rather than "Weight". "Add type" offers "By volume (ml, L, fl
+  oz)", with "Amounts in" starting at ml and "Cost per" at L. The Stock page
+  shows a "By volume" stat only when a volume product exists.
+  `tests/e2e/volume-units.spec.ts` uses these names.
 - **Charge lines** (migration 0017). An invoice line may be a charge that
   is not stock: delivery, a service, a fee. `InvoiceForm` has an "Add a
   charge" button beside "Add a line"; a charge line (`ChargeFields`) has

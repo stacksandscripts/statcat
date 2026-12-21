@@ -14,15 +14,23 @@ There is no licence key, subscription or paid tier.
 ## What it does
 
 - **Daily takings.** Counter revenue per shop, optionally split into named
-  counter lines, with sales of products by weight or by count.
+  counter lines (with the sales tax in them, or held for others such as
+  tips), sales of products by weight, by volume or by count, services and
+  other charges, sales from an end-of-day count, and an optional till check.
+- **Sales tax.** Rates the owner sets, on invoices, product sales and counter
+  takings, with prices that include the tax or have it added on top.
 - **Expenses and bills.** Expenses by category, supplier bills paid oldest
-  first, repeating bills, and staff pay.
+  first, repeating bills, staff pay, and money in that is not a sale (owner's
+  capital, borrowing, refunds, other income such as rent received).
 - **Products and stock.** Product types, sizes and variants, stock per shop,
   transfers between shops, stocktakes and delivery checks.
 - **Credit, loans and invoices.** Credit sales and their payments, cash loans
   and repayments, and invoices for business customers.
 - **Reports.** Daily to yearly figures on screen, as CSV and as PDF, with a
-  profit and loss statement.
+  profit and loss statement and files for an accountant.
+- **Optional extras.** Bank balances through SimpleFIN, and AI access for
+  Claude or Codex inside the business's own tailnet, both off until the owner
+  sets them up.
 - **Books that stay true.** Money is whole cents, nothing is deleted, every
   change is audited by the database, and a correction is a reviewed step with
   a reason.
@@ -186,7 +194,7 @@ An install holds any number of shops, created by the owner.
 - **Changing shop is deliberate.** The shop's name in the navigation opens
   `/shop`, which asks for the password again and signs in afresh to the other
   shop; a wrong password counts towards the sign-in lockout.
-- **Always in view.** The shop is named under the business name in the rail,
+- **Always in view.** The shop is named beside the business name in the menu,
   and the buttons that add an entry name it ("Record revenue at Elm Street"),
   as does the confirmation ("Saved to Elm Street.").
 - **A page left open on another shop cannot save.** Every form carries the shop
@@ -266,11 +274,11 @@ this repository.
 
 ## Branches and releases
 
-| Branch or tag | What it holds                                                                       |
-| ------------- | ----------------------------------------------------------------------------------- |
-| `development` | Where work lands. Branch off it and open pull requests against it.                  |
-| `main`        | The default branch. The owner merges `development` into it when a release is ready. |
-| `vX.Y.Z` tags | Releases, tagged on `main`. Installs deploy tags, never a branch.                   |
+| Branch or tag | What it holds                                                             |
+| ------------- | ------------------------------------------------------------------------- |
+| `development` | Where work lands. Branch off it and open pull requests against it.        |
+| `main`        | Releases. The owner merges `development` into it when a release is ready. |
+| `vX.Y.Z` tags | Releases, tagged on `main`. Installs deploy tags, never a branch.         |
 
 A pull request merges only after every required check has run and passed. CI
 runs in two tiers, to keep the heavy jobs for release candidates. A
@@ -291,6 +299,8 @@ anything. See [Publish a release](docs/RUNBOOK.md#publish-a-release).
 app/                 Next.js routes and layouts
 components/          reusable presentation components
 lib/auth/            passwords, sessions, and authorization
+lib/claude/          the AI access service: keys, read tools and drafts
+lib/revenue/         recording entries: the day, sales, stock, credit, bills, pay
 lib/db/              database client, schema, and queries
 lib/reporting/       report aggregates, ranges, CSV and PDF export
 lib/setup/           adding shops, lines and categories from the command line
@@ -300,9 +310,10 @@ tests/unit/          unit tests
 tests/integration/   integration tests
 tests/integration/actions/  server actions against the database
 tests/e2e/           Playwright end-to-end tests
-tests/fixtures/      the invented business the suites use
+tests/fixtures/      the invented business and test accounts the suites use
 ops/                 deployment, backup, and recovery assets
-docs/                project and operating documentation
+docs/                project and operating documentation, and the docs site
+assistant/           the Claude Code plugin and skill for AI access
 .github/             CI and the release workflows
 ```
 
@@ -329,8 +340,11 @@ on the internal container network.
 - Money is stored and calculated as integer cents. Binary floating point is
   never used to hold or accumulate a monetary value, and parsing refuses rather
   than rounds.
-- Business dates are `DATE` values in the install's timezone (`APP_TIMEZONE`),
-  kept separate from `TIMESTAMPTZ` event timestamps recorded in UTC.
+- Business dates are `DATE` values in the business's timezone (Settings;
+  `APP_TIMEZONE` is only the default before it is saved), kept separate from
+  `TIMESTAMPTZ` event timestamps recorded in UTC. A business open past
+  midnight can say what hour its day ends ("The day ends at"), and "today"
+  is read from the database function `business_today()`.
 - Reporting weeks are ISO weeks, running Monday to Sunday. Reports group daily,
   weekly, monthly, quarterly or yearly.
 - The interface is built on one set of design tokens in `app/globals.css`. Dark

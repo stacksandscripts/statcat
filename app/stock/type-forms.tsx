@@ -5,29 +5,45 @@ import { useKeptForm } from '@/components/use-kept-form';
 import { ShopField } from '@/components/shop-field';
 import {
   amountUnitWord,
+  isMeasured,
   UNIT_KINDS,
-  WEIGHT_UNITS,
+  unitsOf,
   type Measure,
   type UnitKind,
 } from '@/lib/products';
 import type { FormState } from '@/app/days/actions';
-import { saveCatalogRowActive, saveProductSize, saveProductType } from './actions';
-import { ConfirmAction } from '@/components/confirm-action';
+import {
+  saveCatalogRowActive,
+  saveProductSize,
+  saveProductType,
+  saveProductTypeTax,
+} from './actions';
 import { LIST_NAME_MAX } from '@/lib/text-limits';
 import { FieldError } from '@/components/field-error';
+import { RetireToggle } from '@/components/retire-toggle';
 
 const EMPTY: FormState = {};
 
+/** The units a new weight or volume type starts at: as the database fills them. */
+const DEFAULT_UNITS = {
+  weight: { measure: 'g', cost: 'lb' },
+  volume: { measure: 'ml', cost: 'l' },
+} as const satisfies Record<'weight' | 'volume', { measure: string; cost: string }>;
+const EMPTY_NOTICE: FormState & { readonly notice?: string } = {};
+
 /**
- * Adds a product type: its name, whether its products are sold by weight or
- * by count, and for weight the unit amounts are shown in and the one cost is
- * per. How it is measured is fixed once a product uses it, so the choice is
+ * Adds a product type: its name, whether its products are sold by weight, by
+ * volume or by count, and for weight or volume the unit amounts are shown in
+ * and the one cost is per. How it is measured is fixed once a product uses it, so the choice is
  * said plainly here.
  */
 export function AddProductTypeForm() {
   const { state, pending, form } = useKeptForm(saveProductType, EMPTY);
   // Controlled, so the unit fields follow it; a reset after a save keeps it.
   const [unitKind, setUnitKind] = useState<UnitKind>('weight');
+  // Controlled too: switching between weight and volume starts the two at
+  // that kind's usual units.
+  const [units, setUnits] = useState<{ measure: string; cost: string }>(DEFAULT_UNITS.weight);
   return (
     <form {...form} className="stack" aria-busy={pending}>
       <ShopField />
@@ -50,7 +66,11 @@ export function AddProductTypeForm() {
             id="type-unit"
             name="unitKind"
             value={unitKind}
-            onChange={(event) => setUnitKind(event.target.value as UnitKind)}
+            onChange={(event) => {
+              const kind = event.target.value as UnitKind;
+              setUnitKind(kind);
+              if (kind !== 'count') setUnits(DEFAULT_UNITS[kind]);
+            }}
             disabled={pending}
             aria-describedby="type-unit-help"
           >
@@ -66,20 +86,21 @@ export function AddProductTypeForm() {
           </p>
           <FieldError message={state.fieldErrors?.unitKind} />
         </div>
-        {unitKind === 'weight' ? (
+        {isMeasured(unitKind) ? (
           <>
             <div className="field">
               <label htmlFor="type-measure-unit">Amounts in</label>
               <select
                 id="type-measure-unit"
                 name="measureUnit"
-                defaultValue="g"
+                value={units.measure}
+                onChange={(event) => setUnits({ ...units, measure: event.target.value })}
                 disabled={pending}
                 aria-describedby="type-measure-help"
               >
-                {WEIGHT_UNITS.map((unit) => (
+                {unitsOf(unitKind).map((unit) => (
                   <option key={unit.value} value={unit.value}>
-                    {unit.plural} ({unit.value})
+                    {unit.plural} ({unit.symbol})
                   </option>
                 ))}
               </select>
@@ -92,13 +113,14 @@ export function AddProductTypeForm() {
               <select
                 id="type-cost-unit"
                 name="costUnit"
-                defaultValue="lb"
+                value={units.cost}
+                onChange={(event) => setUnits({ ...units, cost: event.target.value })}
                 disabled={pending}
                 aria-describedby="type-cost-help"
               >
-                {WEIGHT_UNITS.map((unit) => (
+                {unitsOf(unitKind).map((unit) => (
                   <option key={unit.value} value={unit.value}>
-                    {unit.singular[0]!.toUpperCase() + unit.singular.slice(1)} ({unit.value})
+                    {unit.singular[0]!.toUpperCase() + unit.singular.slice(1)} ({unit.symbol})
                   </option>
                 ))}
               </select>
@@ -130,7 +152,7 @@ export function AddProductTypeForm() {
 
 /**
  * Adds a size a type is sold in: a label and how much is in one. In the
- * type's weight unit (grams, kilograms…) for a type sold by weight; whole
+ * type's unit (grams, litres…) for a type sold by weight or volume; whole
  * units for one sold by count, such as a case of 12.
  */
 export function AddProductSizeForm({
@@ -158,7 +180,13 @@ export function AddProductSizeForm({
       <input
         id={`${prefix}-label`}
         name="label"
-        placeholder={counted ? 'Size, e.g. Case of 12' : 'Size, e.g. 250 g bag'}
+        placeholder={
+          counted
+            ? 'Size, e.g. Case of 12'
+            : measure.unitKind === 'volume'
+              ? 'Size, e.g. 750 ml bottle'
+              : 'Size, e.g. 250 g bag'
+        }
         aria-label={`New size of ${typeName}`}
         maxLength={50}
         required
@@ -185,6 +213,90 @@ export function AddProductSizeForm({
   );
 }
 
+/** A sales tax rate a product type can charge. */
+export interface TypeTaxRate {
+  readonly id: number;
+  readonly name: string;
+  readonly percent: number;
+  readonly isActive: boolean;
+}
+
+/**
+ * The sales tax a sale of a type charges off an invoice, or none (migration
+ * 0050). Invoices keep their own tax. The rates charged now are offered, and
+ * the type's own even if it no longer is, so saving unchanged changes nothing.
+ */
+export function ProductTypeTaxForm({
+  typeId,
+  typeName,
+  version,
+  taxRateId,
+  rates,
+  pricesIncludeTax,
+}: {
+  typeId: number;
+  typeName: string;
+  version: number;
+  taxRateId: number | null;
+  rates: readonly TypeTaxRate[];
+  pricesIncludeTax: boolean;
+}) {
+  const { state, pending, form } = useKeptForm(saveProductTypeTax, EMPTY_NOTICE);
+  const offered = rates.filter((rate) => rate.isActive || rate.id === taxRateId);
+  const id = `type-tax-${typeId}`;
+  return (
+    <form
+      key={version}
+      {...form}
+      className="stack"
+      aria-busy={pending}
+      aria-label={`Sales tax on ${typeName}`}
+    >
+      <ShopField />
+      <input type="hidden" name="id" value={typeId} />
+      <input type="hidden" name="version" value={version} />
+      <div className="type-tax-row">
+        <label htmlFor={id} className="muted small">
+          Sales tax<span className="visually-hidden"> on {typeName}</span>
+        </label>
+        <select
+          id={id}
+          name="taxRateId"
+          defaultValue={taxRateId ?? ''}
+          disabled={pending}
+          aria-describedby={`${id}-help`}
+        >
+          <option value="">None</option>
+          {offered.map((rate) => (
+            <option key={rate.id} value={rate.id}>
+              {rate.name} ({rate.percent}%){rate.isActive ? '' : ' · no longer charged'}
+            </option>
+          ))}
+        </select>
+        <button type="submit" className="secondary small" disabled={pending}>
+          {pending ? 'Saving…' : 'Save tax'}
+        </button>
+      </div>
+      <p id={`${id}-help`} className="muted small">
+        On sales off an invoice.{' '}
+        {pricesIncludeTax
+          ? 'Prices already include it, so it is taken out of each sale.'
+          : 'It is added on top of each price.'}{' '}
+        Change that under Settings → Sales tax.
+      </p>
+      {state.error ? (
+        <p className="error" role="alert">
+          {state.error}
+        </p>
+      ) : state.ok ? (
+        <p className="success" role="status">
+          {state.notice}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
 /** Retires a product type or a size from the forms, or brings it back. */
 export function CatalogRowActiveForm({
   table,
@@ -203,56 +315,25 @@ export function CatalogRowActiveForm({
   noun?: string;
 }) {
   const [state, action, pending] = useActionState(saveCatalogRowActive, EMPTY);
-  const fields = (
-    <>
-      <input type="hidden" name="table" value={table} />
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="version" value={version} />
-      <input type="hidden" name="active" value={active ? 'false' : 'true'} />
-    </>
-  );
-  const problem = state.error ? (
-    <p className="error" role="alert">
-      {state.error}
-    </p>
-  ) : null;
-  const suffix = noun ? ` ${noun}` : '';
-  if (active) {
-    return (
-      <div className="inline-form">
-        <ConfirmAction
-          trigger={`Retire${suffix}`}
-          triggerClassName="ghost small"
-          title={`Retire ${label}?`}
-          confirm={`Retire ${label}`}
-          cancel="Keep it in use"
-          action={action}
-          pending={pending}
-          fields={fields}
-          formLabel={`Retire ${label}`}
-        >
-          <p>{label} stops being offered when something new is added or recorded.</p>
-          <p className="muted small">
-            Nothing is deleted. What already uses it keeps it, and you can reactivate it.
-          </p>
-        </ConfirmAction>
-        {problem}
-      </div>
-    );
-  }
   return (
-    <form
+    <RetireToggle
+      name={label}
+      active={active}
       action={action}
-      className="inline-form"
-      aria-busy={pending}
-      aria-label={`Reactivate ${label}`}
-    >
-      <ShopField />
-      {fields}
-      <button type="submit" className="ghost small" disabled={pending}>
-        {pending ? 'Reactivating…' : `Reactivate${suffix}`}
-      </button>
-      {problem}
-    </form>
+      pending={pending}
+      error={state.error}
+      fields={
+        <>
+          <input type="hidden" name="table" value={table} />
+          <input type="hidden" name="id" value={id} />
+          <input type="hidden" name="version" value={version} />
+        </>
+      }
+      noun={noun}
+      confirm={`Retire ${label}`}
+      cancel="Keep it in use"
+      explains={`${label} stops being offered when something new is added or recorded.`}
+      keeps="Nothing is deleted. What already uses it keeps it, and you can reactivate it."
+    />
   );
 }

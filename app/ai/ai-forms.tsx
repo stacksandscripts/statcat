@@ -7,6 +7,7 @@ import { ShopChoice, type ShopOption } from '@/app/users/user-forms';
 import { SCOPE_CHOICES } from '@/lib/claude/scope-choices';
 import { makeClaudeKeyAction, revokeClaudeKeyAction, type ClaudeFormState } from './actions';
 import { FieldError } from '@/components/field-error';
+import { Feedback } from '@/components/feedback';
 
 const EMPTY: ClaudeFormState = {};
 
@@ -15,23 +16,6 @@ const KEY_VARIABLE = 'STATCAT_AI_KEY';
 
 /** Where the dashboard serves the bridge downloads (app/ai/bridge/[file]/route.ts). */
 const BRIDGE_PATH = '/ai/bridge';
-
-function Feedback({ state }: { state: ClaudeFormState }) {
-  return (
-    <>
-      {state.error ? (
-        <p className="error" role="alert">
-          {state.error}
-        </p>
-      ) : null}
-      {state.notice ? (
-        <p className="success" role="status">
-          {state.notice}
-        </p>
-      ) : null}
-    </>
-  );
-}
 
 const DAY_CHOICES = [
   [30, '30 days'],
@@ -287,7 +271,7 @@ export function MakeKeyForm({
             {pending ? 'Making…' : 'Make key'}
           </button>
         </div>
-        <Feedback state={state} />
+        <Feedback state={state} tone="success" />
       </form>
       {state.made ? <OneTimeKey made={state.made} address={address} /> : null}
     </div>
@@ -337,7 +321,7 @@ export function RevokeKeyForm({
       >
         <p>The next call with this key is refused. A revoked key cannot be used again.</p>
       </ConfirmAction>
-      <Feedback state={state} />
+      <Feedback state={state} tone="success" />
     </div>
   );
 }

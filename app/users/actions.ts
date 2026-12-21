@@ -22,6 +22,7 @@ import {
   ShopAccessRefusedError,
 } from '@/lib/auth/errors';
 import { refusal } from '@/lib/auth/refusals';
+import { fieldErrorsFrom } from '@/lib/form-errors';
 
 /**
  * Server actions for account administration.
@@ -94,15 +95,6 @@ const sessionInput = z.object({
   userId: z.string().uuid(),
   sessionId: z.coerce.number().int().positive(),
 });
-
-function fieldErrorsFrom(error: z.ZodError): UserFormState {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = issue.path.join('.') || 'form';
-    fieldErrors[key] ??= issue.message;
-  }
-  return { fieldErrors };
-}
 
 /**
  * Turns a refusal into something a person can act on.

@@ -21,7 +21,10 @@ import {
   openDraftFor,
 } from '@/lib/claude/drafts';
 import { makeClaudeKey, revokeClaudeKey } from '@/lib/claude/keys';
-import { addExpense } from '@/lib/revenue/mutations';
+import { addExpense, recordCounterRevenue } from '@/lib/revenue/mutations';
+import { tillCheckInput } from '@/lib/revenue/schemas';
+import { recordTillCheck } from '@/lib/revenue/till-check';
+import { setLineHeld } from '@/lib/shops/manage';
 import { SERVICE_INSTRUCTIONS } from '@/lib/claude/guide';
 import { CLAUDE_TOOLS } from '@/lib/claude/tools';
 import { closeDatabase } from '@/lib/db/client';
@@ -45,6 +48,7 @@ let boss: Principal;
 const shopIds: number[] = [];
 let harbour: number;
 let mill: number;
+let quay: number;
 let previousSurface: string | undefined;
 
 /** Hands the client's requests straight to the route, as Tailscale Serve would. */
@@ -140,14 +144,14 @@ beforeAll(async () => {
   previousSurface = process.env.STATCAT_SURFACE;
   process.env.STATCAT_SURFACE = 'claude';
   owner = new Pool({ connectionString: OWNER_URL, max: 2 });
-  for (const name of [`Service Harbour ${RUN}`, `Service Mill ${RUN}`]) {
+  for (const name of [`Service Harbour ${RUN}`, `Service Mill ${RUN}`, `Service Quay ${RUN}`]) {
     const { rows } = await owner.query<{ id: number }>(
       `INSERT INTO shops (name) VALUES ($1) RETURNING id::int`,
       [name],
     );
     shopIds.push(rows[0]!.id);
   }
-  [harbour, mill] = shopIds as [number, number];
+  [harbour, mill, quay] = shopIds as [number, number, number];
   const email = `claude-service-${randomUUID()}@authtest.local`;
   const { rows } = await owner.query<{ id: string }>(
     `INSERT INTO app_users (email, role, status) VALUES ($1, 'owner', 'active') RETURNING id`,
@@ -206,7 +210,7 @@ beforeEach(sweepKeys);
 
 afterAll(async () => {
   await sweepKeys();
-  for (const table of ['daily_revenue', 'expenses']) {
+  for (const table of ['counter_revenue_lines', 'daily_revenue', 'expenses', 'till_checks']) {
     await owner.query(`ALTER TABLE ${table} DISABLE TRIGGER ${table}_no_delete`);
     await owner.query(`DELETE FROM ${table} WHERE shop_id = ANY($1::bigint[])`, [shopIds]);
     await owner.query(`ALTER TABLE ${table} ENABLE TRIGGER ${table}_no_delete`);
@@ -225,6 +229,7 @@ afterAll(async () => {
   } finally {
     await owner.query('ALTER TABLE app_users ENABLE TRIGGER app_users_last_owner');
   }
+  await owner.query('DELETE FROM revenue_lines WHERE shop_id = ANY($1::bigint[])', [shopIds]);
   await deleteUnreferencedLookups(owner);
   await owner.query('DELETE FROM shops WHERE id = ANY($1::bigint[])', [shopIds]);
   await deleteOrphanTestAudit(owner);
@@ -333,7 +338,9 @@ describe('the tools', () => {
       entry: expect.stringMatching(/^counter\/\d+$/),
       amountCents: 41_250,
       notes: 'Busy market day',
+      lines: [],
     });
+    expect(day.tillCheck).toBeNull();
     expect(day.expenses).toEqual([
       expect.objectContaining({ amountCents: 12_000, paidTo: 'Fixture Payee', salary: false }),
     ]);
@@ -386,6 +393,118 @@ describe('the tools', () => {
     expect((await call(client, 'expenses', { from: '2031-03-07', to: '2031-03-01' })).text).toMatch(
       /starts after it ends/,
     );
+  });
+});
+
+describe('the till and money held for others', () => {
+  /**
+   * A day at the quay: food and card tips on two lines, the tips held for
+   * staff, and the till counted 2.50 short. An assistant reading the day once
+   * saw only the till's whole takings beside a revenue figure 30.00 lower,
+   * with nothing to say why, and never saw the count.
+   */
+  beforeAll(async () => {
+    const lines: number[] = [];
+    for (const [name, order] of [
+      ['Food', 10],
+      ['Card tips', 20],
+    ] as const) {
+      const { rows } = await owner.query<{ id: number }>(
+        `INSERT INTO revenue_lines (shop_id, name, normalized_key, sort_order)
+         VALUES ($1, $2, lower($2), $3) RETURNING id::int`,
+        [quay, name, order],
+      );
+      lines.push(rows[0]!.id);
+    }
+    const [food, tips] = lines as [number, number];
+    const { rows } = await owner.query<{ version: number }>(
+      'SELECT version FROM revenue_lines WHERE id = $1',
+      [tips],
+    );
+    await setLineHeld(boss, tips, rows[0]!.version);
+    await recordCounterRevenue(
+      boss,
+      quay,
+      {
+        businessDate: '2031-03-09',
+        amountCents: 230_00,
+        notes: null,
+        idempotencyKey: randomUUID(),
+      },
+      [
+        { lineId: food, amountCents: 200_00 },
+        { lineId: tips, amountCents: 30_00 },
+      ],
+    );
+    await recordTillCheck(
+      boss,
+      quay,
+      tillCheckInput.parse({
+        businessDate: '2031-03-09',
+        floatCents: '100.00',
+        cashInCents: '230.00',
+        cashOutCents: '20.00',
+        countedCents: '307.50',
+        notes: 'Two coins short',
+        idempotencyKey: randomUUID(),
+      }),
+    );
+  });
+
+  it('shows a day’s held takings and its till check', async () => {
+    const client = await connect((await key([quay])).token);
+    const day = (await call(client, 'day_detail', { date: '2031-03-09' })).json();
+    expect(day.counterRevenue).toMatchObject({
+      amountCents: 230_00,
+      lines: [
+        { line: 'Food', takingsCents: 200_00, taxCents: 0, heldForOthers: false, heldCents: 0 },
+        {
+          line: 'Card tips',
+          takingsCents: 30_00,
+          taxCents: 0,
+          heldForOthers: true,
+          heldCents: 30_00,
+        },
+      ],
+    });
+    expect(day.totals).toMatchObject({
+      counterRevenueCents: 200_00,
+      heldForOthersCents: 30_00,
+      revenueCents: 200_00,
+    });
+    expect(day.tillCheck).toEqual({
+      startCents: 100_00,
+      cashTakenCents: 230_00,
+      paidOutCents: 20_00,
+      expectedCents: 310_00,
+      countedCents: 307_50,
+      differenceCents: -2_50,
+      result: 'short',
+      notes: 'Two coins short',
+    });
+  });
+
+  it('says when a day’s till was not counted', async () => {
+    const client = await connect((await key([quay])).token);
+    const day = (await call(client, 'day_detail', { date: '2031-03-10' })).json();
+    expect(day.tillCheck).toBeNull();
+    expect(day.totals.heldForOthersCents).toBe(0);
+  });
+
+  it('sums a range’s held takings and till checks', async () => {
+    const client = await connect((await key([quay])).token);
+    const report = (
+      await call(client, 'report_summary', { from: '2031-03-08', to: '2031-03-14' })
+    ).json();
+    expect(report.held).toEqual([expect.objectContaining({ name: 'Card tips', cents: 30_00 })]);
+    expect(report.tillChecks).toEqual({
+      daysChecked: 1,
+      daysOverOrShort: 1,
+      expectedCents: 310_00,
+      countedCents: 307_50,
+      netDifferenceCents: -2_50,
+      result: 'short',
+    });
   });
 });
 

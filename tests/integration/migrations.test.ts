@@ -220,8 +220,12 @@ describe('schema objects', () => {
           ...(table === 'bulk_sales' ? ['bulk_sales_balance'] : []),
           // Migration 0027: a percent discount is worked out in cents.
           ...(table === 'bulk_sales' ? ['bulk_sales_zz_discount'] : []),
+          // Migration 0049: a sale from a count agrees with its count.
+          ...(table === 'bulk_sales' ? ['bulk_sales_count'] : []),
           // Migration 0029: a sale keeps what came back of it.
           ...(table === 'bulk_sales' ? ['bulk_sales_returns'] : []),
+          // Migration 0050: a sale off an invoice keeps its type's tax.
+          ...(table === 'bulk_sales' ? ['bulk_sales_tax'] : []),
           // A retired shop takes no new entries. Not on a
           // day's line amounts, which follow their day.
           ...(table === 'counter_revenue_lines' ? [] : [`${table}_shop_trading`]),
@@ -465,6 +469,9 @@ describe('schema objects', () => {
         'block_auth_event_mutation',
         'block_hard_delete',
         'bump_row_version',
+        // Migration 0048: the business's day, which may end after midnight.
+        'business_day_at',
+        'business_today',
         // Migration 0035: bank balances, the owner's alone.
         'bank_link_access',
         'block_bank_balance_change',
@@ -556,6 +563,9 @@ describe('schema objects', () => {
         'enforce_adjustment_reason',
         'stocktake_fixed',
         'count_stocktake_line',
+        // Migration 0049: sales from a count.
+        'check_count_entry',
+        'enforce_count_sale',
         // Migration 0031: which categories buy stock is the owner's.
         'enforce_category_stock',
         // Migration 0042: which categories are not a cost is the owner's.
@@ -567,6 +577,10 @@ describe('schema objects', () => {
         'record_product_cost',
         // Migration 0046: a counter entry keeps its line's tax rate.
         'stamp_counter_line_tax',
+        // Migration 0050: a product sale keeps its type's tax.
+        'stamp_product_sale_tax',
+        // Migration 0052: which measure a unit is of, weight or volume.
+        'measure_unit_kind',
         // Migration 0047: a till check is made once a day and is fixed.
         'enforce_till_check',
         // Migration 0032: supplier bills and their payments.

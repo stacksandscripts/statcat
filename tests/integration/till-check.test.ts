@@ -17,6 +17,7 @@ import {
 } from '@/lib/revenue/till-check';
 import { tillVerdictText } from '@/lib/revenue/till-verdict';
 import { deleteAuthEvents, deleteOrphanTestAudit } from './cleanup';
+import { addUser } from '../fixtures/users';
 
 /**
  * The daily till check (migration 0047): the cash a till started with, took
@@ -36,16 +37,8 @@ const userIds: string[] = [];
 let member: Principal;
 let admin: Principal;
 
-async function makeUser(role: Principal['role']): Promise<Principal> {
-  const email = `till-${randomUUID()}@authtest.local`;
-  const { rows } = await owner.query<{ id: string }>(
-    `INSERT INTO app_users (email, role, status) VALUES ($1, $2, 'active') RETURNING id`,
-    [email, role],
-  );
-  const id = rows[0]!.id;
-  userIds.push(id);
-  return { id, email, displayName: null, role, status: 'active', mustChangePassword: false };
-}
+const makeUser = (role: Principal['role']): Promise<Principal> =>
+  addUser(owner, 'till', role, userIds);
 
 /** A check as the form sends it: start, taken, paid out, counted. */
 function check(date: string, start: string, taken: string, paid: string, counted: string) {

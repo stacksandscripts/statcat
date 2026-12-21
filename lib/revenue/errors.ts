@@ -113,12 +113,14 @@ export type LedgerRefusal =
   | 'product_unknown'
   | 'product_type_unknown'
   | 'product_type_retired'
+  | 'tax_rate_unknown'
   | 'size_not_of_type'
   | 'size_retired'
   | 'unit_fixed'
   | 'whole_units'
   | 'unit_precision'
   | 'not_by_weight'
+  | 'wrong_measure'
   | 'discount_too_large'
   | 'prices_admin'
   | 'return_too_many'
@@ -140,6 +142,10 @@ export type LedgerRefusal =
   | 'skip_fixed'
   | 'money_in_rules'
   | 'till_check_rules'
+  | 'count_sales_rules'
+  | 'count_more_than_books'
+  | 'count_needs_price'
+  | 'count_no_each'
   | 'schedule_admin'
   | 'schedule_fixed'
   | 'schedule_period'
@@ -215,6 +221,8 @@ export const LEDGER_MESSAGES: Record<LedgerRefusal, string> = {
     'That product type is not in the catalog. Reload the page and choose it again.',
   product_type_retired:
     'That product type has been retired, so no new product can be added to it. Reactivate it under Stock → Product types first.',
+  tax_rate_unknown:
+    'That sales tax is not charged any more, or is not on the list. Reload the page and choose another.',
   size_not_of_type:
     "That size is not one of this product's type. Reload the page and choose the size again.",
   size_retired:
@@ -223,9 +231,11 @@ export const LEDGER_MESSAGES: Record<LedgerRefusal, string> = {
     'How this is measured is fixed once it has products, stock or sales, so it cannot change. Add a new product type instead.',
   whole_units: 'This product is counted in whole units. Enter a whole number.',
   unit_precision:
-    'Enter that with fewer decimals: at most three for grams or kilograms, two for pounds and one for ounces.',
+    'Enter that with fewer decimals: at most three for grams, kilograms, millilitres or litres, two for pounds and one for ounces or fluid ounces.',
   not_by_weight:
-    'That product is sold by count, so it cannot be sold by weight. Choose one of its sizes instead.',
+    'That product is sold by count, so it cannot be sold by weight or volume. Choose one of its sizes instead.',
+  wrong_measure:
+    'That product is measured by weight or by volume, and the price is per a unit of the other. Price it per a unit of its own measure.',
   discount_too_large:
     'A discount cannot be more than the line comes to, and on a credit sale it must leave something owed. Lower the discount, or correct the quantity or price.',
   prices_admin: 'Only an administrator or the owner sets selling prices.',
@@ -268,6 +278,14 @@ export const LEDGER_MESSAGES: Record<LedgerRefusal, string> = {
     'Money in is fixed once recorded: void it, once, with a reason, and record it again if it was wrong. A refund names a supplier who is paid under its category, and the category neither pays staff nor is one the app files into.',
   till_check_rules:
     'A day’s till is checked once, and a check is fixed once recorded. To change it, an administrator or the owner voids it with a reason, and the till is counted again.',
+  count_sales_rules:
+    'Those sales did not add up to the count, so nothing was saved. Reload the page and count again.',
+  count_more_than_books:
+    'More was counted, given away or damaged than the books hold for that day, so nothing was saved. Receive the stock that came in first, or check the count.',
+  count_needs_price:
+    'Enter the price for each product that sold, so nothing was saved. A saved selling price fills it in.',
+  count_no_each:
+    'That product has no “Each” size to sell it by, so nothing was saved. Bring the size back under Stock, or count it on Count stock instead.',
   category_outside_profit:
     'Only the owner says which categories are not a cost of the business, and a category that buys stock, pays staff, or that the app files into itself, cannot be one.',
   return_fixed:
@@ -386,6 +404,9 @@ const LEDGER_CODES: Record<string, LedgerRefusal> = {
   SC089: 'schedule_fixed',
   SC090: 'money_in_rules',
   SC091: 'till_check_rules',
+  SC092: 'count_sales_rules',
+  SC093: 'tax_rate_unknown',
+  SC094: 'wrong_measure',
 };
 
 /** The checks that keep a discount within its line (migration 0027). */
@@ -520,4 +541,29 @@ export class CorrectionRefusedError extends Error {
     super(message);
     this.name = 'CorrectionRefusedError';
   }
+}
+
+/**
+ * What a save says when the books refuse it, for every refusal a save of any
+ * entry can meet; `what` names the thing in an edit conflict ("bill", "loan").
+ * Null for anything else, which the caller handles or rethrows.
+ *
+ * Each actions file used to keep its own list of these, and the lists drifted:
+ * a double submit whose first entry could not be found was explained on bills
+ * and stock but reached an error page from a day's entries, credit, loans and
+ * pay. A refusal added here is explained everywhere at once.
+ */
+export function refusalText(error: unknown, what: string): string | null {
+  if (error instanceof ConcurrentEditError) return editConflict(what);
+  if (error instanceof ClosedPeriodError) return `${error.message} ${REOPEN_FIRST}`;
+  if (
+    error instanceof EntryInAnotherShopError ||
+    error instanceof LedgerRefusalError ||
+    error instanceof CorrectionRefusedError ||
+    error instanceof EntryNotFoundAfterRetryError ||
+    error instanceof DuplicateDateError
+  ) {
+    return error.message;
+  }
+  return null;
 }

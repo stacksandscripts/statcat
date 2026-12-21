@@ -23,6 +23,7 @@ import {
 import { listShops, tradingShops } from '@/lib/shops/shops';
 import { deleteAuthEvents, deleteOrphanTestAudit, deleteUnreferencedLookups } from './cleanup';
 import { testType, type TestType } from './products';
+import { addUser } from '../fixtures/users';
 
 /**
  * The running total of each shop's stock (migration 0015), against a real
@@ -51,16 +52,8 @@ function nextDate(): string {
 const RUN = randomUUID().slice(0, 8);
 let productCounter = 0;
 
-async function makeUser(role: Principal['role']): Promise<Principal> {
-  const email = `stock-balances-${randomUUID()}@authtest.local`;
-  const { rows } = await owner.query<{ id: string }>(
-    `INSERT INTO app_users (email, role, status) VALUES ($1, $2, 'active') RETURNING id`,
-    [email, role],
-  );
-  const id = rows[0]!.id;
-  userIds.push(id);
-  return { id, email, displayName: null, role, status: 'active', mustChangePassword: false };
-}
+const makeUser = (role: Principal['role']): Promise<Principal> =>
+  addUser(owner, 'stock-balances', role, userIds);
 
 async function newSoap(): Promise<number> {
   productCounter += 1;

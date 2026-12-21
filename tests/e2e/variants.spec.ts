@@ -1,9 +1,9 @@
 import { openFinancialForm } from './financial-actions';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { farFutureDate } from './dates';
-import { signInShop } from './shop-choice';
 import { OWNER_EMAIL } from './seed-users';
+import { signIn } from './sign-in';
 
 /**
  * A clothing shop's sizes and colours (migration 0009): a plain tee in
@@ -11,18 +11,7 @@ import { OWNER_EMAIL } from './seed-users';
  * with its own stock. Every name and figure is invented.
  */
 
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
 const nextDate = () => farFutureDate('daily-workflow');
-
-async function signIn(page: Page, email: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page);
-  await page.waitForURL('/');
-}
 
 test('a tee comes in two variants, received and sold by variant', async ({ page }) => {
   const date = nextDate();
@@ -95,7 +84,7 @@ test('a tee comes in two variants, received and sold by variant', async ({ page 
     await form.getByLabel('Units received').fill(units);
     await form.getByRole('button', { name: /^Receive stock/ }).click();
     await expect(form.getByRole('status')).toContainText(
-      `Received ${units} units of ${label} · ${variant}`,
+      `Receipt of ${units} units of ${label} · ${variant}`,
     );
     await page
       .getByRole('dialog', { name: 'Receive stock', exact: true })
@@ -124,6 +113,15 @@ test('a tee comes in two variants, received and sold by variant', async ({ page 
   const sold = page.getByRole('row', { name: new RegExp(name) });
   await expect(sold).toContainText('L / Blue');
   await expect(sold).toContainText('$36.00');
+
+  // Its Return names the variant, so the right one comes back.
+  await page
+    .getByRole('dialog', { name: 'Add a product sale', exact: true })
+    .getByRole('button', { name: 'Close', exact: true })
+    .click();
+  await sold.getByRole('button', { name: 'Return', exact: true }).click();
+  await expect(page.getByRole('form', { name: `Return ${name} · L / Blue (Each)` })).toBeVisible();
+  await page.keyboard.press('Escape');
 
   await page.goto('/stock');
   await expect(row).toContainText('3 units');

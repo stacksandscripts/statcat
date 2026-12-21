@@ -196,6 +196,8 @@ export interface BusinessSettings extends BusinessFormat {
   /** Null when the owner has not set one; shortNameOf() falls back to name. */
   readonly shortName: string | null;
   readonly timezone: string;
+  /** The hour, in the timezone, the business's day ends (migration 0048): 0 is midnight. */
+  readonly dayEndsHour: DayEndsHour;
   readonly accent: Accent;
   readonly logoId: number | null;
   /** Which features the business uses. */
@@ -207,6 +209,11 @@ export interface BusinessSettings extends BusinessFormat {
   readonly invoiceDetails: InvoiceDetails;
   /** The sales tax a new invoice starts with (migration 0016), or null for none. */
   readonly defaultTaxRateId: number | null;
+  /**
+   * A product's price already has its sales tax in it (VAT, GST) rather than
+   * the tax being added on top (migration 0050).
+   */
+  readonly pricesIncludeTax: boolean;
   /** 0 until the owner first saves: there is no row yet. */
   readonly version: number;
 }
@@ -221,6 +228,22 @@ export function clientBusiness(settings: BusinessSettings): ClientBusiness {
     locale: settings.locale,
     gramsPerOunce: settings.gramsPerOunce,
   };
+}
+
+/**
+ * When the business's day can end (migration 0048): midnight, or an hour of
+ * the morning for a business open past midnight. The database allows 0 to 11.
+ */
+export const DAY_END_HOURS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const;
+export type DayEndsHour = (typeof DAY_END_HOURS)[number];
+
+export function isDayEndsHour(value: number): value is DayEndsHour {
+  return (DAY_END_HOURS as readonly number[]).includes(value);
+}
+
+/** An hour the day can end, as a clock reads it: "Midnight", "6:00 am". */
+export function dayEndLabel(hour: DayEndsHour): string {
+  return hour === 0 ? 'Midnight' : `${hour}:00 am`;
 }
 
 /** The product's name, shown until the owner names the business. */
@@ -246,6 +269,7 @@ export function defaultSettings(timezone: string): BusinessSettings {
     locale: 'en-US',
     gramsPerOunce: 28,
     timezone,
+    dayEndsHour: 0,
     accent: 'sage',
     logoId: null,
     features: ALL_FEATURES,
@@ -253,6 +277,7 @@ export function defaultSettings(timezone: string): BusinessSettings {
     invoiceStart: 1001,
     invoiceDetails: NO_INVOICE_DETAILS,
     defaultTaxRateId: null,
+    pricesIncludeTax: false,
     version: 0,
   };
 }

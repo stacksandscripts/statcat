@@ -7,7 +7,7 @@ import { listRevenueLines } from '@/lib/revenue/lines';
 import { listExpenseCategories } from '@/lib/revenue/queries';
 import { listPayees } from '@/lib/revenue/payees';
 import { listStaff } from '@/lib/revenue/staff';
-import { writeCounterLines } from '@/lib/revenue/mutations';
+import { writeCounterLines, writeExpenseRow, writeRevenueRow } from '@/lib/revenue/mutations';
 import {
   ClosedPeriodError,
   DuplicateDateError,
@@ -114,23 +114,14 @@ async function insertRevenue(
   row: RevenueImportRow,
 ): Promise<boolean> {
   try {
-    const { rows } = await client.query<{ id: number }>(
-      `INSERT INTO daily_revenue
-         (shop_id, business_date, amount_cents, notes, created_by, updated_by, idempotency_key)
-       VALUES ($1, $2, $3, $4, $5, $5, $6)
-       ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
-       RETURNING id`,
-      [
-        shopId,
-        row.businessDate,
-        row.amountCents,
-        row.notes,
-        principal.id,
-        rowKey(importKey, row.line),
-      ],
-    );
-    if (!rows[0]) return false;
-    await writeCounterLines(client, principal, Number(rows[0].id), row.lines);
+    const id = await writeRevenueRow(client, principal.id, shopId, {
+      businessDate: row.businessDate,
+      amountCents: row.amountCents,
+      notes: row.notes,
+      idempotencyKey: rowKey(importKey, row.line),
+    });
+    if (id === null) return false;
+    await writeCounterLines(client, principal, id, row.lines);
     return true;
   } catch (error) {
     explainRow(error, row);
@@ -145,26 +136,16 @@ async function insertExpense(
   row: ExpenseImportRow,
 ): Promise<boolean> {
   try {
-    const { rows } = await client.query<{ id: number }>(
-      `INSERT INTO expenses
-         (shop_id, business_date, amount_cents, category_id, notes, created_by, updated_by,
-          idempotency_key, staff_id, payee_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $8, $9)
-       ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
-       RETURNING id`,
-      [
-        shopId,
-        row.businessDate,
-        row.amountCents,
-        row.categoryId,
-        row.notes,
-        principal.id,
-        rowKey(importKey, row.line),
-        row.staffId,
-        row.payeeId,
-      ],
-    );
-    return rows.length > 0;
+    const id = await writeExpenseRow(client, principal.id, shopId, {
+      businessDate: row.businessDate,
+      amountCents: row.amountCents,
+      categoryId: row.categoryId,
+      notes: row.notes,
+      idempotencyKey: rowKey(importKey, row.line),
+      staffId: row.staffId,
+      payeeId: row.payeeId,
+    });
+    return id !== null;
   } catch (error) {
     explainRow(error, row);
   }

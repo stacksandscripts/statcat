@@ -7,7 +7,13 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireCapability } from '@/lib/auth/current';
 import { can } from '@/lib/auth/authorize';
-import { getDay, getDayHistory, listExpenseCategories } from '@/lib/revenue/queries';
+import {
+  getDay,
+  getDayHistory,
+  listExpenseCategories,
+  listPastChargeLabels,
+} from '@/lib/revenue/queries';
+import { listTaxRates } from '@/lib/settings/tax-rates';
 import { describeAmount, describeChange } from '@/lib/revenue/history';
 import { listStaff } from '@/lib/revenue/staff';
 import { listPayees } from '@/lib/revenue/payees';
@@ -19,27 +25,38 @@ import { Stat } from '@/components/stat';
 import { DataTable, isCapped, RowsMore, type Column } from '@/components/data-table';
 import { DayPicker } from '@/components/day-picker';
 import { FinancialAction } from '@/components/financial-action';
-import { CounterRevenueForm, ExpenseForm, BulkSaleForm } from './day-forms';
+import { BulkSaleForm, ChargeSaleForm, CounterRevenueForm, ExpenseForm } from './day-forms';
 import { TillCheckForm, VoidTillCheckForm } from './till-check-form';
 import { tillVerdictText } from '@/lib/revenue/till-verdict';
 import { getTillCheck, lastCountedBefore } from '@/lib/revenue/till-check';
 import { correctionPath, type EntryKind } from '@/lib/corrections/kinds';
 import { currentShop } from '@/lib/shops/current';
 import { listRevenueLines } from '@/lib/revenue/lines';
-import { amountText } from '@/lib/products';
+import { amountText, isMeasured, unitSymbol } from '@/lib/products';
 import { invoiceLineDiscount } from '@/lib/revenue/invoice-text';
 import { paidBackCents, refundedHow, returnedByLine } from '@/lib/revenue/returns';
 import { ReturnForm, VoidReturnForm } from '@/components/return-form';
+import { isValidDate } from '@/lib/reporting/range';
 
 export const dynamic = 'force-dynamic';
-
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 const SALE_COLUMNS: Column[] = [
   { key: 'brand', header: 'Brand', lead: true },
   { key: 'name', header: 'Name', slip: 'plain' },
   { key: 'type', header: 'Type', slip: 'plain' },
   { key: 'size', header: 'Size', slip: 'plain' },
+  { key: 'qty', header: 'Qty', numeric: true },
+  { key: 'price', header: 'Unit price', numeric: true },
+  { key: 'total', header: 'Line total', numeric: true, slip: 'figure' },
+  { key: 'actions', header: '' },
+];
+
+/**
+ * Sales without stock only (migration 0051), with Products & stock switched
+ * off: what was sold, how many and for what, with no brand, type or size.
+ */
+const CHARGE_COLUMNS: Column[] = [
+  { key: 'name', header: 'Sold', lead: true },
   { key: 'qty', header: 'Qty', numeric: true },
   { key: 'price', header: 'Unit price', numeric: true },
   { key: 'total', header: 'Line total', numeric: true, slip: 'figure' },
@@ -97,7 +114,7 @@ export async function generateMetadata({
   params: Promise<{ date: string }>;
 }): Promise<{ title: string }> {
   const { date } = await params;
-  return { title: DATE_PATTERN.test(date) ? formatDay(date) : 'Day' };
+  return { title: isValidDate(date) ? formatDay(date) : 'Day' };
 }
 
 export default async function DayPage({
@@ -110,7 +127,7 @@ export default async function DayPage({
   const business = await getBusinessSettings();
   const arrived = await searchParams;
   const { date } = await params;
-  if (!DATE_PATTERN.test(date)) notFound();
+  if (!isValidDate(date)) notFound();
 
   const user = await requireCapability('revenue:read', `/days/${date}`);
   const shopId = (await currentShop()).id;
@@ -131,6 +148,8 @@ export default async function DayPage({
     types,
     till,
     tillStartCents,
+    taxRates,
+    pastLabels,
   ] = await Promise.all([
     getDay(shopId, date),
     listExpenseCategories(),
@@ -144,11 +163,18 @@ export default async function DayPage({
     listProductTypes(),
     getTillCheck(shopId, date),
     lastCountedBefore(shopId, date),
+    listTaxRates(),
+    listPastChargeLabels(shopId),
   ]);
   // A feature switched off in Settings takes no new entries, but a day that
   // recorded some before it was switched off still shows them.
   const { features } = business;
-  const showBulk = features.stock || day.bulkSales.length > 0;
+  // Sales are always shown: a sale without stock (migration 0051) is taken
+  // with Products & stock switched off, and the section is then just "Sales".
+  const showBulk = true;
+  const salesTitle = features.stock ? 'Product sales' : 'Sales';
+  const chargesOnly = !features.stock && day.bulkSales.every((sale) => sale.chargeLabel);
+  const chargeRates = taxRates.filter((rate) => rate.isActive);
   const showCredit = features.credit || day.deferredPayments.length > 0;
   const catalog = {
     products,
@@ -157,6 +183,12 @@ export default async function DayPage({
     brands: catalogNames.brands,
     varieties: catalogNames.varieties,
   };
+  // Said on the sale form when any type charges sales tax (migration 0050).
+  const saleTaxHint = types.some((type) => type.taxRateId !== null)
+    ? business.pricesIncludeTax
+      ? ' Where a product type charges sales tax, the price includes it.'
+      : ' Where a product type charges sales tax, it is added on top of the price.'
+    : '';
   // What has already come back of each sale, for its Return form.
   const returned = await returnedByLine(
     day.bulkSales.map((sale) => ({ saleKind: 'bulk' as const, saleId: sale.id })),
@@ -181,6 +213,7 @@ export default async function DayPage({
     counter: randomUUID(),
     expense: randomUUID(),
     sale: randomUUID(),
+    charge: randomUUID(),
     till: randomUUID(),
   };
 
@@ -197,9 +230,34 @@ export default async function DayPage({
       </Link>
     ) : null;
 
+  // Sales tax charged on product sales off an invoice (migration 0050) is
+  // held for the tax authority, so it is not in the revenue.
+  const saleTaxCents = day.bulkSales
+    .filter((sale) => sale.taxName)
+    .reduce((sum, sale) => sum + sale.taxCents, 0);
+  const saleNote =
+    [
+      saleTaxCents > 0 ? `Before ${formatCents(saleTaxCents, business)} sales tax` : null,
+      refunded('bulk') > 0
+        ? `after ${formatCents(refunded('bulk'), business)} paid back for returns`
+        : null,
+    ]
+      .filter(Boolean)
+      .join(', ')
+      .replace(/^a/, 'A') || null;
+
+  // Takings held for others, such as tips (migration 0053), are counted with
+  // the day but are not revenue, so they are said apart from it.
+  const heldLines = lines
+    .map((line) => ({
+      name: line.name,
+      cents: day.counterRevenue?.lines.find((each) => each.lineId === line.id)?.heldCents ?? 0,
+    }))
+    .filter((line) => line.cents > 0);
+  const revenueLines = lines.filter((line) => !line.held);
   const revenueSources: { key: string; label: string; cents: number; note?: string }[] = [
-    ...(lines.length > 0
-      ? lines.map((line) => {
+    ...(revenueLines.length > 0
+      ? revenueLines.map((line) => {
           // Revenue is the line's takings less the sales tax in them.
           const taken = day.counterRevenue?.lines.find((each) => each.lineId === line.id);
           const taxCents = taken?.taxCents ?? 0;
@@ -217,11 +275,9 @@ export default async function DayPage({
       ? [
           {
             key: 'bulk',
-            label: 'Product sales',
+            label: salesTitle,
             cents: day.bulkRevenueCents,
-            ...(refunded('bulk') > 0
-              ? { note: `After ${formatCents(refunded('bulk'), business)} paid back for returns` }
-              : {}),
+            ...(saleNote ? { note: saleNote } : {}),
           },
         ]
       : []),
@@ -239,8 +295,8 @@ export default async function DayPage({
           },
         ]
       : []),
-    ...(day.interestRevenueCents > 0
-      ? [{ key: 'interest', label: 'Loan interest', cents: day.interestRevenueCents }]
+    ...(day.otherIncomeCents > 0
+      ? [{ key: 'interest', label: 'Other income', cents: day.otherIncomeCents }]
       : []),
     ...(seesCost && costed.length > 0
       ? [
@@ -275,6 +331,15 @@ export default async function DayPage({
             </div>
           ))}
         </dl>
+        {heldLines.length > 0 ? (
+          <p className="muted small">
+            Also in the till, held for others and not revenue:{' '}
+            {heldLines
+              .map((line) => `${formatCents(line.cents, business)} ${line.name}`)
+              .join(', ')}
+            .
+          </p>
+        ) : null}
       </details>
     </section>
   );
@@ -369,7 +434,7 @@ export default async function DayPage({
       <a href="#till-check">Till check</a>
       {showBulk ? (
         <a href="#bulk-sales">
-          Product sales <span className="numeric">{day.bulkSales.length}</span>
+          {salesTitle} <span className="numeric">{day.bulkSales.length}</span>
         </a>
       ) : null}
       <a href="#day-expenses">
@@ -474,30 +539,57 @@ export default async function DayPage({
         {showBulk ? (
           <section>
             <DataTable
-              title="Product sales"
+              title={salesTitle}
               noun="sales"
               headingId="bulk-sales"
               action={
-                locked || !features.stock ? null : (
-                  <FinancialAction
-                    key={date}
-                    trigger="Record sale"
-                    title="Add a product sale"
-                    description={`Sale for ${formatDay(date)}. The quantity sold comes out of stock.`}
-                  >
-                    <BulkSaleForm
-                      businessDate={date}
-                      submissionKey={keys.sale}
-                      disabled={locked}
-                      catalog={catalog}
-                    />
-                  </FinancialAction>
+                locked ? null : (
+                  <div className="head-actions">
+                    {/* Counting what is left instead (migration 0049), for a
+                        shop that does not enter each sale as it happens. */}
+                    {features.stock ? (
+                      <Link href={`/stock/count/sales?on=${date}`} className="button secondary">
+                        From a count
+                      </Link>
+                    ) : null}
+                    {/* A service, or an item not kept in stock (migration 0051). */}
+                    <FinancialAction
+                      key={`charge-${date}`}
+                      trigger={features.stock ? 'Other sale' : 'Record sale'}
+                      title="Add a sale without stock"
+                      description={`Sale for ${formatDay(date)}. A service, or an item not kept in stock: nothing comes out of stock.`}
+                    >
+                      <ChargeSaleForm
+                        businessDate={date}
+                        submissionKey={keys.charge}
+                        disabled={locked}
+                        taxRates={chargeRates}
+                        pricesIncludeTax={business.pricesIncludeTax}
+                        pastLabels={pastLabels}
+                      />
+                    </FinancialAction>
+                    {features.stock ? (
+                      <FinancialAction
+                        key={date}
+                        trigger="Record sale"
+                        title="Add a product sale"
+                        description={`Sale for ${formatDay(date)}. The quantity sold comes out of stock.${saleTaxHint}`}
+                      >
+                        <BulkSaleForm
+                          businessDate={date}
+                          submissionKey={keys.sale}
+                          disabled={locked}
+                          catalog={catalog}
+                        />
+                      </FinancialAction>
+                    ) : null}
+                  </div>
                 )
               }
-              caption={`Product sales recorded for ${formatDay(date)}`}
-              columns={seesCost ? OWNER_SALE_COLUMNS : SALE_COLUMNS}
-              cardsUntil={seesCost ? 'tablet' : undefined}
-              empty="No product sales recorded for this day."
+              caption={`${salesTitle} recorded for ${formatDay(date)}`}
+              columns={chargesOnly ? CHARGE_COLUMNS : seesCost ? OWNER_SALE_COLUMNS : SALE_COLUMNS}
+              cardsUntil={seesCost && !chargesOnly ? 'tablet' : undefined}
+              empty={`No ${salesTitle.toLowerCase()} recorded for this day.`}
               rows={day.bulkSales.map((sale) => ({
                 key: String(sale.id),
                 cells: {
@@ -508,6 +600,10 @@ export default async function DayPage({
                       {sale.chargeLabel ?? sale.varietyName}
                       {sale.variantLabel ? (
                         <span className="muted"> · {sale.variantLabel}</span>
+                      ) : null}
+                      {/* Goods let go for nothing (a comp, or given away at a count). */}
+                      {!sale.chargeLabel && sale.lineTotalCents === 0 ? (
+                        <span className="muted small"> · given away</span>
                       ) : null}
                       {sale.invoiceId && sale.invoiceNumber ? (
                         <span className="muted small">
@@ -522,7 +618,7 @@ export default async function DayPage({
                     <>
                       {sale.sizeLabel}
                       {!sale.chargeLabel &&
-                      (sale.unitKind === 'weight' || Number(sale.sizeAmount) > 1) ? (
+                      (isMeasured(sale.unitKind) || Number(sale.sizeAmount) > 1) ? (
                         <span className="muted">
                           {' '}
                           · {amountText(Number(sale.sizeAmount), sale, business)}
@@ -535,7 +631,7 @@ export default async function DayPage({
                     sale.priceUnit && typeof sale.pricePerUnitCents === 'number' ? (
                       <>
                         {formatCents(sale.pricePerUnitCents, business)}
-                        <span className="muted"> per {sale.priceUnit}</span>
+                        <span className="muted"> per {unitSymbol(sale.priceUnit)}</span>
                       </>
                     ) : (
                       formatCents(sale.unitPriceCents, business)
@@ -543,6 +639,14 @@ export default async function DayPage({
                   total: (
                     <>
                       {formatCents(sale.lineTotalCents, business)}
+                      {sale.taxName && sale.taxCents > 0 ? (
+                        <span className="muted small figure-note">
+                          <span className="figure-note-dot"> · </span>
+                          {/* With the tax in the price or on top of it, the
+                              line is the revenue and the buyer paid both. */}
+                          {`+ ${formatCents(sale.taxCents, business)} ${sale.taxName}`}
+                        </span>
+                      ) : null}
                       {invoiceLineDiscount(sale, business) ? (
                         <span className="muted small figure-note">
                           <span className="figure-note-dot"> · </span>
@@ -578,7 +682,9 @@ export default async function DayPage({
                           saleKind: 'bulk',
                           saleId: sale.id,
                           saleDate: date,
-                          goods: sale.chargeLabel ?? `${sale.varietyName} (${sale.sizeLabel})`,
+                          goods:
+                            sale.chargeLabel ??
+                            `${sale.varietyName}${sale.variantLabel ? ` · ${sale.variantLabel}` : ''} (${sale.sizeLabel})`,
                           quantity: sale.quantity,
                           totalCents: sale.lineTotalCents,
                           taxCents: sale.taxCents,
@@ -586,7 +692,10 @@ export default async function DayPage({
                           returned: returned.get(`bulk:${sale.id}`) ?? NO_RETURNS,
                         }}
                       />
-                      {sale.chargeLabel ? null : correctLink('bulk-sale', sale.id)}
+                      {/* A charge on an invoice is changed with its invoice. */}
+                      {sale.chargeLabel && sale.invoiceId
+                        ? null
+                        : correctLink('bulk-sale', sale.id)}
                     </div>
                   ),
                 },

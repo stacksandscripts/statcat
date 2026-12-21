@@ -6,7 +6,15 @@ import { createPortal } from 'react-dom';
 import { saveProduct, type ProductFormState } from '@/app/stock/actions';
 import { ShopField } from '@/components/shop-field';
 import { formatCents } from '@/lib/money';
-import { amountText, costPer, productLabel, type Product, type ProductType } from '@/lib/products';
+import {
+  amountText,
+  baseUnitOf,
+  costPer,
+  productLabel,
+  unitSymbol,
+  type Product,
+  type ProductType,
+} from '@/lib/products';
 import { LIST_NAME_MAX } from '@/lib/text-limits';
 import { FieldError } from '@/components/field-error';
 
@@ -51,9 +59,10 @@ export interface Catalog {
 /** What the type picker in the add dialog says about each type. */
 function unitHint(type: Pick<ProductType, 'unitKind' | 'measureUnit'>): string {
   if (type.unitKind === 'count') return 'by count';
-  return !type.measureUnit || type.measureUnit === 'g'
-    ? 'by weight'
-    : `by weight, ${type.measureUnit}`;
+  const by = `by ${type.unitKind}`;
+  return !type.measureUnit || type.measureUnit === baseUnitOf(type.unitKind)
+    ? by
+    : `${by}, ${unitSymbol(type.measureUnit)}`;
 }
 
 const EMPTY: ProductFormState = {};

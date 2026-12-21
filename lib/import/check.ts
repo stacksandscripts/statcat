@@ -8,6 +8,7 @@ import {
 import { NOTES_MAX } from '@/lib/text-limits';
 import type { CounterLineAmount, RevenueLine } from '@/lib/revenue/line-amounts';
 import { parseCsv } from './csv';
+import { centsToDecimal } from '@/lib/money';
 
 /**
  * Checking a CSV file before anything in it is saved.
@@ -278,7 +279,7 @@ export function checkImport(kind: ImportKind, text: string, context: ImportConte
             if (given !== null && given !== amountCents) {
               problems.push({
                 line,
-                message: `Amount: the lines add up to ${(amountCents / 100).toFixed(2)}, not ${(given / 100).toFixed(2)}.`,
+                message: `Amount: the lines add up to ${centsToDecimal(amountCents)}, not ${centsToDecimal(given)}.`,
               });
             }
           }

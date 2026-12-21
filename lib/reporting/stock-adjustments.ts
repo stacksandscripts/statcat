@@ -4,7 +4,7 @@ import {
   unitCostCents,
   type AdjustmentReason,
   type UnitKind,
-  type WeightUnit,
+  type MeasureUnit,
 } from '@/lib/products';
 import type { GramsPerOunce } from '@/lib/settings/options';
 
@@ -30,8 +30,8 @@ interface Row {
   amount: string;
   costCents: number | null;
   unitKind: UnitKind;
-  measureUnit: WeightUnit | null;
-  costUnit: WeightUnit | null;
+  measureUnit: MeasureUnit | null;
+  costUnit: MeasureUnit | null;
 }
 
 export async function getStockAdjustments(

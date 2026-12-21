@@ -16,25 +16,9 @@ import {
 import { LINE_NAME_MAX, SHOP_NAME_MAX } from '@/lib/shops/limits';
 import { SHOP_TONE_NAMES } from '@/lib/shops/tone';
 import { ConfirmAction } from '@/components/confirm-action';
+import { Feedback } from '@/components/feedback';
 
 const EMPTY: ShopFormState = {};
-
-function Feedback({ state }: { state: ShopFormState }) {
-  return (
-    <>
-      {state.error ? (
-        <p className="error" role="alert">
-          {state.error}
-        </p>
-      ) : null}
-      {state.notice ? (
-        <p className="notice" role="status">
-          {state.notice}
-        </p>
-      ) : null}
-    </>
-  );
-}
 
 /** A new shop: a name, and it trades from now on in the next free colour. */
 export function AddShopForm() {
@@ -177,6 +161,8 @@ export interface LineRow {
   readonly version: number;
   readonly daysUsed: number;
   readonly taxRateId: number | null;
+  /** Takings held for others, such as tips (migration 0053). */
+  readonly heldForOthers: boolean;
 }
 
 /** A sales tax rate a counter line's takings can include. */
@@ -247,33 +233,34 @@ export function LineItem({
           {renaming ? 'Renaming…' : 'Rename'}
         </button>
       </form>
-      {offered.length > 0 && line.active ? (
+      {line.active ? (
         <form
           key={`tax-${line.version}`}
           {...taxForm}
           className="inline-form shop-line-tax"
-          aria-label={`Sales tax in the takings of ${line.name}`}
+          aria-label={`What the takings of ${line.name} are`}
         >
           <input type="hidden" name="id" value={line.id} />
           <input type="hidden" name="version" value={line.version} />
           <label htmlFor={`line-tax-${line.id}`} className="muted small">
-            Sales tax<span className="visually-hidden"> in its takings</span>
+            Takings<span className="visually-hidden"> of {line.name}</span>
           </label>
           <select
             id={`line-tax-${line.id}`}
             name="taxRateId"
-            defaultValue={line.taxRateId ?? ''}
+            defaultValue={line.heldForOthers ? 'held' : (line.taxRateId ?? '')}
             disabled={pending}
           >
-            <option value="">None</option>
+            <option value="">{offered.length > 0 ? 'Sales, no tax' : 'Sales'}</option>
             {offered.map((rate) => (
               <option key={rate.id} value={rate.id}>
-                {rate.name} ({rate.percent}%){rate.isActive ? '' : ' · no longer charged'}
+                {`Sales with ${rate.name} (${rate.percent}%)${rate.isActive ? '' : ' · no longer charged'}`}
               </option>
             ))}
+            <option value="held">Held for others, such as tips</option>
           </select>
           <button type="submit" className="secondary" disabled={pending}>
-            {taxing ? 'Saving…' : 'Save tax'}
+            {taxing ? 'Saving…' : 'Save'}
           </button>
         </form>
       ) : null}

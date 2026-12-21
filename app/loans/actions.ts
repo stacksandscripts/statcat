@@ -2,21 +2,14 @@
 
 import { featureRefusal } from '@/lib/features';
 import { revalidatePath } from 'next/cache';
-import { z } from 'zod';
 import { assertSameOrigin, authorize } from '@/lib/auth/current';
 import { addCashLoan, addLoanRepayment, writeOffCashLoan } from '@/lib/revenue/mutations';
-import {
-  ClosedPeriodError,
-  ConcurrentEditError,
-  EntryInAnotherShopError,
-  LedgerRefusalError,
-  REOPEN_FIRST,
-  editConflict,
-} from '@/lib/revenue/errors';
 import { cashLoanInput, loanRepaymentInput, voidInput } from '@/lib/revenue/schemas';
 import { businessToday } from '@/lib/reporting/today';
 import type { FormState } from '@/app/days/actions';
 import { shopForForm } from '@/lib/shops/current';
+import { refusalText } from '@/lib/revenue/errors';
+import { fieldErrorsFrom } from '@/lib/form-errors';
 
 /**
  * Server actions for cash loans: lending, repayments and writing a loan off.
@@ -28,26 +21,9 @@ import { shopForForm } from '@/lib/shops/current';
 
 const REFUSED = 'Only an administrator or the owner can manage cash loans.';
 
-function fieldErrorsFrom(error: z.ZodError): FormState {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = issue.path.join('.') || 'form';
-    fieldErrors[key] ??= issue.message;
-  }
-  return { fieldErrors };
-}
-
 function explain(error: unknown): FormState {
-  if (error instanceof EntryInAnotherShopError) return { error: error.message };
-  if (error instanceof LedgerRefusalError) return { error: error.message };
-  if (error instanceof ConcurrentEditError) {
-    return {
-      error: editConflict('loan'),
-    };
-  }
-  if (error instanceof ClosedPeriodError) {
-    return { error: `${error.message} ${REOPEN_FIRST}` };
-  }
+  const refused = refusalText(error, 'loan');
+  if (refused) return { error: refused };
   throw error;
 }
 

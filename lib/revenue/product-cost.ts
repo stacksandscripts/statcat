@@ -5,13 +5,14 @@ import { MAX_MONEY_CENTS } from '@/lib/money';
 import { discountCents, type Discount } from '@/lib/discount';
 import { readBusinessSettings } from '@/lib/settings/business';
 import {
-  BY_WEIGHT_LABEL,
+  byMeasureLabel,
+  isMeasured,
   priceUnitOf,
   toBaseAmount,
   unitCostCents,
   weighedPrice,
   type UnitKind,
-  type WeightUnit,
+  type MeasureUnit,
 } from '@/lib/products';
 import type { SaleGoods } from './schemas';
 
@@ -25,8 +26,8 @@ export interface ProductForSale {
   readonly id: number;
   readonly typeId: number;
   readonly unitKind: UnitKind;
-  readonly measureUnit: WeightUnit | null;
-  readonly costUnit: WeightUnit | null;
+  readonly measureUnit: MeasureUnit | null;
+  readonly costUnit: MeasureUnit | null;
   readonly brandId: number;
   readonly varietyId: number;
   readonly brandName: string;
@@ -111,7 +112,7 @@ export function costOfItem(
 export async function baseAmount(
   client: PoolClient,
   typed: string,
-  measure: { unitKind: UnitKind; measureUnit: WeightUnit | null; costUnit: WeightUnit | null },
+  measure: { unitKind: UnitKind; measureUnit: MeasureUnit | null; costUnit: MeasureUnit | null },
 ): Promise<string> {
   const { gramsPerOunce } = await readBusinessSettings(client);
   const amount = toBaseAmount(typed, measure, gramsPerOunce);
@@ -132,7 +133,7 @@ export interface SaleLine {
   readonly sizeAmount: string;
   readonly quantity: number;
   readonly unitPriceCents: number;
-  readonly priceUnit: WeightUnit | null;
+  readonly priceUnit: MeasureUnit | null;
   readonly pricePerUnitCents: number | null;
   readonly unitCostCents: number | null;
   /**
@@ -141,6 +142,42 @@ export interface SaleLine {
    */
   readonly discountPercent: string | null;
   readonly discountCents: number;
+}
+
+/**
+ * Goods sold by their actual weight, a weight in grams at a price per the
+ * type's unit, priced as the database prices it: rounded half up to the cent.
+ */
+export function weighedLine(
+  product: ProductForSale,
+  grams: string,
+  goods: {
+    readonly pricePerUnitCents: number;
+    readonly variantId?: number | null | undefined;
+    readonly discount?: Discount | null;
+  },
+  gramsPerOunce: GramsPerOunce,
+): SaleLine {
+  const priceUnit = priceUnitOf(product);
+  const weighed = weighedPrice(grams, goods.pricePerUnitCents, priceUnit, gramsPerOunce).cents;
+  // A weight at a price is the one figure no form field states, so its
+  // limit is kept here rather than in the form's checks.
+  if (weighed > MAX_MONEY_CENTS) throw new LedgerRefusalError('line_too_large');
+  return {
+    ...lineDiscount(weighed, goods.discount),
+    variantId: goods.variantId ?? null,
+    sizeId: null,
+    sizeLabel: byMeasureLabel(product.unitKind),
+    sizeAmount: grams,
+    quantity: 1,
+    unitPriceCents: weighed,
+    priceUnit,
+    pricePerUnitCents: goods.pricePerUnitCents,
+    unitCostCents:
+      product.costCents === null
+        ? null
+        : unitCostCents(product.costCents, product, grams, gramsPerOunce),
+  };
 }
 
 /** A line's discount as it is written, checked against what the line comes to. */
@@ -172,28 +209,9 @@ export async function saleLine(
 ): Promise<SaleLine> {
   const { gramsPerOunce } = await readBusinessSettings(client);
   if (goods.sizeId === null) {
-    if (product.unitKind !== 'weight') throw new LedgerRefusalError('not_by_weight');
+    if (!isMeasured(product.unitKind)) throw new LedgerRefusalError('not_by_weight');
     const grams = await baseAmount(client, goods.weight, product);
-    const priceUnit = priceUnitOf(product);
-    const weighed = weighedPrice(grams, goods.pricePerUnitCents, priceUnit, gramsPerOunce).cents;
-    // A weight at a price is the one figure no form field states, so its
-    // limit is kept here rather than in the form's checks.
-    if (weighed > MAX_MONEY_CENTS) throw new LedgerRefusalError('line_too_large');
-    return {
-      ...lineDiscount(weighed, goods.discount),
-      variantId: goods.variantId ?? null,
-      sizeId: null,
-      sizeLabel: BY_WEIGHT_LABEL,
-      sizeAmount: grams,
-      quantity: 1,
-      unitPriceCents: weighed,
-      priceUnit,
-      pricePerUnitCents: goods.pricePerUnitCents,
-      unitCostCents:
-        product.costCents === null
-          ? null
-          : unitCostCents(product.costCents, product, grams, gramsPerOunce),
-    };
+    return weighedLine(product, grams, goods, gramsPerOunce);
   }
   const size = await sizeForSale(client, product, goods.sizeId, {
     allowRetired: allowRetiredSize,

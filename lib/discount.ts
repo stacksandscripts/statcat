@@ -1,4 +1,5 @@
 import { parseMoneyToCents } from './money';
+import { centsToDecimal } from '@/lib/money';
 
 /**
  * A discount on a sale line (migration 0027): an amount off the line, or a
@@ -87,5 +88,5 @@ export function discountProblem(
 /** The discount as it was given, for a form or a printed line: "10%" or "2.50". */
 export function discountText(percent: string | null, cents: number): string {
   if (percent !== null) return `${Number(percent)}%`;
-  return cents > 0 ? (cents / 100).toFixed(2) : '';
+  return cents > 0 ? centsToDecimal(cents) : '';
 }

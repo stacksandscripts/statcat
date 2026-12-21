@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { formatCents } from '@/lib/money';
+import { formatCents, centsToDecimal } from '@/lib/money';
 import { useBusinessFormat } from '@/components/business-format';
 import { describeExpense } from '@/components/entry-summary';
 import { FormMessage } from '@/components/form-message';
@@ -33,13 +33,14 @@ import {
 } from './actions';
 import { NOTES_MAX } from '@/lib/text-limits';
 import { FieldError } from '@/components/field-error';
+import { KeyField } from '@/components/key-field';
 
 const EMPTY: PayFormState = {};
 
 /** A stored amount as it is typed: whole units and two places, no symbol. */
 function amountText(cents: number | null): string {
   if (cents === null) return '';
-  return `${Math.trunc(cents / 100)}.${String(cents % 100).padStart(2, '0')}`;
+  return centsToDecimal(cents);
 }
 
 export interface PayProfileValues extends PayTerms {
@@ -304,7 +305,7 @@ export function RecordPayForm({
       aria-label={`Record pay for ${person.name}`}
     >
       <ShopField />
-      <input type="hidden" name="idempotencyKey" value={submissionKey} />
+      <KeyField value={submissionKey} />
       <input type="hidden" name="staffId" value={person.id} />
       {categories.length === 1 ? (
         <input type="hidden" name="categoryId" value={categories[0]!.id} />

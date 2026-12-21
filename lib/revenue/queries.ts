@@ -1,5 +1,5 @@
 import { getPool } from '@/lib/db/client';
-import type { UnitKind, WeightUnit } from '@/lib/products';
+import type { UnitKind, MeasureUnit } from '@/lib/products';
 import { businessToday } from '@/lib/reporting/today';
 import type { DeferredPaymentRow } from './deferred';
 import { listReturnsForDay, paidBackCents, type SaleReturn } from './returns';
@@ -19,7 +19,14 @@ export interface CounterRevenue {
   notes: string | null;
   version: number;
   /** How the figure splits, for a shop that counts in lines. Empty otherwise. */
-  lines: { lineId: number; amountCents: number; taxCents: number; taxPercent: number }[];
+  lines: {
+    lineId: number;
+    amountCents: number;
+    taxCents: number;
+    taxPercent: number;
+    /** Held for others, such as tips (migration 0053): not revenue. */
+    heldCents: number;
+  }[];
   createdAt: Date;
   createdByName: string | null;
   updatedAt: Date;
@@ -50,8 +57,8 @@ export interface BulkSaleRow {
   varietyName: string;
   typeName: string;
   unitKind: UnitKind;
-  measureUnit?: WeightUnit | null;
-  costUnit?: WeightUnit | null;
+  measureUnit?: MeasureUnit | null;
+  costUnit?: MeasureUnit | null;
   sizeLabel: string;
   /** The variant sold (migration 0009), as it was labelled then. */
   variantLabel?: string | null;
@@ -60,15 +67,23 @@ export interface BulkSaleRow {
   quantity: number;
   unitPriceCents: number;
   /** Sold by weight (migration 0006): what the price was per, and the price per one. */
-  priceUnit?: WeightUnit | null;
+  priceUnit?: MeasureUnit | null;
   pricePerUnitCents?: number | null;
   /** Taken off the line (migration 0027); 0 for none. */
   discountCents?: number;
   discountPercent?: number | null;
   /** After any discount. */
   lineTotalCents: number;
-  /** The sales tax on the line, 0 off a taxed invoice (migration 0016). */
+  /**
+   * The sales tax on the line (migration 0016): an invoice's, or off an
+   * invoice its product type's (migration 0050). 0 for none.
+   */
   taxCents: number;
+  /** Off an invoice, the tax's name; null on an invoice or for none (0050). */
+  taxName?: string | null;
+  taxPercent?: number;
+  /** The tax was in the price, so the line total is the price less it (0050). */
+  taxIncluded?: boolean;
   /**
    * What the sale cost, for the line: null for a sale of a product with no
    * cost yet. The owner's only
@@ -96,7 +111,7 @@ export interface DayView {
   bulkRevenueCents: number;
   deferredRevenueCents: number;
   /** Interest received on cash loans on this day. */
-  interestRevenueCents: number;
+  otherIncomeCents: number;
   totalRevenueCents: number;
   expensesCents: number;
   netCents: number;
@@ -126,7 +141,8 @@ export async function getDay(shopId: number, businessDate: string): Promise<DayV
               coalesce(u.display_name, u.email) AS "updatedByName",
               coalesce(
                 (SELECT json_agg(json_build_object('lineId', l.line_id, 'amountCents', l.amount_cents,
-                                                   'taxCents', l.tax_cents, 'taxPercent', l.tax_percent::float8)
+                                                   'taxCents', l.tax_cents, 'taxPercent', l.tax_percent::float8,
+                                                   'heldCents', l.held_cents)
                                  ORDER BY rl.sort_order, lower(rl.name))
                    FROM counter_revenue_lines l
                    JOIN revenue_lines rl ON rl.id = l.line_id
@@ -161,7 +177,8 @@ export async function getDay(shopId: number, businessDate: string): Promise<DayV
               coalesce(w.size_label, '') AS "sizeLabel", coalesce(w.size_amount, 1)::text AS "sizeAmount", w.quantity,
               w.variant_label AS "variantLabel",
               w.unit_price_cents AS "unitPriceCents", w.line_total_cents AS "lineTotalCents",
-              w.tax_cents::float8 AS "taxCents",
+              w.tax_cents::float8 AS "taxCents", w.tax_name AS "taxName",
+              w.tax_percent::float8 AS "taxPercent", w.tax_included AS "taxIncluded",
               w.discount_cents::float8 AS "discountCents",
               w.discount_percent::float8 AS "discountPercent",
               w.price_unit AS "priceUnit", w.price_per_unit_cents AS "pricePerUnitCents",
@@ -197,7 +214,7 @@ export async function getDay(shopId: number, businessDate: string): Promise<DayV
       ),
       pool.query<{ cents: number }>(
         `SELECT coalesce(sum(amount_cents), 0)::bigint AS cents
-       FROM loan_interest_received WHERE shop_id = $1 AND business_date = $2`,
+       FROM other_income WHERE shop_id = $1 AND business_date = $2`,
         [shopId, businessDate],
       ),
       isDateClosed(shopId, businessDate),
@@ -205,10 +222,14 @@ export async function getDay(shopId: number, businessDate: string): Promise<DayV
     ]);
 
   const counterRevenue = revenue.rows[0] ?? null;
-  // Revenue is the takings less the sales tax in them (migration 0046).
+  // Revenue is the takings less the sales tax in them (migration 0046), and
+  // less what is held for others, such as tips (migration 0053).
   const counterRevenueCents =
     (counterRevenue?.amountCents ?? 0) -
-    (counterRevenue?.lines.reduce((sum, line) => sum + Number(line.taxCents), 0) ?? 0);
+    (counterRevenue?.lines.reduce(
+      (sum, line) => sum + Number(line.taxCents) + Number(line.heldCents),
+      0,
+    ) ?? 0);
   const bulkSaleRows = bulkSales.rows.map((row) => ({
     ...row,
     sizeAmount: Number(row.sizeAmount),
@@ -223,9 +244,9 @@ export async function getDay(shopId: number, businessDate: string): Promise<DayV
   const expensesCents = expenses.rows.reduce((sum, row) => sum + row.amountCents, 0);
   const deferredRevenueCents =
     deferredPayments.rows.reduce((sum, row) => sum + row.revenueCents, 0) - refunded('deferred');
-  const interestRevenueCents = interest.rows[0]?.cents ?? 0;
+  const otherIncomeCents = interest.rows[0]?.cents ?? 0;
   const totalRevenueCents =
-    counterRevenueCents + bulkRevenueCents + deferredRevenueCents + interestRevenueCents;
+    counterRevenueCents + bulkRevenueCents + deferredRevenueCents + otherIncomeCents;
 
   return {
     businessDate,
@@ -238,7 +259,7 @@ export async function getDay(shopId: number, businessDate: string): Promise<DayV
     counterRevenueCents,
     bulkRevenueCents,
     deferredRevenueCents,
-    interestRevenueCents,
+    otherIncomeCents,
     totalRevenueCents,
     expensesCents,
     netCents: totalRevenueCents - expensesCents,
@@ -254,7 +275,7 @@ export interface DaySummary {
   /** Payments received against credit sales on this day. */
   deferredRevenueCents: number;
   /** Interest received on cash loans on this day. */
-  interestRevenueCents: number;
+  otherIncomeCents: number;
   totalRevenueCents: number;
   expensesCents: number;
   netCents: number;
@@ -296,7 +317,7 @@ export async function getRecentDays(
      SELECT spine.business_date::text AS "businessDate",
             coalesce(r.amount_cents, 0)::bigint AS "counterRevenueCents",
             coalesce(
-              (SELECT jsonb_object_agg(l.line_id, l.amount_cents - l.tax_cents)
+              (SELECT jsonb_object_agg(l.line_id, l.revenue_cents)
                  FROM counter_revenue_lines l WHERE l.daily_revenue_id = r.id),
               '{}'::jsonb
             ) AS "lineCents",
@@ -304,7 +325,7 @@ export async function getRecentDays(
             (coalesce(r.amount_cents, 0) + coalesce(w.total, 0)
              + coalesce(d.total, 0) + coalesce(i.total, 0))::bigint AS "totalRevenueCents",
             coalesce(d.total, 0)::bigint AS "deferredRevenueCents",
-            coalesce(i.total, 0)::bigint AS "interestRevenueCents",
+            coalesce(i.total, 0)::bigint AS "otherIncomeCents",
             coalesce(e.total, 0)::bigint AS "expensesCents",
             (coalesce(r.amount_cents, 0) + coalesce(w.total, 0) + coalesce(d.total, 0)
              + coalesce(i.total, 0) - coalesce(e.total, 0))::bigint AS "netCents",
@@ -334,11 +355,12 @@ export async function getRecentDays(
        SELECT business_date, sum(amount_cents)::bigint AS total
        FROM credit_payment_revenue WHERE shop_id = $1 GROUP BY business_date
      ) d ON d.business_date = spine.business_date
-     -- Interest received on cash loans. The loans and repayments themselves
-     -- are not revenue.
+     -- Other income: interest received on cash loans, and money in recorded
+     -- as other income such as rent received (migration 0054). The loans,
+     -- repayments and other money in are not revenue.
      LEFT JOIN (
        SELECT business_date, sum(amount_cents)::bigint AS total
-       FROM loan_interest_received WHERE shop_id = $1 GROUP BY business_date
+       FROM other_income WHERE shop_id = $1 GROUP BY business_date
      ) i ON i.business_date = spine.business_date
      ORDER BY spine.business_date DESC`,
     [shopId, days, today],
@@ -402,4 +424,23 @@ export async function listExpenseCategories(): Promise<ExpenseCategoryOption[]> 
        FROM expense_categories WHERE is_active ORDER BY sort_order, name`,
   );
   return rows;
+}
+
+/**
+ * What a shop has sold without stock before (migration 0051), most used
+ * first, for the sale form to offer as it is typed: the same service named
+ * the same way keeps the sales by name readable.
+ */
+export async function listPastChargeLabels(shopId: number, limit = 40): Promise<string[]> {
+  const { rows } = await getPool().query<{ label: string }>(
+    `SELECT charge_label AS label
+       FROM bulk_sales
+      WHERE shop_id = $1 AND charge_label IS NOT NULL AND invoice_id IS NULL
+        AND voided_at IS NULL
+      GROUP BY charge_label
+      ORDER BY count(*) DESC, lower(charge_label)
+      LIMIT $2`,
+    [shopId, limit],
+  );
+  return rows.map((row) => row.label);
 }

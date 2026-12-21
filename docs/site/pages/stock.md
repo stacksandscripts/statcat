@@ -5,17 +5,49 @@ Products & stock is a feature the owner can switch on or off. With it on, the
 
 ## How products are described
 
-| Part         | What it is                                                                    | Example                             |
-| ------------ | ----------------------------------------------------------------------------- | ----------------------------------- |
-| Product type | A group of products, and whether they are sold **by weight** or **by count**. | Coffee beans (weight), Mugs (count) |
-| Unit         | For a weight type, the unit stock is shown and typed in: g, kg, oz or lb.     | kg                                  |
-| Size         | What a sale can be of. Count types sell each, and in any packs you add.       | 250 g bag, Each, Case of 12         |
-| Product      | One thing the shop sells: a name, a brand, a type and a cost.                 | House blend, by Northside           |
-| Variant      | An optional split of one product, each with its own stock.                    | Small, Medium, Large                |
+| Part         | What it is                                                                                                   | Example                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| Product type | A group of products, and whether they are sold **by weight**, **by volume** or **by count**.                 | Coffee beans (weight), Olive oil (volume), Mugs (count) |
+| Unit         | For a weight type, the unit stock is shown and typed in: g, kg, oz or lb. For a volume type: ml, L or fl oz. | kg, fl oz                                               |
+| Size         | What a sale can be of. Count types sell each, and in any packs you add.                                      | 250 g bag, Each, Case of 12                             |
+| Product      | One thing the shop sells: a name, a brand, a type and a cost.                                                | House blend, by Northside                               |
+| Variant      | An optional split of one product, each with its own stock.                                                   | Small, Medium, Large                                    |
 
 Start by adding a **product type**, then its sizes, then products of that
-type. Whether a type is sold by weight or by count, and its unit, are fixed
-once a product uses it.
+type. Whether a type is sold by weight, by volume or by count, and its unit,
+are fixed once a product uses it.
+
+### Products sold by volume
+
+Choose **By volume (ml, L, fl oz)** under **Sold** when adding a type, for
+anything poured or filled: spirits, oils, syrups, tinctures. Pick what amounts
+are typed in (millilitres, litres or fluid ounces) and what the cost is per.
+Stock is kept in millilitres, so a 750 ml bottle and 25.4 fl oz are the same
+kind of amount and add up.
+
+A fluid ounce here is the US one, taken as 29.57 ml so that amounts stay
+exact: up to one decimal (1.5 fl oz). Millilitres and litres take up to three.
+A volume type can have sizes (a 750 ml bottle, a 1 L carton), and can be sold
+by the amount poured at a price per unit, as a weight type is sold by weight.
+
+### Sales tax on a product type
+
+If the business charges sales tax (Settings → Sales tax), the owner can say
+which tax a type's sales charge: **Manage type**, then **Sales tax**, then
+**Save tax**. Every product sale of that type off an invoice then carries it.
+Invoices keep their own tax.
+
+Settings → Sales tax → **Prices** says how a price is read:
+
+- **Have the tax added on top** (as with US sales tax): a $10.00 sale at 8%
+  is $10.00 of revenue and $0.80 of tax.
+- **Already include the tax** (as with VAT or GST): a $10.80 sale at 8% is
+  $10.00 of revenue and $0.80 of tax.
+
+Each sale keeps the tax it was made under, so changing the type's tax, the
+rate, or how prices are read changes only the sales recorded after it. The tax
+is shown in the report's **Sales tax collected**, and a cash refund takes its
+share back off.
 
 Brand is required on every product. Brands and product names are kept on the
 Lists page, so the same spelling is used everywhere.
@@ -77,6 +109,37 @@ day is compared with the stock at the end of that day.
   "Recounted", and keeps a record of the count.
 - A saved count is fixed. If a line was counted wrongly, correct or void its
   adjustment.
+
+## Sales from a count
+
+For a shop that does not write each sale down while it trades, such as a bar
+on a busy night or a market stall, **Sales from a count** records the day's
+sales from what is left at the end. It is on Products & stock, and as
+**From a count** beside a day's product sales.
+
+![Sales from a count: what is left, given away and damaged, and what sold](shots/stock-count-sales.png 'Sales from a count.')
+
+1. Choose the day the sales go on. The books are shown as they stood at its
+   end, so a delivery the next morning is not counted.
+2. Beside each product you count, type what is **Left**. Anything given away
+   free goes in **Given away**, anything broken or spoiled in **Damaged**.
+3. The **Price** starts at the product's saved price. Change it if the night's
+   price was different.
+4. Each row shows what sold and its takings as you type. **Record sales**
+   saves them.
+
+For example: 50 bottles came in that morning, and at close none are left.
+Type 0 beside them and a price of 400.00, and one product sale of 50 at
+400.00, $20,000.00, goes on that day.
+
+- What sold becomes ordinary product sales on that day's page, at cost for
+  the owner, and each can be corrected or voided there like any other sale.
+- What was given away is a sale at $0.00, so it is counted but brings in
+  nothing. What was damaged is an adjustment with the reason "Damaged".
+- Products left blank are not changed. A count more than the books hold is
+  refused: receive the missing stock first, or use **Count stock**.
+- A shop open past midnight can set **The day ends at** in Settings, so a
+  count at 4 am goes on the night before.
 
 ## Variants
 

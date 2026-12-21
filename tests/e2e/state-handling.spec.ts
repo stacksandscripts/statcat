@@ -2,10 +2,10 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { openFinancialForm } from './financial-actions';
 import { farFutureDate } from './dates';
-import { signInShop } from './shop-choice';
 import { FIRST_SHOP, SECOND_SHOP } from './global-setup';
 import { ADMIN_EMAIL, OWNER_EMAIL } from './seed-users';
 import { choosePayee } from './payee';
+import { signIn } from './sign-in';
 
 /**
  * What a page does with what it holds in the browser while the server moves
@@ -14,17 +14,6 @@ import { choosePayee } from './payee';
  * record someone else changed while it was being edited. Every name and
  * figure is invented.
  */
-
-const PASSWORD = process.env.E2E_PASSWORD!; // generated per run by global-setup.ts
-
-async function signIn(page: Page, email: string, shop?: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await signInShop(page, shop);
-  await page.waitForURL('/');
-}
 
 /** A second person, in a browser of their own. */
 async function secondPerson(browser: Browser, email: string): Promise<Page> {
@@ -128,7 +117,7 @@ test('the stock warning on a move follows stock received after the product was c
   await receive.getByLabel('Date received').fill(date);
   await receive.getByLabel('Units received').fill('5');
   await receive.getByRole('button', { name: /^Receive stock/ }).click();
-  await expect(receive.getByRole('status')).toContainText('Received 5 units');
+  await expect(receive.getByRole('status')).toContainText('Receipt of 5 units');
   await page.reload();
 
   // The product is chosen on the move form, which is then put aside.
@@ -152,7 +141,7 @@ test('the stock warning on a move follows stock received after the product was c
   await receive.getByLabel('Date received').fill(date);
   await receive.getByLabel('Units received').fill('3');
   await receive.getByRole('button', { name: /^Receive stock/ }).click();
-  await expect(receive.getByRole('status')).toContainText('Received 3 units');
+  await expect(receive.getByRole('status')).toContainText('Receipt of 3 units');
   await page
     .getByRole('dialog', { name: 'Receive stock' })
     .getByRole('button', { name: 'Close', exact: true })
@@ -222,7 +211,7 @@ test('a cost typed before someone else changed it is refused, not saved over the
   await receive.getByLabel('Date received').fill(date);
   await receive.getByLabel('Units received').fill('2');
   await receive.getByRole('button', { name: /^Receive stock/ }).click();
-  await expect(receive.getByRole('status')).toContainText('Received 2 units');
+  await expect(receive.getByRole('status')).toContainText('Receipt of 2 units');
   await page.reload();
 
   // This person starts typing a new cost, and leaves it unsaved.
@@ -256,7 +245,7 @@ test('a cost typed before someone else changed it is refused, not saved over the
   await receive.getByLabel('Date received').fill(date);
   await receive.getByLabel('Units received').fill('1');
   await receive.getByRole('button', { name: /^Receive stock/ }).click();
-  await expect(receive.getByRole('status')).toContainText('Received 1 unit');
+  await expect(receive.getByRole('status')).toContainText('Receipt of 1 unit');
   await page
     .getByRole('dialog', { name: 'Receive stock' })
     .getByRole('button', { name: 'Close', exact: true })

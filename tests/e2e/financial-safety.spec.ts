@@ -1,16 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ADMIN_EMAIL, MEMBER_EMAIL } from './seed-users';
-import { signInShop } from './shop-choice';
 import { farFutureDate } from './dates';
+import { signIn as signInAs } from './sign-in';
 
-async function signIn(page: Page, email = ADMIN_EMAIL) {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(process.env.E2E_PASSWORD!);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await signInShop(page);
-  await expect(page).toHaveURL('/');
-}
+const signIn = (page: Page, email: string = ADMIN_EMAIL): Promise<void> => signInAs(page, email);
 
 test('new loans require opening, reviewing, and explicitly confirming the entry', async ({
   page,

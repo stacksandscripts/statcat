@@ -2,7 +2,6 @@
 
 import { featureRefusal } from '@/lib/features';
 import { revalidatePath } from 'next/cache';
-import type { z } from 'zod';
 import { assertSameOrigin, authorize } from '@/lib/auth/current';
 import {
   type AddedProduct,
@@ -19,16 +18,8 @@ import {
   setProductActive,
   setProductCost,
   setProductPrices,
+  setProductTypeTax,
 } from '@/lib/revenue/products';
-import {
-  ConcurrentEditError,
-  EntryInAnotherShopError,
-  ClosedPeriodError,
-  EntryNotFoundAfterRetryError,
-  LedgerRefusalError,
-  REOPEN_FIRST,
-  editConflict,
-} from '@/lib/revenue/errors';
 import {
   productCostInput,
   productPricesInput,
@@ -41,12 +32,16 @@ import {
   stockReceiptInput,
   stockTransferInput,
   stocktakeInput,
+  countSalesInput,
 } from '@/lib/revenue/schemas';
 import { recordStocktake } from '@/lib/revenue/stocktakes';
+import { recordSalesFromCount } from '@/lib/revenue/count-sales';
 import { redirect } from 'next/navigation';
 import type { FormState } from '@/app/days/actions';
 import { shopForForm } from '@/lib/shops/current';
 import { refusal } from '@/lib/auth/refusals';
+import { refusalText } from '@/lib/revenue/errors';
+import { fieldErrorsFrom } from '@/lib/form-errors';
 
 /**
  * Server actions for the product catalog, its types and sizes, and its stock.
@@ -58,26 +53,9 @@ export interface ProductFormState extends FormState {
   readonly product?: AddedProduct;
 }
 
-function fieldErrorsFrom(error: z.ZodError): FormState {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = issue.path.join('.') || 'form';
-    fieldErrors[key] ??= issue.message;
-  }
-  return { fieldErrors };
-}
-
 function explain(error: unknown): FormState {
-  // A stock entry dated in a closed period (migration 0003).
-  if (error instanceof ClosedPeriodError) return { error: `${error.message} ${REOPEN_FIRST}` };
-  if (error instanceof LedgerRefusalError) return { error: error.message };
-  if (error instanceof EntryInAnotherShopError) return { error: error.message };
-  if (error instanceof EntryNotFoundAfterRetryError) return { error: error.message };
-  if (error instanceof ConcurrentEditError) {
-    return {
-      error: editConflict('item'),
-    };
-  }
+  const refused = refusalText(error, 'item');
+  if (refused) return { error: refused };
   throw error;
 }
 
@@ -492,6 +470,48 @@ export async function saveCatalogRowActive(
 }
 
 /**
+ * Says what sales tax a sale of a product type charges off an invoice, from
+ * now on (migration 0050). Owner only, like every tax choice.
+ */
+export async function saveProductTypeTax(
+  _prev: FormState & { readonly notice?: string },
+  formData: FormData,
+): Promise<FormState & { readonly notice?: string }> {
+  await assertSameOrigin();
+  const auth = await authorize('settings:edit');
+  if (!auth.ok) return { error: refusal(auth, 'settings:edit', 'choose the sales tax on a type') };
+  const off = await featureRefusal('stock');
+  if (off) return off;
+  const inShop = await shopForForm(formData);
+  if (!inShop.ok) return { error: inShop.error };
+  const id = Number(formData.get('id'));
+  const version = Number(formData.get('version'));
+  const raw = String(formData.get('taxRateId') ?? '');
+  const taxRateId = raw === '' ? null : Number(raw);
+  if (
+    !Number.isSafeInteger(id) ||
+    !Number.isSafeInteger(version) ||
+    (taxRateId !== null && !(Number.isSafeInteger(taxRateId) && taxRateId > 0))
+  ) {
+    return { error: 'This page is out of date, so nothing was saved. Reload it and try again.' };
+  }
+
+  try {
+    await setProductTypeTax(auth.principal, id, version, taxRateId);
+  } catch (error) {
+    return explain(error);
+  }
+  revalidate();
+  return {
+    ok: true,
+    notice:
+      taxRateId === null
+        ? 'Saved. Sales of this type carry no sales tax from now on.'
+        : 'Saved. Sales of this type recorded from now on charge this tax.',
+  };
+}
+
+/**
  * A stocktake (migration 0030): every product counted, in one go. The lines
  * come as JSON from the count page, which keeps a draft in the browser while
  * the shelf is being counted. The database works out each difference and
@@ -523,6 +543,45 @@ export async function saveStocktake(_prev: FormState, formData: FormData): Promi
   let id: number;
   try {
     id = await recordStocktake(auth.principal, inShop.shop.id, parsed.data);
+  } catch (error) {
+    return explain(error);
+  }
+  revalidate();
+  redirect(`/stock/count/${id}?saved=1`);
+}
+
+/**
+ * Sales from a count (migration 0049): what is left of each product at the
+ * end of the day. What is gone since the books, less what was given away or
+ * damaged, is recorded as sold, with the count, in one go. The page then
+ * shows what was recorded.
+ */
+export async function saveSalesFromCount(_prev: FormState, formData: FormData): Promise<FormState> {
+  await assertSameOrigin();
+  const auth = await authorize('revenue:write');
+  if (!auth.ok) return { error: refusal(auth, 'revenue:write', 'record sales') };
+  const off = await featureRefusal('stock');
+  if (off) return off;
+  const inShop = await shopForForm(formData);
+  if (!inShop.ok) return { error: inShop.error };
+
+  let lines: unknown;
+  try {
+    lines = JSON.parse(String(formData.get('lines') ?? '[]'));
+  } catch {
+    return { error: 'The count could not be read. Reload the page and save it again.' };
+  }
+  const parsed = countSalesInput.safeParse({
+    businessDate: formData.get('businessDate'),
+    notes: formData.get('notes') ?? '',
+    lines,
+    idempotencyKey: formData.get('idempotencyKey'),
+  });
+  if (!parsed.success) return fieldErrorsFrom(parsed.error);
+
+  let id: number;
+  try {
+    id = await recordSalesFromCount(auth.principal, inShop.shop.id, parsed.data);
   } catch (error) {
     return explain(error);
   }

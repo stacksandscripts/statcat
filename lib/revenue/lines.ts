@@ -21,9 +21,11 @@ export async function listRevenueLines(
     name: string;
     taxName: string | null;
     taxPercent: number | null;
+    held: boolean;
   }>(
     used
-      ? `SELECT l.id, l.name, t.name AS "taxName", t.percent::float8 AS "taxPercent"
+      ? `SELECT l.id, l.name, t.name AS "taxName", t.percent::float8 AS "taxPercent",
+                l.held_for_others AS held
            FROM revenue_lines l
            LEFT JOIN tax_rates t ON t.id = l.tax_rate_id
           WHERE l.shop_id = $1
@@ -31,7 +33,8 @@ export async function listRevenueLines(
                   SELECT 1 FROM counter_revenue_lines c
                    WHERE c.line_id = l.id AND c.business_date BETWEEN $2 AND $3))
           ORDER BY l.sort_order, lower(l.name), l.id`
-      : `SELECT l.id, l.name, t.name AS "taxName", t.percent::float8 AS "taxPercent"
+      : `SELECT l.id, l.name, t.name AS "taxName", t.percent::float8 AS "taxPercent",
+                l.held_for_others AS held
            FROM revenue_lines l
            LEFT JOIN tax_rates t ON t.id = l.tax_rate_id
           WHERE l.shop_id = $1 AND l.is_active
@@ -44,5 +47,6 @@ export async function listRevenueLines(
     ...(row.taxName !== null && row.taxPercent !== null
       ? { tax: { name: row.taxName, percent: row.taxPercent } }
       : {}),
+    ...(row.held ? { held: true as const } : {}),
   }));
 }

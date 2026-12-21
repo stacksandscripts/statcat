@@ -21,13 +21,13 @@ const CHECK_MS = 60_000;
  * so a device whose clock is wrong refreshes once a day rather than over and
  * over.
  */
-export function DayWatcher({ timeZone }: { timeZone: string }) {
+export function DayWatcher({ timeZone, dayEndsHour }: { timeZone: string; dayEndsHour: number }) {
   const router = useRouter();
 
   useEffect(() => {
-    let seen = todayIn(timeZone);
+    let seen = todayIn(timeZone, new Date(), dayEndsHour);
     const check = () => {
-      const now = todayIn(timeZone);
+      const now = todayIn(timeZone, new Date(), dayEndsHour);
       if (now === seen) return;
       seen = now;
       router.refresh();
@@ -43,7 +43,7 @@ export function DayWatcher({ timeZone }: { timeZone: string }) {
       window.removeEventListener('focus', check);
       window.clearInterval(timer);
     };
-  }, [timeZone, router]);
+  }, [timeZone, dayEndsHour, router]);
 
   return null;
 }

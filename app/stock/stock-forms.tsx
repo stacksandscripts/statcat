@@ -1,7 +1,7 @@
 'use client';
 
 import { useBusinessFormat } from '@/components/business-format';
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useActionState, useEffect, useRef, useState, type RefObject } from 'react';
 import { useKeptForm } from '@/components/use-kept-form';
 import { useEntryForm } from '@/components/use-entry-form';
 import { FormMessage } from '@/components/form-message';
@@ -15,7 +15,9 @@ import {
   ADJUSTMENT_REASONS,
   ADJUSTMENT_REASON_TEXT,
   amountUnitWord,
+  baseUnitOf,
   costPer,
+  isMeasured,
   fromBaseAmount,
   productLabel,
   toBaseAmount,
@@ -36,9 +38,11 @@ import {
   saveVariantActive,
   saveVariantLabel,
 } from './actions';
-import { ConfirmAction } from '@/components/confirm-action';
 import { NOTES_MAX } from '@/lib/text-limits';
 import { FieldError } from '@/components/field-error';
+import { centsToDecimal } from '@/lib/money';
+import { KeyField } from '@/components/key-field';
+import { RetireToggle } from '@/components/retire-toggle';
 
 const EMPTY: FormState = {};
 
@@ -77,12 +81,81 @@ function useProductChoice(products: readonly ProductChoice[]) {
   return { productId, chosen, choose, variantId, setVariantId, anchor };
 }
 
+/**
+ * Which product, and which of its variants: the first two fields of receiving,
+ * adjusting and moving stock, which each wrote them out. `form` prefixes the
+ * field ids ("receive-product"), so a label finds its own form's field.
+ */
+function ProductFields({
+  form,
+  catalog,
+  choice,
+  pending,
+  errors,
+}: {
+  form: string;
+  catalog: Catalog;
+  choice: ReturnType<typeof useProductChoice>;
+  pending: boolean;
+  errors: Record<string, string> | undefined;
+}) {
+  return (
+    <>
+      <ProductPicker
+        id={`${form}-product`}
+        catalog={catalog}
+        value={choice.productId}
+        onChange={choice.choose}
+        disabled={pending}
+        error={errors?.productId}
+      />
+      <VariantField
+        id={`${form}-variant`}
+        product={choice.chosen}
+        value={choice.variantId}
+        onChange={choice.setVariantId}
+        disabled={pending}
+        error={errors?.variantId}
+      />
+    </>
+  );
+}
+
+/** The day a stock entry is for, today unless changed. Carries the form's reset anchor. */
+function DayField({
+  form,
+  label,
+  today,
+  pending,
+  anchor,
+}: {
+  form: string;
+  label: string;
+  today: string;
+  pending: boolean;
+  anchor: RefObject<HTMLDivElement | null>;
+}) {
+  return (
+    <div className="field" ref={anchor}>
+      <label htmlFor={`${form}-date`}>{label}</label>
+      <input
+        id={`${form}-date`}
+        name="businessDate"
+        type="date"
+        defaultValue={today}
+        required
+        disabled={pending}
+      />
+    </div>
+  );
+}
+
 /** "Kilograms", "Grams" or "Units", for the amount fields; "Amount" before a choice. */
 function unitWord(measure: Measure | undefined): string {
   return measure ? amountUnitWord(measure) : 'Amount';
 }
 
-/** "Received 448 g of Brand · Name (Type)", "Adjusted -3 units of …". */
+/** "Receipt of 448 g of Brand · Name (Type)", "Adjustment of -3 units of …". */
 function describe(products: readonly ProductChoice[], data: FormData, what: string): string {
   const product = products.find((each) => each.id === Number(data.get('productId')));
   const amount = textOf(data, 'amount');
@@ -120,12 +193,11 @@ export function ReceiveStockForm({
 }) {
   const { products, seesCost } = catalog;
   const { state, pending, form, message } = useEntryForm(saveStockReceipt, EMPTY, (data) =>
-    describe(products, data, 'Received'),
+    describe(products, data, 'Receipt of'),
   );
   const shopLabel = useShopLabel();
-  const { productId, chosen, choose, variantId, setVariantId, anchor } = useProductChoice(
-    catalog.products,
-  );
+  const choice = useProductChoice(catalog.products);
+  const { chosen, anchor } = choice;
   const amountInput = useRef<HTMLInputElement>(null);
   const format = useBusinessFormat();
   const unitKind = chosen?.unitKind;
@@ -133,7 +205,7 @@ export function ReceiveStockForm({
   // Adding a size at a time helps where sizes are many grams or a pack of
   // several units, such as a case of 12; single units are typed.
   const quickSizes = sizeOptionsFor(type).filter(
-    (size) => unitKind === 'weight' || (unitKind === 'count' && size.amount > 1),
+    (size) => (unitKind !== undefined && isMeasured(unitKind)) || size.amount > 1,
   );
 
   // A size is stored in grams; the field is in the type's unit (kilograms…).
@@ -153,35 +225,22 @@ export function ReceiveStockForm({
       aria-label="Receive stock"
     >
       <ShopField />
-      <input type="hidden" name="idempotencyKey" value={submissionKey} />
+      <KeyField value={submissionKey} />
       <div className="fields">
-        <ProductPicker
-          id="receive-product"
+        <ProductFields
+          form="receive"
           catalog={catalog}
-          value={productId}
-          onChange={choose}
-          disabled={pending}
-          error={state.fieldErrors?.productId}
+          choice={choice}
+          pending={pending}
+          errors={state.fieldErrors}
         />
-        <VariantField
-          id="receive-variant"
-          product={chosen}
-          value={variantId}
-          onChange={setVariantId}
-          disabled={pending}
-          error={state.fieldErrors?.variantId}
+        <DayField
+          form="receive"
+          label="Date received"
+          today={today}
+          pending={pending}
+          anchor={anchor}
         />
-        <div className="field" ref={anchor}>
-          <label htmlFor="receive-date">Date received</label>
-          <input
-            id="receive-date"
-            name="businessDate"
-            type="date"
-            defaultValue={today}
-            required
-            disabled={pending}
-          />
-        </div>
         <div className="field">
           <label htmlFor="receive-amount">{unitWord(chosen)} received</label>
           <input
@@ -224,7 +283,7 @@ export function ReceiveStockForm({
               name="cost"
               inputMode="decimal"
               placeholder={
-                typeof chosen?.costCents === 'number' ? (chosen.costCents / 100).toFixed(2) : '0.00'
+                typeof chosen?.costCents === 'number' ? centsToDecimal(chosen.costCents) : '0.00'
               }
               disabled={pending}
               aria-describedby="receive-cost-help"
@@ -262,12 +321,11 @@ export function AdjustStockForm({
 }) {
   const { products } = catalog;
   const { state, pending, form, message } = useEntryForm(saveStockAdjustment, EMPTY, (data) =>
-    describe(products, data, 'Adjusted'),
+    describe(products, data, 'Adjustment of'),
   );
   const shopLabel = useShopLabel();
-  const { productId, chosen, choose, variantId, setVariantId, anchor } = useProductChoice(
-    catalog.products,
-  );
+  const choice = useProductChoice(catalog.products);
+  const { chosen, anchor } = choice;
 
   return (
     <form
@@ -277,42 +335,35 @@ export function AdjustStockForm({
       aria-label="Adjust stock"
     >
       <ShopField />
-      <input type="hidden" name="idempotencyKey" value={submissionKey} />
+      <KeyField value={submissionKey} />
       <div className="fields">
-        <ProductPicker
-          id="adjust-product"
+        <ProductFields
+          form="adjust"
           catalog={catalog}
-          value={productId}
-          onChange={choose}
-          disabled={pending}
-          error={state.fieldErrors?.productId}
+          choice={choice}
+          pending={pending}
+          errors={state.fieldErrors}
         />
-        <VariantField
-          id="adjust-variant"
-          product={chosen}
-          value={variantId}
-          onChange={setVariantId}
-          disabled={pending}
-          error={state.fieldErrors?.variantId}
+        <DayField
+          form="adjust"
+          label="Date counted"
+          today={today}
+          pending={pending}
+          anchor={anchor}
         />
-        <div className="field" ref={anchor}>
-          <label htmlFor="adjust-date">Date counted</label>
-          <input
-            id="adjust-date"
-            name="businessDate"
-            type="date"
-            defaultValue={today}
-            required
-            disabled={pending}
-          />
-        </div>
         <div className="field">
           <label htmlFor="adjust-amount">Change in {unitWord(chosen).toLowerCase()}</label>
           <input
             id="adjust-amount"
             name="amount"
             inputMode="decimal"
-            placeholder={chosen?.unitKind === 'weight' && chosen.measureUnit === 'g' ? '-28' : '-1'}
+            placeholder={
+              chosen &&
+              isMeasured(chosen.unitKind) &&
+              chosen.measureUnit === baseUnitOf(chosen.unitKind)
+                ? '-28'
+                : '-1'
+            }
             required
             disabled={pending}
             aria-describedby="adjust-amount-help"
@@ -373,15 +424,14 @@ export function TransferStockForm({
   const { products } = catalog;
   const { state, pending, form, message } = useEntryForm(saveStockTransfer, EMPTY, (data) => {
     const to = shops.find((each) => each.id === Number(data.get('toShopId')));
-    return [describe(products, data, 'Moved'), to ? `to ${to.name}` : null]
+    return [describe(products, data, 'Transfer of'), to ? `to ${to.name}` : null]
       .filter(Boolean)
       .join(' ');
   });
   const shopLabel = useShopLabel();
   const format = useBusinessFormat();
-  const { productId, chosen, choose, variantId, setVariantId, anchor } = useProductChoice(
-    catalog.products,
-  );
+  const choice = useProductChoice(catalog.products);
+  const { chosen, variantId, anchor } = choice;
   // With one other shop there is nothing to choose.
   const onlyShop = shops.length === 1 ? String(shops[0]!.id) : '';
   const [toShopId, setToShopId] = useState(onlyShop);
@@ -407,23 +457,14 @@ export function TransferStockForm({
       aria-label="Move stock"
     >
       <ShopField />
-      <input type="hidden" name="idempotencyKey" value={submissionKey} />
+      <KeyField value={submissionKey} />
       <div className="fields">
-        <ProductPicker
-          id="transfer-product"
+        <ProductFields
+          form="transfer"
           catalog={catalog}
-          value={productId}
-          onChange={choose}
-          disabled={pending}
-          error={state.fieldErrors?.productId}
-        />
-        <VariantField
-          id="transfer-variant"
-          product={chosen}
-          value={variantId}
-          onChange={setVariantId}
-          disabled={pending}
-          error={state.fieldErrors?.variantId}
+          choice={choice}
+          pending={pending}
+          errors={state.fieldErrors}
         />
         <div className="field">
           <label htmlFor="transfer-to">To shop</label>
@@ -446,17 +487,13 @@ export function TransferStockForm({
           </select>
           <FieldError message={state.fieldErrors?.toShopId} />
         </div>
-        <div className="field" ref={anchor}>
-          <label htmlFor="transfer-date">Date moved</label>
-          <input
-            id="transfer-date"
-            name="businessDate"
-            type="date"
-            defaultValue={today}
-            required
-            disabled={pending}
-          />
-        </div>
+        <DayField
+          form="transfer"
+          label="Date moved"
+          today={today}
+          pending={pending}
+          anchor={anchor}
+        />
         <div className="field">
           <label htmlFor="transfer-amount">{unitWord(chosen)} moved</label>
           <input
@@ -523,7 +560,7 @@ export function ProductCostForm({
         <input
           name="cost"
           inputMode="decimal"
-          defaultValue={costCents === null ? '' : (costCents / 100).toFixed(2)}
+          defaultValue={costCents === null ? '' : centsToDecimal(costCents)}
           placeholder="Not set"
           aria-label={`Cost per ${costPer(measure)} of ${label}`}
           required
@@ -559,6 +596,7 @@ export function ProductPricesForm({
   label,
   sizes,
   perUnit,
+  measureLabel = 'By weight',
   prices,
 }: {
   productId: number;
@@ -567,13 +605,15 @@ export function ProductPricesForm({
   sizes: readonly { id: number; label: string }[];
   /** For a weight type, the unit a price by weight is per; null for a count type. */
   perUnit: string | null;
+  /** "By weight" or "By volume", before the unit. */
+  measureLabel?: string;
   prices: readonly ProductPrice[];
 }) {
   const rows = [
     ...sizes.map((size) => ({ key: String(size.id), sizeId: size.id, label: size.label })),
     ...(perUnit === null
       ? []
-      : [{ key: 'weight', sizeId: null, label: `By weight, per ${perUnit}` }]),
+      : [{ key: 'weight', sizeId: null, label: `${measureLabel}, per ${perUnit}` }]),
   ];
   const { state, pending, form } = useKeptForm(saveProductPrices, EMPTY, {
     values: JSON.stringify(prices),
@@ -599,7 +639,7 @@ export function ProductPricesForm({
                 name={`price-${row.key}`}
                 inputMode="decimal"
                 defaultValue={
-                  typeof saved?.priceCents === 'number' ? (saved.priceCents / 100).toFixed(2) : ''
+                  typeof saved?.priceCents === 'number' ? centsToDecimal(saved.priceCents) : ''
                 }
                 placeholder="Not set"
                 aria-label={`Price of ${label}, ${row.label}`}
@@ -640,55 +680,22 @@ export function ProductActiveForm({
   active: boolean;
 }) {
   const [state, action, pending] = useActionState(saveProductActive, EMPTY);
-  const fields = (
-    <>
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="version" value={version} />
-      <input type="hidden" name="active" value={active ? 'false' : 'true'} />
-    </>
-  );
-  const problem = state.error ? (
-    <p className="error" role="alert">
-      {state.error}
-    </p>
-  ) : null;
-  if (active) {
-    return (
-      <div className="inline-form">
-        <ConfirmAction
-          trigger="Retire"
-          triggerClassName="ghost small"
-          title={`Retire ${label}?`}
-          confirm="Retire product"
-          cancel="Keep it on sale"
-          action={action}
-          pending={pending}
-          fields={fields}
-          formLabel={`Retire ${label}`}
-        >
-          <p>{label} stops being offered when something new is recorded.</p>
-          <p className="muted small">
-            Nothing is deleted. Past entries keep it, and you can reactivate it.
-          </p>
-        </ConfirmAction>
-        {problem}
-      </div>
-    );
-  }
   return (
-    <form
+    <RetireToggle
+      name={label}
+      active={active}
       action={action}
-      className="inline-form"
-      aria-busy={pending}
-      aria-label={`Reactivate ${label}`}
-    >
-      <ShopField />
-      {fields}
-      <button type="submit" className="ghost small" disabled={pending}>
-        {pending ? 'Reactivating…' : 'Reactivate'}
-      </button>
-      {problem}
-    </form>
+      pending={pending}
+      error={state.error}
+      fields={
+        <>
+          <input type="hidden" name="id" value={id} />
+          <input type="hidden" name="version" value={version} />
+        </>
+      }
+      confirm="Retire product"
+      explains={`${label} stops being offered when something new is recorded.`}
+    />
   );
 }
 
@@ -768,55 +775,22 @@ function VariantLabelForm({ variant, label }: { variant: ProductVariant; label: 
 function VariantActiveForm({ variant, label }: { variant: ProductVariant; label: string }) {
   const [state, action, pending] = useActionState(saveVariantActive, EMPTY);
   const name = `${variant.label} of ${label}`;
-  const fields = (
-    <>
-      <input type="hidden" name="id" value={variant.id} />
-      <input type="hidden" name="version" value={variant.version} />
-      <input type="hidden" name="active" value={variant.isActive ? 'false' : 'true'} />
-    </>
-  );
-  const problem = state.error ? (
-    <p className="error" role="alert">
-      {state.error}
-    </p>
-  ) : null;
-  if (variant.isActive) {
-    return (
-      <div className="inline-form">
-        <ConfirmAction
-          trigger="Retire"
-          triggerClassName="ghost small"
-          title={`Retire ${name}?`}
-          confirm={`Retire ${name}`}
-          cancel="Keep it on sale"
-          action={action}
-          pending={pending}
-          fields={fields}
-          formLabel={`Retire ${name}`}
-        >
-          <p>{name} stops being offered when something new is recorded.</p>
-          <p className="muted small">
-            Nothing is deleted. Past entries keep it, and you can reactivate it.
-          </p>
-        </ConfirmAction>
-        {problem}
-      </div>
-    );
-  }
   return (
-    <form
+    <RetireToggle
+      name={name}
+      active={variant.isActive}
       action={action}
-      className="inline-form"
-      aria-busy={pending}
-      aria-label={`Reactivate ${name}`}
-    >
-      <ShopField />
-      {fields}
-      <button type="submit" className="ghost small" disabled={pending}>
-        {pending ? 'Reactivating…' : 'Reactivate'}
-      </button>
-      {problem}
-    </form>
+      pending={pending}
+      error={state.error}
+      fields={
+        <>
+          <input type="hidden" name="id" value={variant.id} />
+          <input type="hidden" name="version" value={variant.version} />
+        </>
+      }
+      confirm={`Retire ${name}`}
+      explains={`${name} stops being offered when something new is recorded.`}
+    />
   );
 }
 

@@ -7,26 +7,24 @@ import { assertSameOrigin, authorize } from '@/lib/auth/current';
 import {
   addExpense,
   addBulkSale,
+  addChargeSale,
   closePeriod,
   recordCounterRevenue,
   reopenPeriod,
 } from '@/lib/revenue/mutations';
 
 import {
-  ClosedPeriodError,
   ConcurrentEditError,
   CorrectionRefusedError,
-  DuplicateDateError,
   EntryInAnotherShopError,
-  LedgerRefusalError,
-  REOPEN_FIRST,
-  editConflict,
+  refusalText,
 } from '@/lib/revenue/errors';
 import {
   closePeriodInput,
   counterRevenueInput,
   expenseInput,
   bulkSaleInput,
+  chargeSaleInput,
   tillCheckInput,
   voidInput,
 } from '@/lib/revenue/schemas';
@@ -35,6 +33,8 @@ import { shopForForm } from '@/lib/shops/current';
 import { listRevenueLines } from '@/lib/revenue/lines';
 import { readCounterLines } from '@/lib/revenue/line-amounts';
 import { refusal } from '@/lib/auth/refusals';
+import { fieldErrorsFrom } from '@/lib/form-errors';
+import { centsToDecimal } from '@/lib/money';
 
 /**
  * Server actions for the daily workflow.
@@ -51,31 +51,10 @@ export interface FormState {
   readonly ok?: boolean;
 }
 
-function fieldErrorsFrom(error: z.ZodError): FormState {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = issue.path.join('.') || 'form';
-    fieldErrors[key] ??= issue.message;
-  }
-  return { fieldErrors };
-}
-
 /** Turns the domain errors into wording that says what to do next. */
 function explain(error: unknown): FormState {
-  if (error instanceof EntryInAnotherShopError) return { error: error.message };
-  if (error instanceof ConcurrentEditError) {
-    return {
-      error: editConflict('entry'),
-    };
-  }
-  if (error instanceof ClosedPeriodError) {
-    return { error: `${error.message} ${REOPEN_FIRST}` };
-  }
-  if (error instanceof DuplicateDateError) {
-    return { error: error.message };
-  }
-  // Not enough stock, or a product retired since the page loaded (migration 0034).
-  if (error instanceof LedgerRefusalError) return { error: error.message };
+  const refused = refusalText(error, 'entry');
+  if (refused) return { error: refused };
   throw error;
 }
 
@@ -94,7 +73,7 @@ export async function saveCounterRevenue(_prev: FormState, formData: FormData): 
 
   const parsed = counterRevenueInput.safeParse({
     businessDate: formData.get('businessDate'),
-    amountCents: lines.length > 0 ? (split.totalCents / 100).toFixed(2) : formData.get('amount'),
+    amountCents: lines.length > 0 ? centsToDecimal(split.totalCents) : formData.get('amount'),
     notes: formData.get('notes') ?? '',
     idempotencyKey: formData.get('idempotencyKey'),
   });
@@ -241,6 +220,40 @@ export async function saveBulkSale(_prev: FormState, formData: FormData): Promis
   revalidatePath(`/days/${parsed.data.businessDate}`);
   revalidatePath('/');
   revalidatePath('/stock');
+  return { ok: true };
+}
+
+/**
+ * A charge sold on the day's page (migration 0051): a service, or an item
+ * not kept in stock. It takes no stock, so it is taken with Products & stock
+ * switched off.
+ */
+export async function saveChargeSale(_prev: FormState, formData: FormData): Promise<FormState> {
+  await assertSameOrigin();
+  const auth = await authorize('revenue:write');
+  if (!auth.ok) return { error: refusal(auth, 'revenue:write', 'record sales') };
+  const inShop = await shopForForm(formData);
+  if (!inShop.ok) return { error: inShop.error };
+
+  const parsed = chargeSaleInput.safeParse({
+    businessDate: formData.get('businessDate'),
+    charge: formData.get('charge'),
+    quantity: formData.get('quantity'),
+    unitPriceCents: formData.get('unitPrice'),
+    discount: formData.get('discount'),
+    taxRateId: formData.get('taxRateId'),
+    idempotencyKey: formData.get('idempotencyKey'),
+  });
+  if (!parsed.success) return fieldErrorsFrom(parsed.error);
+
+  try {
+    await addChargeSale(auth.principal, inShop.shop.id, parsed.data);
+  } catch (error) {
+    return explain(error);
+  }
+
+  revalidatePath(`/days/${parsed.data.businessDate}`);
+  revalidatePath('/');
   return { ok: true };
 }
 

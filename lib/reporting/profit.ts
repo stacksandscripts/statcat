@@ -1,5 +1,5 @@
 import { getPool } from '@/lib/db/client';
-import { unitCostCents, type UnitKind, type WeightUnit } from '@/lib/products';
+import { unitCostCents, type UnitKind, type MeasureUnit } from '@/lib/products';
 import type { GramsPerOunce } from '@/lib/settings/options';
 import { getRangeBreakdown } from './summary';
 
@@ -95,7 +95,7 @@ export interface ProfitAndLoss {
   readonly productSalesCents: number;
   /** Credit sales made in the range before tax, less what was returned. */
   readonly creditCents: number;
-  readonly interestCents: number;
+  readonly otherIncomeCents: number;
   readonly revenueCents: number;
   /** Stock at cost at the end of the day before `from`. */
   readonly openingStock: StockValue;
@@ -144,8 +144,8 @@ interface StockRow {
   /** The cost in force at the end of the range. */
   closingCost: number | null;
   unitKind: UnitKind;
-  measureUnit: WeightUnit | null;
-  costUnit: WeightUnit | null;
+  measureUnit: MeasureUnit | null;
+  costUnit: MeasureUnit | null;
 }
 
 /** Each product's and variant's stock in a shop before `from` and at the end of `to`. */
@@ -278,7 +278,7 @@ export async function getProfitAndLoss(
       getPool().query<MoneyInLine>(
         `SELECT kind, sum(amount_cents)::float8 AS "amountCents", count(*)::int AS entries
          FROM money_in
-        WHERE shop_id = $1 AND voided_at IS NULL AND kind <> 'refund'
+        WHERE shop_id = $1 AND voided_at IS NULL AND kind NOT IN ('refund', 'income')
           AND business_date BETWEEN $2 AND $3
         GROUP BY kind`,
         [shopId, from, to],
@@ -412,7 +412,7 @@ export async function getProfitAndLoss(
     breakdown.counterRevenueCents +
     breakdown.bulkRevenueCents +
     creditCents +
-    breakdown.interestRevenueCents;
+    breakdown.otherIncomeCents;
   const costOfGoodsCents =
     stock.opening.cents + purchasesCents + moved.inCents - moved.outCents - stock.closing.cents;
   const grossProfitCents = revenueCents - costOfGoodsCents;
@@ -423,7 +423,7 @@ export async function getProfitAndLoss(
     counterCents: breakdown.counterRevenueCents,
     productSalesCents: breakdown.bulkRevenueCents,
     creditCents,
-    interestCents: breakdown.interestRevenueCents,
+    otherIncomeCents: breakdown.otherIncomeCents,
     revenueCents,
     openingStock: stock.opening,
     purchases,

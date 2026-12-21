@@ -7,7 +7,7 @@
  */
 import { businessToday } from '@/lib/reporting/today';
 import { getPool } from '@/lib/db/client';
-import type { UnitKind, WeightUnit } from '@/lib/products';
+import type { UnitKind, MeasureUnit } from '@/lib/products';
 
 export interface DeferredSaleRow {
   id: number;
@@ -20,8 +20,8 @@ export interface DeferredSaleRow {
   varietyName: string;
   typeName: string;
   unitKind: UnitKind;
-  measureUnit?: WeightUnit | null;
-  costUnit?: WeightUnit | null;
+  measureUnit?: MeasureUnit | null;
+  costUnit?: MeasureUnit | null;
   sizeLabel: string;
   /** The variant sold (migration 0009), as it was labelled then. */
   variantLabel?: string | null;
@@ -30,7 +30,7 @@ export interface DeferredSaleRow {
   quantity: number;
   unitPriceCents: number;
   /** Sold by weight (migration 0006): what the price was per, and the price per one. */
-  priceUnit: WeightUnit | null;
+  priceUnit: MeasureUnit | null;
   pricePerUnitCents: number | null;
   /** What the buyer owes for it: the goods plus any sales tax (migration 0016). */
   totalCents: number;

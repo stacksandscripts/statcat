@@ -9,14 +9,18 @@ is no licence key, subscription or paid tier.
 
 | Area               | What is recorded                                                                              |
 | ------------------ | --------------------------------------------------------------------------------------------- |
-| Daily takings      | Counter revenue for each shop, optionally split into named counter lines.                     |
-| Product sales      | Sales of products by weight or by count, with discounts and returns.                          |
+| Daily takings      | Counter revenue for each shop, optionally split into named counter lines, and a till check.   |
+| Product sales      | Sales of products by weight, by volume or by count, with discounts and returns.               |
+| Services           | Services and items the shop does not stock, such as a haircut or a delivery charge.           |
+| Sales tax          | The rates the business charges, on invoices, product sales and counter takings.               |
 | Expenses and bills | Spending by category, what suppliers are owed, and bills that repeat (rent, utilities).       |
+| Other money in     | Money in that is not a sale: the owner's capital, borrowing, refunds and other income.        |
 | Stock              | What is on the shelf in each shop: received, sold, moved between shops, counted and adjusted. |
 | Credit and loans   | Goods handed over to be paid for later, and cash lent from the business.                      |
 | Invoices           | Numbered invoices for buyers and other companies, with sales tax, payments and statements.    |
 | Staff pay          | What each person is paid and when, and advances still owed.                                   |
 | Reports            | Figures by day, week, month, quarter or year, profit and loss, and exports as CSV and PDF.    |
+| Optional extras    | Bank balances, and AI access for an assistant such as Claude, both set up by the owner.       |
 
 The owner switches Products & stock, Delivery checks, Credit and Loans on or
 off in [Settings](settings.html). Counter revenue, expenses, reports, search
