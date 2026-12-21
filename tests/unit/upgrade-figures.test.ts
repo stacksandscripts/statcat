@@ -8,6 +8,9 @@ describe('which columns are figures', () => {
     for (const column of ['amount_cents', 'unit_price_cents', 'amount', 'on_hand', 'quantity']) {
       expect(isFigureColumn(column), column).toBe(true);
     }
+    for (const column of ['counted_amount', 'sold_amount', 'given_amount', 'damaged_amount']) {
+      expect(isFigureColumn(column), column).toBe(true);
+    }
     for (const column of ['id', 'shop_id', 'version', 'sort_order', 'failed_count']) {
       expect(isFigureColumn(column), column).toBe(false);
     }

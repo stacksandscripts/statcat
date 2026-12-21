@@ -348,6 +348,11 @@ release:
    empty machine", "Update an install, with rollback" and the release dry
    run's images. A required check appears in the list only after it has run
    once on the repository.
+   Tags: add a tag ruleset (Settings, Rules, Rulesets, "New tag ruleset")
+   targeting `v*`, restricting creation, update and deletion to the owner
+   alone. An install trusts a release because the release workflow signed it
+   for a `v*` tag on `main`, so only the owner may create one, and a published
+   tag is never moved.
 2. Actions: allowed for the organisation (Organisation settings, Actions,
    General, "Allow all actions") and for the repository (Settings, Actions,
    General), with workflow permissions set to "Read and write" so a run's
