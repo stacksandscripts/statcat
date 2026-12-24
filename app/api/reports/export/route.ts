@@ -4,6 +4,7 @@ import { recordActivity } from '@/lib/activity';
 import { getReport } from '@/lib/reporting/service';
 import { currentShop } from '@/lib/shops/current';
 import { getFirstRecordedDate } from '@/lib/reporting/queries';
+import { runningVersion } from '@/lib/release/notice';
 import { buildReportCsv, exportFilename } from '@/lib/reporting/csv';
 import { resolveRange } from '@/lib/reporting/range';
 import { businessToday } from '@/lib/reporting/today';
@@ -47,7 +48,7 @@ export async function GET(request: NextRequest) {
     shopName: shop.name,
     generatedAt: new Date(),
     generatedBy: auth.principal.displayName ?? auth.principal.email,
-    appVersion: process.env.npm_package_version ?? '0.1.0',
+    appVersion: runningVersion() ?? 'development build',
   });
 
   // An export leaves no row behind, so it is recorded explicitly. Otherwise
