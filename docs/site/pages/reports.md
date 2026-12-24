@@ -147,9 +147,13 @@ one shop's.
 
 ## Search
 
-**Search** finds entries by the words in their notes, across every kind of
-entry in the shop. Put a phrase in quotes for an exact match, and narrow by
+**Search** finds entries by the words in their notes: counter revenue,
+expenses, credit sales, credit payments and delivery checks in the shop you
+are in. Other notes, such as those on bills, stock entries and other money in,
+are not searched. Put a phrase in quotes for an exact match, and narrow by
 dates or entry type with the filters.
+
+![Search results for a word in the notes, across expenses and delivery checks](shots/search.png 'Searching the notes.')
 
 ## Bank balances
 

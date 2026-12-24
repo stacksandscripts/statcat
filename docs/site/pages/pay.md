@@ -35,6 +35,8 @@ The owner can also record it from the person's page with **Record pay**.
 Optionally say which days the pay is for; the
 next pay then falls due after the last of those days.
 
+![One person's page: what they were paid, and when they are next due](shots/pay-person.png "One person's page, seen by the owner.")
+
 ## Advances
 
 An advance is pay handed over early. Record it as an advance, and it shows

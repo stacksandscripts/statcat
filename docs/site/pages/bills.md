@@ -25,6 +25,8 @@ Some money that comes in is not a sale. An administrator or the owner records it
 the **Other money in** page, under Admin in the menu, with **Record money in**: the date, the amount,
 the kind, and a note.
 
+![The Other money in page: totals by kind and each entry](shots/money-in.png 'The Other money in page.')
+
 | Kind                   | For                                                                 | In profit and loss                     |
 | ---------------------- | ------------------------------------------------------------------- | -------------------------------------- |
 | Put in by the owner    | The owner's own money paid into the business.                       | Listed under net profit, in no figure. |
@@ -70,6 +72,8 @@ its payments (see [Reports and profit](reports.html#profit-and-loss)).
 
 A payment cannot be more than is left on the bill, or dated before the bill.
 
+![A bill: what is left to pay, what it was for and its payments](shots/bill.png 'A bill paid in part.')
+
 ### Paying a supplier in one go
 
 **Pay supplier** takes one amount for a supplier and settles their open
@@ -97,6 +101,8 @@ the Bills page.
 | Last bill          | Optional end date. Leave empty if it carries on.                                     |
 
 A bill dated the 29th, 30th or 31st falls on the last day of a shorter month.
+
+![The Repeating tab: periods come due, and the repeating bills set up](shots/bills-repeating.png 'The Repeating tab of the Bills page.')
 
 **Nothing is owed until a period is added.** Statcat never adds a bill by
 itself. As each period comes due it is listed on the Bills page, and anyone

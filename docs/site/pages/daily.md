@@ -90,6 +90,8 @@ on the day's page with **Record sale**.
   instead: count what is left at the end of the day, and the rest is recorded
   as sold. See [Sales from a count](stock.html#sales-from-a-count).
 
+![A day's product sales, with the tax on two of them and two services sold](shots/day-sales.png 'Product sales on a day, seen by an administrator.')
+
 Several products for one buyer, or a sale that needs a document, is better
 recorded as an [invoice](invoices.html).
 
