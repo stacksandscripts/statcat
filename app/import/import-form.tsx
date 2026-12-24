@@ -1,5 +1,6 @@
 'use client';
 
+import { ControlledSelect } from '@/components/controlled';
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { DataTable } from '@/components/data-table';
@@ -31,10 +32,12 @@ export function ImportForm() {
           <form action={action} className="stack entry-form" aria-busy={pending}>
             <ShopField />
             <input type="hidden" name="intent" value="check" />
+            {/* The file is let go after each check, to be chosen again once it is
+                corrected; what it holds stays as chosen. */}
             <div className="fields">
               <div className="field">
                 <label htmlFor="import-kind">The file holds</label>
-                <select
+                <ControlledSelect
                   id="import-kind"
                   name="kind"
                   value={kind}
@@ -43,7 +46,7 @@ export function ImportForm() {
                 >
                   <option value="revenue">{IMPORT_LABEL.revenue}</option>
                   <option value="expenses">{IMPORT_LABEL.expenses}</option>
-                </select>
+                </ControlledSelect>
               </div>
               <div className="field wide">
                 <label htmlFor="import-file">CSV file</label>

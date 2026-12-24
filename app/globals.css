@@ -818,6 +818,24 @@ tbody td a.small,
   white-space: nowrap;
 }
 
+/* Except one that names a shop, which may be as long as the owner likes. */
+tbody td a.small.names-shop {
+  white-space: normal;
+}
+
+/* What is said under a figure (the tax on a sale, a discount) takes a line of
+   its own at every width, so it does not widen the figure's column. */
+.figure-note {
+  display: block;
+  font-weight: 400;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+.figure-note-dot {
+  display: none;
+}
+
 tbody tr:hover {
   background: var(--sunken);
 }
@@ -2431,6 +2449,13 @@ input[type='date']::-webkit-date-and-time-value {
   flex-basis: 100%;
 }
 
+/* "$600.00 + $30.00 interest" may take two lines before the table scrolls. */
+@media (min-width: 60.01rem) {
+  .numeric.loan-terms .cell-value {
+    white-space: normal;
+  }
+}
+
 @media (max-width: 60rem) {
   .stack-on-tablet .loan-date .nowrap,
   .stack-on-tablet .loan-terms .cell-value {
@@ -3311,9 +3336,25 @@ button,
   min-width: 0;
 }
 
+/* A column is never narrower than its longest word: `anywhere` let the browser
+   squeeze a full table's columns until "Candles" read "Candle / s". A table too
+   wide for its card scrolls inside it instead. Where the cells are stacked
+   there are no columns to squeeze, and one very long word may break. */
 .cell-value {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 39.99rem) {
+  :where(.stack-on-mobile) .cell-value {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 60rem) {
+  :where(.stack-on-tablet) .cell-value {
+    overflow-wrap: anywhere;
+  }
 }
 
 .stack-on-mobile tbody tr[id] {
@@ -5203,7 +5244,6 @@ button,
   max-width: 100%;
   color: var(--accent);
   font-weight: 600;
-  overflow-wrap: anywhere;
   text-underline-offset: 0.2em;
 }
 
@@ -8636,6 +8676,11 @@ a.range-step:hover {
   display: grid;
   gap: 0.75rem;
   margin-top: 1.5rem;
+}
+
+/* A table wider than the page scrolls in its own card. */
+.bills-list > * {
+  min-width: 0;
 }
 
 .bills-list > .segmented {

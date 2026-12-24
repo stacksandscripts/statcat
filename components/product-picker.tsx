@@ -1,10 +1,12 @@
 'use client';
 
+import { ControlledSelect } from '@/components/controlled';
 import { useBusinessFormat } from '@/components/business-format';
-import { useActionState, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { saveProduct, type ProductFormState } from '@/app/stock/actions';
 import { ShopField } from '@/components/shop-field';
+import { useKeptForm } from '@/components/use-kept-form';
 import { formatCents } from '@/lib/money';
 import {
   amountText,
@@ -83,7 +85,8 @@ function AddProductDialog({
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [state, action, pending] = useActionState(saveProduct, EMPTY);
+  // Kept as typed when it is refused, and through a dropped connection.
+  const { state, pending, form } = useKeptForm(saveProduct, EMPTY);
   const id = useId();
   const [typeId, setTypeId] = useState(types.length === 1 ? String(types[0]!.id) : '');
   const type = types.find((each) => String(each.id) === typeId);
@@ -126,19 +129,22 @@ function AddProductDialog({
           added, and everything else you typed stays in place.
         </p>
         <form
-          action={action}
+          {...form}
           aria-busy={pending}
           className="stack"
           aria-label="Add a product"
           // Portalled, but still inside the sale's form in React's tree: its
           // submit must not reach that form's handler.
-          onSubmit={(event) => event.stopPropagation()}
+          onSubmit={(event) => {
+            event.stopPropagation();
+            form.onSubmit(event);
+          }}
         >
           <ShopField />
           <div className="fields">
             <div className="field wide">
               <label htmlFor={`${id}-type`}>Product type</label>
-              <select
+              <ControlledSelect
                 id={`${id}-type`}
                 name="typeId"
                 value={typeId}
@@ -155,7 +161,7 @@ function AddProductDialog({
                     {each.name} ({unitHint(each)})
                   </option>
                 ))}
-              </select>
+              </ControlledSelect>
               <p id={`${id}-type-help`} className="muted small">
                 {types.length === 0
                   ? 'No product types yet. Add one under Stock → Product types first.'
@@ -271,7 +277,7 @@ export function ProductPicker({
   return (
     <div className="field product-field">
       <label htmlFor={id}>Product</label>
-      <select
+      <ControlledSelect
         id={id}
         name={name}
         value={value}
@@ -293,7 +299,7 @@ export function ProductPicker({
             {productLabel(product)} · {amountText(product.onHand, product, money)}
           </option>
         ))}
-      </select>
+      </ControlledSelect>
       <p id={`${id}-help`} className="muted small">
         {hint ??
           (chosen

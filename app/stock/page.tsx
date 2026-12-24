@@ -657,7 +657,7 @@ export default async function StockPage({
                         Correct or void
                       </Link>
                     ) : (
-                      <Link href="/shop" className="small">
+                      <Link href="/shop" className="small names-shop">
                         Switch to {movement.shopName} to correct
                       </Link>
                     ),

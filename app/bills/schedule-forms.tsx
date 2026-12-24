@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { ControlledCheckbox } from '@/components/controlled';
+import { useActionState, useRef, useState } from 'react';
 import { useBusinessFormat } from '@/components/business-format';
 import {
   ExpenseCategoryFields,
@@ -11,6 +12,7 @@ import { FinancialAction } from '@/components/financial-action';
 import { FormMessage } from '@/components/form-message';
 import { ShopField, useShopLabel } from '@/components/shop-field';
 import { useEntryForm } from '@/components/use-entry-form';
+import { useFormReset } from '@/components/use-form-reset';
 import { useKeptForm } from '@/components/use-kept-form';
 import { formatCents, parseMoneyToCents, centsToDecimal } from '@/lib/money';
 import { BILL_CYCLES, type BillCycle } from '@/lib/revenue/schemas';
@@ -77,7 +79,11 @@ function ScheduleFields({
   pending: boolean;
   fieldErrors: Record<string, string> | undefined;
 }) {
-  const [varies, setVaries] = useState(values ? values.amountCents === null : false);
+  const amountVaries = values ? values.amountCents === null : false;
+  const [varies, setVaries] = useState(amountVaries);
+  const howMuch = useRef<HTMLFieldSetElement>(null);
+  // Goes with the other fields when the form is cleared after a save.
+  useFormReset(howMuch, () => setVaries(amountVaries));
   const fixed = values?.used ?? false;
   const id = (name: string) => `${idPrefix}-${name}`;
 
@@ -174,7 +180,7 @@ function ScheduleFields({
           </p>
         )}
       </fieldset>
-      <fieldset className="entry-fieldset">
+      <fieldset ref={howMuch} className="entry-fieldset">
         <legend>How much</legend>
         <div className="fields">
           <div className="field">
@@ -193,9 +199,8 @@ function ScheduleFields({
         </div>
         <div className="schedule-options">
           <label className="schedule-option" htmlFor={id('varies')}>
-            <input
+            <ControlledCheckbox
               id={id('varies')}
-              type="checkbox"
               name="amountVaries"
               checked={varies}
               onChange={(event) => setVaries(event.target.checked)}

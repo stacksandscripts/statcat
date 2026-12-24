@@ -1,5 +1,6 @@
 'use client';
 
+import { ControlledCheckbox } from '@/components/controlled';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useKeptForm } from '@/components/use-kept-form';
@@ -185,9 +186,8 @@ export function StocktakeForm({
           />
         </div>
         <label className="small" htmlFor="count-only-different">
-          <input
+          <ControlledCheckbox
             id="count-only-different"
-            type="checkbox"
             checked={onlyDifferent}
             onChange={(event) => setOnlyDifferent(event.target.checked)}
           />{' '}

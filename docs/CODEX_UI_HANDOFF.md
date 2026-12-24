@@ -203,6 +203,11 @@ Match a sibling page. `app/deferred/page.tsx` (Credit) and `app/loans/page.tsx`
     uses `cardsUntil="tablet"`.
   - Wrap a date with its age in `<span className="nowrap">`. Row links such
     as "Correct or void" already stay on one line.
+  - A table never breaks a word: cells use `overflow-wrap: break-word`, not
+    `anywhere`, which lets a full table squeeze a column to a few letters.
+    A table too wide for its card scrolls inside it. A second thing said under
+    a figure (the tax on a sale) is a `.figure-note`, on its own line.
+    `splitWords` (`tests/e2e/whole-words.ts`) finds a broken word.
 - **Forms.**
   - Client components built on `useEntryForm` (`components/use-entry-form.ts`).
     It keeps what was typed when the server refuses an entry, and says what
@@ -225,6 +230,13 @@ Match a sibling page. `app/deferred/page.tsx` (Credit) and `app/loans/page.tsx`
   - State a form keeps for itself (an amount it works something out from, a
     chosen shop) is cleared in the form's `onReset`, so it goes with the
     fields when a save is answered.
+  - A list or tick box whose choice is React state is `ControlledSelect` or
+    `ControlledCheckbox` (`components/controlled.tsx`), never a bare `<select
+value={…}>` or `<input type="checkbox" checked={…}>`. A form reset moves a
+    bare one without telling React, so the form shows and sends a choice
+    nobody made. `tests/unit/controlled-fields.test.ts` fails on one. Fields
+    shared by several forms clear their own state with `useFormReset`
+    (`components/use-form-reset.ts`).
   - A field that is shown but sent under another field's name is marked
     `data-review=""` so the review dialog reads it out. A dialog written
     inside a reviewed form submits on its own, without the review.

@@ -1,5 +1,6 @@
 'use client';
 
+import { ControlledCheckbox, ControlledSelect } from '@/components/controlled';
 import { useKeptForm } from '@/components/use-kept-form';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
@@ -328,7 +329,7 @@ export function InvoiceForm({
           {credit ? (
             <div className="field">
               <label htmlFor="inv-kind">Sale</label>
-              <select
+              <ControlledSelect
                 id="inv-kind"
                 name="kind"
                 value={kind}
@@ -337,7 +338,7 @@ export function InvoiceForm({
               >
                 <option value="cash">Cash sale: paid now</option>
                 <option value="credit">On credit: paid later</option>
-              </select>
+              </ControlledSelect>
             </div>
           ) : (
             <input type="hidden" name="kind" value="cash" />
@@ -357,7 +358,7 @@ export function InvoiceForm({
           </div>
           <div className="field">
             <label htmlFor="inv-buyer">{onCredit ? 'Buyer' : 'Buyer (optional)'}</label>
-            <select
+            <ControlledSelect
               id="inv-buyer"
               name="buyerId"
               value={buyerId}
@@ -386,7 +387,7 @@ export function InvoiceForm({
                   {buyer.name}
                 </option>
               ))}
-            </select>
+            </ControlledSelect>
             <p id="inv-buyer-help" className="muted small">
               {onCredit
                 ? 'Who will owe this invoice. Their billing details are under Lists → Buyers.'
@@ -397,7 +398,7 @@ export function InvoiceForm({
           {onCredit ? (
             <div className="field">
               <label htmlFor="inv-terms">Payment terms</label>
-              <select
+              <ControlledSelect
                 id="inv-terms"
                 // Sent as the hidden field below; marked so the review reads it out.
                 data-review=""
@@ -412,7 +413,7 @@ export function InvoiceForm({
                   </option>
                 ))}
                 <option value="custom">Another number of days</option>
-              </select>
+              </ControlledSelect>
               <input type="hidden" name="paymentTermsDays" value={termsDays} />
               <FieldError message={state.fieldErrors?.paymentTermsDays} />
             </div>
@@ -473,7 +474,7 @@ export function InvoiceForm({
           {taxChoices.length > 0 ? (
             <div className="field">
               <label htmlFor="inv-tax">Sales tax</label>
-              <select
+              <ControlledSelect
                 id="inv-tax"
                 name="taxRateId"
                 value={taxRateId}
@@ -487,7 +488,7 @@ export function InvoiceForm({
                     {rate.percent > 0 ? `${rate.name} (${rate.percent}%)` : rate.name}
                   </option>
                 ))}
-              </select>
+              </ControlledSelect>
               {exempt ? <input type="hidden" name="taxRateId" value="" /> : null}
               <p id="inv-tax-help" className="muted small">
                 {exempt
@@ -555,9 +556,8 @@ export function InvoiceForm({
                 />
                 {taxed && !exempt ? (
                   <label className="small line-taxed" htmlFor={`inv-${key}-taxed`}>
-                    <input
+                    <ControlledCheckbox
                       id={`inv-${key}-taxed`}
-                      type="checkbox"
                       checked={!untaxed.has(key)}
                       onChange={(event) =>
                         setUntaxed((all) => {
