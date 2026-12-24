@@ -23,7 +23,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Pay' };
 
 const COLUMNS: Column[] = [
-  { key: 'person', header: 'Person', lead: true },
+  { key: 'person', header: 'Person', lead: true, opens: true },
   { key: 'usual', header: 'Usual pay', numeric: true, slip: 'meta' },
   { key: 'cycle', header: 'Paid', className: 'pay-cycle' },
   { key: 'payments', header: 'Payments', numeric: true, slip: 'meta' },

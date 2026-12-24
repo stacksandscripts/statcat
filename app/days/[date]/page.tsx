@@ -20,6 +20,7 @@ import { listPayees } from '@/lib/revenue/payees';
 import { listCatalogNames, listProducts, listProductTypes } from '@/lib/revenue/products';
 import { formatCents } from '@/lib/money';
 import { formatDay, formatLongDate, formatShortDay, weekdayName } from '@/lib/reporting/days';
+import { ActionSheet } from '@/components/action-sheet';
 import { AppShell } from '@/components/app-shell';
 import { Stat } from '@/components/stat';
 import { DataTable, isCapped, RowsMore, type Column } from '@/components/data-table';
@@ -43,12 +44,12 @@ export const dynamic = 'force-dynamic';
 const SALE_COLUMNS: Column[] = [
   { key: 'brand', header: 'Brand', lead: true },
   { key: 'name', header: 'Name', slip: 'plain' },
-  { key: 'type', header: 'Type', slip: 'plain' },
-  { key: 'size', header: 'Size', slip: 'plain' },
+  { key: 'type', header: 'Type', slip: 'plain', fold: true },
+  { key: 'size', header: 'Size', slip: 'plain', fold: true },
   { key: 'qty', header: 'Qty', numeric: true },
-  { key: 'price', header: 'Unit price', numeric: true },
+  { key: 'price', header: 'Unit price', numeric: true, fold: true },
   { key: 'total', header: 'Line total', numeric: true, slip: 'figure' },
-  { key: 'actions', header: '' },
+  { key: 'actions', header: '', fold: true },
 ];
 
 /**
@@ -58,26 +59,26 @@ const SALE_COLUMNS: Column[] = [
 const CHARGE_COLUMNS: Column[] = [
   { key: 'name', header: 'Sold', lead: true },
   { key: 'qty', header: 'Qty', numeric: true },
-  { key: 'price', header: 'Unit price', numeric: true },
+  { key: 'price', header: 'Unit price', numeric: true, fold: true },
   { key: 'total', header: 'Line total', numeric: true, slip: 'figure' },
-  { key: 'actions', header: '' },
+  { key: 'actions', header: '', fold: true },
 ];
 
 /** The owner's view adds what each sale cost and made (migration 0034). */
 const OWNER_SALE_COLUMNS: Column[] = [
   ...SALE_COLUMNS.slice(0, -1),
-  { key: 'cost', header: 'Cost', numeric: true, slip: 'meta' },
-  { key: 'profit', header: 'Profit', numeric: true, slip: 'meta' },
+  { key: 'cost', header: 'Cost', numeric: true, slip: 'meta', fold: true },
+  { key: 'profit', header: 'Profit', numeric: true, slip: 'meta', fold: true },
   SALE_COLUMNS.at(-1)!,
 ];
 
 const RETURN_COLUMNS: Column[] = [
   { key: 'goods', header: 'Goods', lead: true },
-  { key: 'sold', header: 'Sold' },
+  { key: 'sold', header: 'Sold', fold: true },
   { key: 'qty', header: 'Qty', numeric: true },
   { key: 'refund', header: 'Refund', numeric: true },
-  { key: 'reason', header: 'Why' },
-  { key: 'actions', header: '' },
+  { key: 'reason', header: 'Why', fold: true },
+  { key: 'actions', header: '', fold: true },
 ];
 
 const NO_RETURNS = { quantity: 0, refundCents: 0, refundTaxCents: 0 };
@@ -86,8 +87,8 @@ const CREDIT_COLUMNS: Column[] = [
   { key: 'buyer', header: 'Buyer', lead: true },
   { key: 'against', header: 'Against' },
   { key: 'amount', header: 'Amount', numeric: true },
-  { key: 'notes', header: 'Notes', slip: 'note' },
-  { key: 'actions', header: '' },
+  { key: 'notes', header: 'Notes', slip: 'note', fold: true },
+  { key: 'actions', header: '', fold: true },
 ];
 
 /**
@@ -98,8 +99,8 @@ const EXPENSE_COLUMNS: Column[] = [
   { key: 'category', header: 'Category', lead: true },
   { key: 'paidTo', header: 'Paid to' },
   { key: 'amount', header: 'Amount', numeric: true },
-  { key: 'notes', header: 'Notes', slip: 'note' },
-  { key: 'actions', header: '' },
+  { key: 'notes', header: 'Notes', slip: 'note', fold: true },
+  { key: 'actions', header: '', fold: true },
 ];
 
 function shiftDate(date: string, days: number): string {
@@ -388,7 +389,7 @@ export default async function DayPage({
                   <dt>Cash paid out</dt>
                   <dd>{money(till.cashOutCents)}</dd>
                 </div>
-                <div>
+                <div className="sum">
                   <dt>Should be in the till</dt>
                   <dd>{money(till.expectedCents)}</dd>
                 </div>
@@ -396,7 +397,7 @@ export default async function DayPage({
                   <dt>Cash counted</dt>
                   <dd>{money(till.countedCents)}</dd>
                 </div>
-                <div>
+                <div className="sum">
                   <dt>Result</dt>
                   <dd data-till={till.differenceCents === 0 ? 'balanced' : 'off'}>
                     {tillVerdictText(till.differenceCents, money)}
@@ -556,6 +557,7 @@ export default async function DayPage({
                     <FinancialAction
                       key={`charge-${date}`}
                       trigger={features.stock ? 'Other sale' : 'Record sale'}
+                      anchor="other-sale"
                       title="Add a sale without stock"
                       description={`Sale for ${formatDay(date)}. A service, or an item not kept in stock: nothing comes out of stock.`}
                     >
@@ -583,6 +585,24 @@ export default async function DayPage({
                         />
                       </FinancialAction>
                     ) : null}
+                    {features.stock ? (
+                      <ActionSheet
+                        label="More ways to record a sale"
+                        title="Record a sale another way"
+                        choices={[
+                          {
+                            label: 'Other sale',
+                            hint: 'A service, or an item not kept in stock',
+                            href: '#other-sale',
+                          },
+                          {
+                            label: 'From a count',
+                            hint: 'Count what is left to work out what sold',
+                            href: `/stock/count/sales?on=${date}`,
+                          },
+                        ]}
+                      />
+                    ) : null}
                   </div>
                 )
               }
@@ -592,6 +612,7 @@ export default async function DayPage({
               empty={`No ${salesTitle.toLowerCase()} recorded for this day.`}
               rows={day.bulkSales.map((sale) => ({
                 key: String(sale.id),
+                foldLabel: sale.chargeLabel ?? `${sale.brandName}, ${sale.varietyName}`,
                 cells: {
                   // A charge on a cash invoice (migration 0017) is named by its label alone.
                   brand: sale.chargeLabel ? <span className="muted">Charge</span> : sale.brandName,
@@ -714,6 +735,7 @@ export default async function DayPage({
               empty="Nothing came back on this day."
               rows={day.returns.map((back) => ({
                 key: String(back.id),
+                foldLabel: back.goods,
                 cells: {
                   goods: (
                     <>
@@ -761,34 +783,31 @@ export default async function DayPage({
             noun="expenses"
             headingId="day-expenses"
             action={
-              <div className="day-section-actions">
-                <Link href="/expenses" className="small">
-                  All expenses
-                </Link>
-                {locked ? null : (
-                  <FinancialAction
-                    key={date}
-                    trigger="Record expense"
-                    title="Add an expense"
-                    description={`Expense for ${formatDay(date)}.`}
-                  >
-                    <ExpenseForm
-                      businessDate={date}
-                      submissionKey={keys.expense}
-                      staff={staff}
-                      payees={payees}
-                      categories={categories}
-                      disabled={locked}
-                    />
-                  </FinancialAction>
-                )}
-              </div>
+              locked ? null : (
+                <FinancialAction
+                  key={date}
+                  trigger="Record expense"
+                  title="Add an expense"
+                  description={`Expense for ${formatDay(date)}.`}
+                >
+                  <ExpenseForm
+                    businessDate={date}
+                    submissionKey={keys.expense}
+                    staff={staff}
+                    payees={payees}
+                    categories={categories}
+                    disabled={locked}
+                  />
+                </FinancialAction>
+              )
             }
+            more={<Link href="/expenses">All expenses</Link>}
             caption={`Expenses recorded for ${formatDay(date)}`}
             columns={EXPENSE_COLUMNS}
             empty="No expenses recorded for this day."
             rows={day.expenses.map((expense) => ({
               key: String(expense.id),
+              foldLabel: `${expense.categoryName}, ${formatCents(expense.amountCents, business)}`,
               anchorId: `expense-entry-${expense.id}`,
               cells: {
                 category: expense.categoryName,
@@ -811,18 +830,13 @@ export default async function DayPage({
               title="Credit payments received"
               noun="payments"
               headingId="credit-payments"
-              action={
-                features.credit ? (
-                  <Link href="/deferred" className="small">
-                    Credit ledger
-                  </Link>
-                ) : null
-              }
+              more={features.credit ? <Link href="/deferred">Credit ledger</Link> : null}
               caption={`Payments received against credit sales on ${date}`}
               columns={CREDIT_COLUMNS}
               empty="No credit payments received on this day."
               rows={day.deferredPayments.map((payment) => ({
                 key: String(payment.id),
+                foldLabel: `${payment.buyerName}, ${formatCents(payment.amountCents, business)}`,
                 cells: {
                   buyer: payment.buyerName,
                   against: payment.varietyName,

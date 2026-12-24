@@ -1,4 +1,4 @@
-import { openFinancialForm, confirmFinancialEntry } from './financial-actions';
+import { confirmFinancialEntry, openFinancialForm } from './financial-actions';
 import { expect, test, type Page } from '@playwright/test';
 import { ADMIN_EMAIL } from './seed-users';
 import { farFutureDate } from './dates';
@@ -25,16 +25,25 @@ test('phone entry actions fill their forms', async ({ page }) => {
   for (const [path, label, button] of [
     ['/deferred', 'Record a credit sale', /^Record credit sale/],
     ['/loans', 'Lend cash', /^Lend cash/],
-    ['/search', 'Search the books', /^Search$/],
   ] as const) {
     await page.goto(path);
-    if (path !== '/search') await openFinancialForm(page, label);
+    await openFinancialForm(page, label);
     const form = page.getByRole('form', { name: label, exact: true });
     const action = form.getByRole('button', { name: button });
     const outer = (await form.boundingBox())!;
     const inner = (await action.boundingBox())!;
     expect.soft(inner.width, `${path}: primary action width`).toBeGreaterThan(outer.width - 2);
   }
+
+  // A search is one line: the field takes the room its button leaves.
+  await page.goto('/search');
+  const search = page.getByRole('form', { name: 'Search the books', exact: true });
+  const outer = (await search.boundingBox())!;
+  const field = (await search.getByRole('searchbox').boundingBox())!;
+  const button = (await search.getByRole('button', { name: 'Search' }).boundingBox())!;
+  expect.soft(Math.abs(button.y + button.height - (field.y + field.height))).toBeLessThanOrEqual(1);
+  expect.soft(button.x).toBeGreaterThan(field.x + field.width);
+  expect.soft(Math.abs(button.x + button.width - (outer.x + outer.width))).toBeLessThanOrEqual(2);
 });
 
 test('empty charts explain their state instead of drawing repeated zero axes', async ({ page }) => {
@@ -251,7 +260,7 @@ test('the date picker opens a day outside the recent-days list', async ({ page }
   await choosePayee(expense);
   await expense.getByLabel('Notes').fill('Date lookup fixture');
   await expense.getByRole('button', { name: /^Record expense/ }).click();
-  await expect(page.getByRole('cell', { name: /Date lookup fixture/ })).toBeVisible();
+  await expect(page.locator('tbody tr', { hasText: 'Date lookup fixture' })).toHaveCount(1);
 
   await page.goto('/');
   const picker = page.getByRole('form', { name: 'Find a day' });

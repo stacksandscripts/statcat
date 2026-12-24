@@ -27,6 +27,9 @@ function returnFocus(dialog: HTMLDialogElement | null, target: HTMLElement | nul
  */
 export const CREATES = /^(Record|New|Add|Receive|Check)\b/;
 
+/** The box that opens a folded row (RowFold in components/data-table.tsx). */
+const FOLD = '.row-fold input';
+
 /** Keep editing separate from the ledger; closing preserves the draft. */
 export function FinancialAction({
   trigger,
@@ -35,6 +38,7 @@ export function FinancialAction({
   children,
   anchor,
   eyebrow,
+  main = CREATES.test(trigger),
 }: {
   trigger: string;
   title: string;
@@ -42,6 +46,11 @@ export function FinancialAction({
   children: ReactNode;
   anchor?: string;
   eyebrow?: string | false;
+  /**
+   * What its section or page is there for: on a phone it is the solid button,
+   * and the others are soft. What starts something new is, unless told.
+   */
+  main?: boolean;
 }) {
   const businessName = useBusinessName();
   const shownEyebrow = eyebrow === undefined ? `${businessName} · Ledger entry` : eyebrow;
@@ -50,6 +59,10 @@ export function FinancialAction({
   const heading = useRef<HTMLHeadingElement>(null);
   const id = useId();
   function open() {
+    // Reached by a link while its row is folded on a phone, the dialog would
+    // be modal and out of sight, so its row is opened first.
+    const fold = triggerRef.current?.closest('tr')?.querySelector<HTMLInputElement>(FOLD);
+    if (fold) fold.checked = true;
     dialog.current?.showModal();
     heading.current?.focus();
   }
@@ -82,7 +95,7 @@ export function FinancialAction({
       <button
         ref={triggerRef}
         type="button"
-        className="secondary financial-trigger"
+        className={main ? 'secondary financial-trigger is-main' : 'secondary financial-trigger'}
         aria-haspopup="dialog"
         onClick={open}
       >

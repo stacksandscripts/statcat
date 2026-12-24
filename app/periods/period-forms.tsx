@@ -82,9 +82,9 @@ export function PeriodForms({ periods }: { periods: Period[] }) {
           columns={[
             { key: 'from', header: 'From', lead: true },
             { key: 'to', header: 'To' },
-            { key: 'by', header: 'Closed by' },
-            { key: 'note', header: 'Note' },
-            { key: 'actions', header: 'Actions' },
+            { key: 'by', header: 'Closed by', fold: true },
+            { key: 'note', header: 'Note', fold: true },
+            { key: 'actions', header: 'Actions', fold: true },
           ]}
           rows={periods.map((period) => ({
             key: String(period.id),

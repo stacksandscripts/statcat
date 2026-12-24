@@ -22,12 +22,12 @@ export const metadata = { title: 'AI access' };
 
 const KEY_COLUMNS: Column[] = [
   { key: 'key', header: 'Key', lead: true },
-  { key: 'reads', header: 'Reads', slip: 'meta' },
-  { key: 'shops', header: 'Shops', slip: 'meta' },
-  { key: 'expires', header: 'Expires', slip: 'meta' },
+  { key: 'reads', header: 'Reads', slip: 'meta', fold: true },
+  { key: 'shops', header: 'Shops', slip: 'meta', fold: true },
+  { key: 'expires', header: 'Expires', slip: 'meta', fold: true },
   { key: 'used', header: 'Last used', slip: 'meta' },
   { key: 'status', header: 'Status', slip: 'figure' },
-  { key: 'revoke', header: '', slip: 'actions' },
+  { key: 'revoke', header: '', slip: 'actions', fold: true },
 ];
 
 const CALL_COLUMNS: Column[] = [
@@ -66,7 +66,7 @@ const DRAFT_COLUMNS: Column[] = [
   { key: 'what', header: 'What', slip: 'meta' },
   { key: 'shop', header: 'Shop', slip: 'meta' },
   { key: 'state', header: 'Status', slip: 'figure' },
-  { key: 'open', header: '', slip: 'actions' },
+  { key: 'open', header: '', slip: 'actions', opens: true },
 ];
 
 const DRAFT_STATE: Record<Draft['state'], { text: string; badge: string }> = {
@@ -155,6 +155,7 @@ export default async function AiAccessPage() {
     const used = summary.lastUsed.get(key.id);
     return {
       key: String(key.id),
+      foldLabel: key.label,
       cells: {
         key: (
           <>

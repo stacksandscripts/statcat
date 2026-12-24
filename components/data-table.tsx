@@ -46,6 +46,14 @@ export interface Column {
   className?: string;
   /** Where the column sits on a phone's slip; see SlipRole. */
   slip?: SlipRole;
+  /** On a phone, shown only once the row is tapped open; see RowFold. */
+  fold?: boolean;
+  /**
+   * On a phone, this column's link is the whole row's: for a list whose rows
+   * each have a page of their own. In the actions column the link's words are
+   * then left to screen readers. Not with `fold`, where a tap opens the row.
+   */
+  opens?: boolean;
 }
 
 /** Each column's place on a slip: its own, or the one its shape implies. */
@@ -97,11 +105,33 @@ function isBlank(cell: ReactNode): boolean {
   return isValidElement<{ children?: ReactNode }>(cell) && cell.props.children === '—';
 }
 
+function foldName(row: Row, lead: ReactNode): string {
+  return row.foldLabel ?? (typeof lead === 'string' ? lead : 'this row');
+}
+
+/**
+ * Opens a folded row on a phone. With every detail and control of every row
+ * in view, a list of ten sales was ten small forms; folded, a row says what it
+ * is and its figure, and the rest is a tap away. A checkbox, not a script,
+ * like RowsMore: the stylesheet lays its label over the row and shows the
+ * columns marked `fold` while it is ticked ("Folded slips" in globals.css).
+ */
+function RowFold({ name }: { name: string }) {
+  return (
+    <label className="row-fold">
+      <input type="checkbox" className="visually-hidden" aria-label={`Details of ${name}`} />
+    </label>
+  );
+}
+
 export interface Row {
   key: string;
   cells: Record<string, ReactNode>;
   /** A fragment destination for a row in the table or stacked cards. */
   anchorId?: string;
+  /** What a folded row is called, for "Details of Fern & Co, Drip bags". Left
+      out where the lead cell is plain words, which are then its name. */
+  foldLabel?: string;
   quiet?: boolean;
   /** For the phone ledger: the row's figure as a share of the largest, 0 to 1,
       drawn as a hairline under the line. */
@@ -178,6 +208,7 @@ export function DataTable({
   cardsUntil,
   slips = true,
   noun = 'rows',
+  more,
 }: {
   caption: string;
   columns: Column[];
@@ -199,8 +230,12 @@ export function DataTable({
   slips?: boolean | undefined;
   /** What the rows are, for "Show all 23 products" on a phone. */
   noun?: string | undefined;
+  /** A link to where the whole list is kept, across the foot of the panel. */
+  more?: ReactNode | undefined;
 }) {
   const roles = slipRoles(columns);
+  const folded = columns.filter((column) => column.fold);
+  const foot = more ? <div className="table-more">{more}</div> : null;
   // A table with a ledger is already a short list on a phone.
   const capped = !ledger && isCapped(rows.length);
   const head = title ? (
@@ -221,6 +256,7 @@ export function DataTable({
       <div className="table-wrap">
         {head}
         <p className="empty">{empty}</p>
+        {foot}
       </div>
     );
   }
@@ -243,6 +279,7 @@ export function DataTable({
             'stack-on-mobile',
             cardsUntil === 'tablet' ? 'stack-on-tablet' : '',
             slips ? 'slips' : '',
+            folded.length > 0 ? 'folds' : '',
             capped ? 'capped' : '',
           ]
             .filter(Boolean)
@@ -277,6 +314,8 @@ export function DataTable({
                     key={column.key}
                     data-label={column.header}
                     data-slip={roles.get(column.key)}
+                    data-fold={column.fold ? '' : undefined}
+                    data-opens={column.opens ? '' : undefined}
                     className={[
                       column.numeric ? 'numeric' : '',
                       column.lead ? 'cell-lead' : '',
@@ -288,6 +327,10 @@ export function DataTable({
                   >
                     <CellName header={column.header} />
                     <div className="cell-value">{row.cells[column.key]}</div>
+                    {roles.get(column.key) === 'lead' &&
+                    folded.some((each) => !isBlank(row.cells[each.key])) ? (
+                      <RowFold name={foldName(row, row.cells[column.key])} />
+                    ) : null}
                   </td>
                 ))}
               </tr>
@@ -332,6 +375,7 @@ export function DataTable({
         </table>
       </div>
       {capped ? <RowsMore count={rows.length} noun={noun} /> : null}
+      {foot}
     </div>
   );
 }

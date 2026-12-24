@@ -109,7 +109,7 @@ export default async function CountStockPage({
             title="Earlier counts"
             caption={`Stock counts at ${shop.name}, newest first`}
             columns={[
-              { key: 'date', header: 'Counted on', lead: true },
+              { key: 'date', header: 'Counted on', lead: true, opens: true },
               { key: 'lines', header: 'Counted', numeric: true, slip: 'meta' },
               { key: 'differences', header: 'Differed', numeric: true, slip: 'meta' },
               { key: 'by', header: 'By' },
