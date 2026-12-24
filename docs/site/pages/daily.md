@@ -157,7 +157,10 @@ listed on the day's page. They are recorded on the
   typed and says what to fix.
 - **Closed periods.** A day inside a closed period cannot take new entries.
   See [Corrections and closed periods](corrections.html).
-- **On a phone.** Every page works at phone width. Tables restack into
-  labelled cards.
+- **On a phone.** Every page works at phone width. A table becomes a list:
+  each row shows its name and amount, and tapping it opens the details and the
+  buttons to correct or void it. A row marked with an arrow to the right opens
+  its own page. Where a section has more than one way to add something, the
+  arrow beside its main button lists the others.
 
-![A day's page on a phone](shots/day-phone.png 'The same day on a phone.')
+![A day's page on a phone](shots/day-phone.png 'A sale tapped open on a phone.')

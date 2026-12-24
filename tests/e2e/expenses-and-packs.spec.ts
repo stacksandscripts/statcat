@@ -59,7 +59,8 @@ test('the Expenses list opens the exact entry before any correction is made', as
     await choosePayee(expense);
     await expense.getByLabel('Notes').fill(note);
     await expense.getByRole('button', { name: /^Record expense/ }).click();
-    await expect(page.getByRole('cell', { name: new RegExp(note) })).toBeVisible();
+    await expect(expense.getByRole('status')).toBeVisible();
+    await expect(page.locator('tbody tr', { hasText: note })).toHaveCount(1);
   }
 
   await page.goto(`/expenses?from=${date}&to=${date}&group=day`);

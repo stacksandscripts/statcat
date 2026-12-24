@@ -92,7 +92,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
               { key: 'date', header: 'Paid on', lead: true },
               { key: 'notes', header: 'Notes', slip: 'note' },
               { key: 'amount', header: 'Amount', numeric: true },
-              { key: 'record', header: '' },
+              { key: 'record', header: '', opens: true },
             ]}
             empty="Nothing paid yet."
             rows={payments.map((payment) => ({

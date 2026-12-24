@@ -23,11 +23,11 @@ export const metadata = { title: 'Other money in' };
 const COLUMNS: Column[] = [
   { key: 'date', header: 'Date', lead: true },
   { key: 'kind', header: 'Kind', slip: 'eyebrow' },
-  { key: 'from', header: 'From or for' },
+  { key: 'from', header: 'From or for', fold: true },
   { key: 'notes', header: 'Notes', slip: 'note' },
-  { key: 'by', header: 'Recorded by', slip: 'meta' },
+  { key: 'by', header: 'Recorded by', slip: 'meta', fold: true },
   { key: 'amount', header: 'Amount', numeric: true },
-  { key: 'entry', header: '', slip: 'actions' },
+  { key: 'entry', header: '', slip: 'actions', fold: true },
 ];
 
 /**
@@ -128,6 +128,7 @@ export default async function MoneyInPage({
             empty="Nothing recorded in this range."
             rows={entries.map((entry) => ({
               key: String(entry.id),
+              foldLabel: `${MONEY_IN_LABELS[entry.kind]}, ${formatDay(entry.businessDate)}`,
               quiet: entry.voided,
               cells: {
                 date: <span className="nowrap">{formatDay(entry.businessDate)}</span>,

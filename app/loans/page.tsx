@@ -24,29 +24,29 @@ export const metadata = { title: 'Loans' };
 
 const OPEN_COLUMNS: Column[] = [
   { key: 'borrower', header: 'Borrower', lead: true },
-  { key: 'out', header: 'Lent', className: 'loan-date' },
+  { key: 'out', header: 'Lent', className: 'loan-date', fold: true },
   { key: 'due', header: 'Due' },
-  { key: 'total', header: 'To repay', numeric: true, className: 'loan-terms' },
-  { key: 'repaid', header: 'Repaid', numeric: true },
+  { key: 'total', header: 'To repay', numeric: true, className: 'loan-terms', fold: true },
+  { key: 'repaid', header: 'Repaid', numeric: true, fold: true },
   { key: 'outstanding', header: 'Outstanding', numeric: true },
-  { key: 'manage', header: 'Actions', className: 'financial-actions-cell' },
+  { key: 'manage', header: 'Actions', className: 'financial-actions-cell', fold: true },
 ];
 
 const REPAYMENT_COLUMNS: Column[] = [
   { key: 'borrower', header: 'Borrower', lead: true },
   { key: 'date', header: 'Date' },
   { key: 'amount', header: 'Repaid', numeric: true, slip: 'figure' },
-  { key: 'interest', header: 'Of which interest', numeric: true, slip: 'meta' },
-  { key: 'actions', header: '' },
+  { key: 'interest', header: 'Of which interest', numeric: true, slip: 'meta', fold: true },
+  { key: 'actions', header: '', fold: true },
 ];
 
 const CLOSED_COLUMNS: Column[] = [
   { key: 'borrower', header: 'Borrower', lead: true },
   { key: 'out', header: 'Lent' },
   { key: 'principal', header: 'Amount lent', numeric: true, slip: 'figure' },
-  { key: 'interest', header: 'Interest received', numeric: true, slip: 'meta' },
-  { key: 'loss', header: 'Bad debt', numeric: true, slip: 'meta' },
-  { key: 'reason', header: 'Note' },
+  { key: 'interest', header: 'Interest received', numeric: true, slip: 'meta', fold: true },
+  { key: 'loss', header: 'Bad debt', numeric: true, slip: 'meta', fold: true },
+  { key: 'reason', header: 'Note', fold: true },
 ];
 
 /** "$500.00 + $50.00 interest", or just the amount when none was agreed. */

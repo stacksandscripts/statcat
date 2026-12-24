@@ -25,11 +25,11 @@ export const metadata = { title: 'Backups' };
 const RUN_COLUMNS: Column[] = [
   { key: 'started', header: 'Started', lead: true },
   { key: 'repo', header: 'Repository', slip: 'eyebrow' },
-  { key: 'kind', header: 'Kind' },
+  { key: 'kind', header: 'Kind', fold: true },
   { key: 'status', header: 'Status', slip: 'state' },
-  { key: 'took', header: 'Took', numeric: true },
+  { key: 'took', header: 'Took', numeric: true, fold: true },
   { key: 'size', header: 'Size', numeric: true },
-  { key: 'detail', header: 'Detail', slip: 'note' },
+  { key: 'detail', header: 'Detail', slip: 'note', fold: true },
 ];
 
 /** What each state means in words, so the colour is never the only signal. */

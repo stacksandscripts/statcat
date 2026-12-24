@@ -109,6 +109,52 @@ describe('DataTable', () => {
   });
 });
 
+describe('a table whose rows open on a phone', () => {
+  const table = (columns: Column[], row: Record<string, unknown>, extra = {}) =>
+    renderToStaticMarkup(
+      createElement(DataTable, {
+        title: 'Invented',
+        caption: 'Invented rows',
+        columns,
+        empty: 'Nothing.',
+        rows: [{ key: '1', cells: { name: 'Larkspur', notes: 'Blue' }, ...row }],
+        ...extra,
+      }),
+    );
+  const folding: Column[] = [
+    { key: 'name', header: 'Name', lead: true },
+    { key: 'notes', header: 'Notes', fold: true },
+  ];
+
+  it('gives each row one box, named after the row, and marks what it opens', () => {
+    const html = table(folding, {});
+    expect(html).toMatch(/<table[^>]*class="[^"]*\bfolds\b/);
+    expect(html.match(/type="checkbox"/g)).toHaveLength(1);
+    expect(html).toContain('aria-label="Details of Larkspur"');
+    expect(html).toMatch(/<td[^>]*data-label="Notes"[^>]*data-fold=""/);
+    expect(html).not.toMatch(/<td[^>]*data-label="Name"[^>]*data-fold/);
+  });
+
+  it('takes the name it is given, for a lead cell that is not plain words', () => {
+    const cells = { name: createElement('a', { href: '/x' }, 'Larkspur'), notes: 'Blue' };
+    expect(table(folding, { cells, foldLabel: 'Larkspur, 3 Dec' })).toContain(
+      'aria-label="Details of Larkspur, 3 Dec"',
+    );
+  });
+
+  it('has no box when nothing is folded', () => {
+    const html = table([folding[0]!, { key: 'notes', header: 'Notes', opens: true }], {});
+    expect(html).not.toContain('row-fold');
+    expect(html).not.toMatch(/\bfolds\b/);
+    expect(html).toMatch(/<td[^>]*data-label="Notes"[^>]*data-opens=""/);
+  });
+
+  it('ends with the way to the rest of the list', () => {
+    const more = createElement('a', { href: '/all' }, 'All of them');
+    expect(table(folding, {}, { more })).toMatch(/<\/table>.*class="table-more".*All of them/);
+  });
+});
+
 describe('a long table', () => {
   const table = (count: number, extra: Record<string, unknown> = {}) =>
     renderToStaticMarkup(

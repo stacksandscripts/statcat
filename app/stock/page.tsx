@@ -1,3 +1,4 @@
+import { formatDay } from '@/lib/reporting/days';
 import { countOf } from '@/lib/count';
 import { getFeatures, requireFeature } from '@/lib/features';
 import { randomUUID } from 'node:crypto';
@@ -6,6 +7,7 @@ import { listTaxRates } from '@/lib/settings/tax-rates';
 import Link from 'next/link';
 import { Day } from '@/components/day';
 import { CorrectionNotice } from '@/components/correction-notice';
+import { ActionSheet } from '@/components/action-sheet';
 import { AppShell } from '@/components/app-shell';
 import { Stat } from '@/components/stat';
 import { DataTable, type Column } from '@/components/data-table';
@@ -64,33 +66,33 @@ export const metadata = { title: 'Stock' };
 const PRODUCT_COLUMNS: Column[] = [
   { key: 'product', header: 'Product', lead: true },
   { key: 'onHand', header: 'On hand', numeric: true, slip: 'figure' },
-  { key: 'actions', header: '' },
+  { key: 'actions', header: '', fold: true },
 ];
 
 /** The owner's view adds what each costs, and sets it (migration 0034). */
 const OWNER_PRODUCT_COLUMNS: Column[] = [
   PRODUCT_COLUMNS[0]!,
   PRODUCT_COLUMNS[1]!,
-  { key: 'value', header: 'At cost', numeric: true, slip: 'meta' },
-  { key: 'cost', header: 'Cost' },
+  { key: 'value', header: 'At cost', numeric: true, slip: 'meta', fold: true },
+  { key: 'cost', header: 'Cost', fold: true },
   PRODUCT_COLUMNS[2]!,
 ];
 
 const TYPE_COLUMNS: Column[] = [
   { key: 'type', header: 'Type', lead: true },
   { key: 'unit', header: 'Sold' },
-  { key: 'sizes', header: 'Sizes' },
-  { key: 'actions', header: '' },
+  { key: 'sizes', header: 'Sizes', fold: true },
+  { key: 'actions', header: '', fold: true },
 ];
 
 const MOVEMENT_COLUMNS: Column[] = [
   { key: 'date', header: 'Date', lead: true },
   { key: 'product', header: 'Product', slip: 'note' },
-  { key: 'kind', header: 'Entry', slip: 'plain' },
+  { key: 'kind', header: 'Entry', slip: 'plain', fold: true },
   { key: 'amount', header: 'Amount', numeric: true },
-  { key: 'shop', header: 'Shop' },
-  { key: 'notes', header: 'Notes', slip: 'note' },
-  { key: 'actions', header: '' },
+  { key: 'shop', header: 'Shop', fold: true },
+  { key: 'notes', header: 'Notes', slip: 'note', fold: true },
+  { key: 'actions', header: '', fold: true },
 ];
 
 /**
@@ -248,6 +250,7 @@ export default async function StockPage({
             {otherShops.length > 0 ? (
               <FinancialAction
                 trigger="Move stock"
+                anchor="move-stock"
                 title="Move stock to another shop"
                 description={`Stock leaves ${shop.name} and arrives at the shop you choose.`}
               >
@@ -267,11 +270,42 @@ export default async function StockPage({
             </Link>
             <FinancialAction
               trigger="Adjust count"
+              anchor="adjust-count"
               title="Adjust a count"
               description="Record the difference between the physical count and the stock shown."
             >
               <AdjustStockForm submissionKey={randomUUID()} today={today} catalog={catalog} />
             </FinancialAction>
+            <ActionSheet
+              label="More to do with stock"
+              title="Stock"
+              choices={[
+                ...(otherShops.length > 0
+                  ? [
+                      {
+                        label: 'Move stock',
+                        hint: `Send stock from ${shop.name} to another shop`,
+                        href: '#move-stock',
+                      },
+                    ]
+                  : []),
+                {
+                  label: 'Count stock',
+                  hint: 'Count the shelf and bring the books to it',
+                  href: '/stock/count',
+                },
+                {
+                  label: 'Sales from a count',
+                  hint: 'Count what is left to work out what sold',
+                  href: '/stock/count/sales',
+                },
+                {
+                  label: 'Adjust count',
+                  hint: 'Put one product right',
+                  href: '#adjust-count',
+                },
+              ]}
+            />
           </div>
         </div>
 
@@ -368,6 +402,7 @@ export default async function StockPage({
               const cost = product.costCents ?? null;
               return {
                 key: String(product.id),
+                foldLabel: label,
                 cells: {
                   product: (
                     <>
@@ -505,6 +540,7 @@ export default async function StockPage({
               .filter((type) => type.isActive || showRetired)
               .map((type) => ({
                 key: String(type.id),
+                foldLabel: type.name,
                 cells: {
                   type: type.isActive ? (
                     type.name
@@ -616,6 +652,7 @@ export default async function StockPage({
               const sameShop = movement.shopId === shop.id;
               return {
                 key: String(movement.id),
+                foldLabel: `${movement.productLabel}, ${formatDay(movement.businessDate)}`,
                 cells: {
                   date: <Day date={movement.businessDate} today={today} />,
                   product: movement.productLabel,

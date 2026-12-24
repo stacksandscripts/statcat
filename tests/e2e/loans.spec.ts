@@ -1,4 +1,4 @@
-import { openFinancialForm, confirmFinancialEntry } from './financial-actions';
+import { openFinancialForm, confirmFinancialEntry, openRow } from './financial-actions';
 import { expect, test, type Page } from '@playwright/test';
 import { farFutureDate } from './dates';
 import { FIRST_SHOP } from './global-setup';
@@ -112,6 +112,7 @@ test('loan terms and repayment controls fit a 320px phone', async ({ page }) => 
   await lend(page, borrower, day, '500.00', '50.00');
 
   const row = openLoan(page, borrower);
+  await openRow(row);
   const terms = row.getByText('$500.00 + $50.00 interest', { exact: true });
   await expect(terms).toBeVisible();
   expect.soft(await terms.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);

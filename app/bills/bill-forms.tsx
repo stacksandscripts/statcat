@@ -161,6 +161,7 @@ export function PayBillForm({
   return (
     <FinancialAction
       trigger="Pay"
+      main
       title="Pay this bill"
       description={`${formatCents(openCents, money)} is left to pay. A payment is recorded as an expense on the day the money went out.`}
     >
