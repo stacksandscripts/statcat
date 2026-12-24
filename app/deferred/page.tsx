@@ -57,27 +57,27 @@ function BuyerAndGoods({ name, goods }: { name: string; goods: string }) {
 
 const DEBT_COLUMNS: Column[] = [
   { key: 'buyer', header: 'Buyer and goods', lead: true },
-  { key: 'out', header: 'Date out' },
+  { key: 'out', header: 'Date out', fold: true },
   { key: 'due', header: 'Due' },
-  { key: 'total', header: 'Sale', numeric: true },
-  { key: 'paid', header: 'Paid', numeric: true },
+  { key: 'total', header: 'Sale', numeric: true, fold: true },
+  { key: 'paid', header: 'Paid', numeric: true, fold: true },
   { key: 'outstanding', header: 'Outstanding', numeric: true },
-  { key: 'manage', header: 'Actions', className: 'financial-actions-cell' },
+  { key: 'manage', header: 'Actions', className: 'financial-actions-cell', fold: true },
 ];
 
 const WRITTEN_OFF_COLUMNS: Column[] = [
   { key: 'buyer', header: 'Buyer and goods', lead: true },
   { key: 'out', header: 'Date out' },
-  { key: 'collected', header: 'Collected', numeric: true },
+  { key: 'collected', header: 'Collected', numeric: true, fold: true },
   { key: 'lost', header: 'Written off', numeric: true },
-  { key: 'reason', header: 'Reason' },
+  { key: 'reason', header: 'Reason', fold: true },
 ];
 
 const SETTLED_COLUMNS: Column[] = [
   { key: 'buyer', header: 'Buyer and goods', lead: true },
   { key: 'out', header: 'Date out' },
   { key: 'total', header: 'Paid in full', numeric: true },
-  { key: 'manage', header: '' },
+  { key: 'manage', header: '', fold: true },
 ];
 
 /** "3 × QP Brand · Name (Type)", or "1.37 kg of Brand · Name (Type)" sold by weight. */
@@ -232,6 +232,7 @@ export default async function DeferredPage({
               const overdue = sale.dueDate !== null && sale.dueDate < today;
               return {
                 key: String(sale.id),
+                foldLabel: `${sale.buyerName}, ${goodsOf(sale, business)}`,
                 cells: {
                   buyer: <BuyerAndGoods name={sale.buyerName} goods={goodsOf(sale, business)} />,
                   out: (
@@ -366,6 +367,7 @@ export default async function DeferredPage({
               columns={SETTLED_COLUMNS}
               rows={settled.map((sale) => ({
                 key: String(sale.id),
+                foldLabel: `${sale.buyerName}, ${goodsOf(sale, business)}`,
                 quiet: true,
                 cells: {
                   buyer: <BuyerAndGoods name={sale.buyerName} goods={goodsOf(sale, business)} />,
@@ -396,6 +398,7 @@ export default async function DeferredPage({
               columns={WRITTEN_OFF_COLUMNS}
               rows={writtenOff.map((sale) => ({
                 key: String(sale.id),
+                foldLabel: `${sale.buyerName}, ${goodsOf(sale, business)}`,
                 quiet: true,
                 cells: {
                   buyer: <BuyerAndGoods name={sale.buyerName} goods={goodsOf(sale, business)} />,

@@ -38,6 +38,8 @@ second till or a separate counter. This is optional.
 - With no lines, the shop records one counter figure a day.
 - A retired line stays on the days that used it, and can be put back.
 
+![A shop's counter lines, one of them held for others](shots/shop-lines.png "A shop's counter lines. Card tips are held for others.")
+
 ### Sales tax in a line's takings
 
 If the prices at the counter include sales tax, choose **Sales with** the tax

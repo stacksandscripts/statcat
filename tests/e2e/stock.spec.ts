@@ -1,4 +1,4 @@
-import { openFinancialForm } from './financial-actions';
+import { openFinancialForm, openRow } from './financial-actions';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { farFutureDate } from './dates';
@@ -140,6 +140,7 @@ test('the owner sets a cost, and sees the profit on each sale', async ({ page })
     .getByRole('row', { name: new RegExp(strain) });
   await expect(row).toContainText('$800.00');
   await expect(row.getByRole('textbox')).toHaveCount(0);
+  await openRow(row);
   await row.getByRole('button', { name: 'Manage product', exact: true }).click();
   const productDialog = page.getByRole('dialog', {
     name: `Inline Supply · ${strain} (${E2E_PRODUCT.type})`,
@@ -198,6 +199,7 @@ test('the shared stock ledger guides corrections to the shop that recorded the e
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     if (await showAll.isVisible()) await showAll.click();
+    await openRow(entry);
     await expect(correct).toHaveCount(0);
     await expect(switchShop).toBeVisible();
   }
@@ -213,6 +215,7 @@ test('the shared stock ledger guides corrections to the shop that recorded the e
   // The page was reloaded, so the list is cut short again.
   if (await showAll.isVisible()) await showAll.click();
   await expect(entry).toBeVisible();
+  await openRow(entry);
   await expect(switchShop).toHaveCount(0);
   await correct.click();
   await expect(
@@ -229,6 +232,21 @@ test('the stock catalog is searchable and receiving and adjustments open on dema
 
   const receiveButton = page.getByRole('button', { name: 'Receive stock', exact: true });
   const adjustButton = page.getByRole('button', { name: 'Adjust count', exact: true });
+  // On a phone, Adjust count is one of the choices behind the chevron, which
+  // is also where the keyboard comes back to.
+  const more = page.getByRole('button', { name: 'More to do with stock' });
+  const openAdjust = async () => {
+    if (await more.isVisible()) {
+      await more.click();
+      await page
+        .getByRole('dialog', { name: 'Stock', exact: true })
+        .getByRole('link', { name: /^Adjust count/ })
+        .click();
+      return more;
+    }
+    await adjustButton.click();
+    return adjustButton;
+  };
   const receive = page.getByRole('form', { name: 'Receive stock' });
   const adjust = page.getByRole('form', { name: 'Adjust stock' });
   const catalog = page.getByRole('region', { name: 'Product catalog' });
@@ -266,16 +284,16 @@ test('the stock catalog is searchable and receiving and adjustments open on dema
     await expect(rows.first()).toContainText(strain);
     await expect(count).toHaveText(totalBefore);
     await expect(receive).toBeHidden();
-    await adjustButton.click();
+    const opener = await openAdjust();
     await expect(adjust.getByLabel('Product', { exact: true })).toBeVisible();
     await page.getByRole('dialog', { name: 'Adjust a count', exact: true }).press('Escape');
-    await expect(adjustButton).toBeFocused();
+    await expect(opener).toBeFocused();
     await catalog.getByRole('link', { name: 'Clear search' }).click();
     await expect(search.getByRole('searchbox')).toHaveValue('');
     await expect(rows.first()).toBeVisible();
   }
 
-  await adjustButton.click();
+  await openAdjust();
   const productPicker = adjust.getByLabel('Product', { exact: true });
   const productOption = productPicker.locator('option', { hasText: strain });
   await productPicker.selectOption((await productOption.getAttribute('value'))!);
@@ -297,6 +315,7 @@ test('the stock catalog is searchable and receiving and adjustments open on dema
   await search.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page).toHaveURL(/q=Catalog/);
   await expect(row.getByRole('button', { name: 'Retire', exact: true })).toHaveCount(0);
+  await openRow(row);
   await row.getByRole('button', { name: 'Manage product', exact: true }).click();
   const manage = page.getByRole('dialog', {
     name: `Inline Supply · ${strain} (${E2E_PRODUCT.type})`,
@@ -315,6 +334,7 @@ test('the stock catalog is searchable and receiving and adjustments open on dema
   await catalog.getByRole('link', { name: 'Show retired', exact: true }).click();
   await expect(search.getByRole('searchbox')).toHaveValue(strain);
   await expect(row.getByText('Retired', { exact: true })).toBeVisible();
+  await openRow(row);
   await row.getByRole('button', { name: 'Manage product', exact: true }).click();
   await manage.getByRole('button', { name: 'Reactivate', exact: true }).click();
   await expect(manage.getByRole('button', { name: 'Retire', exact: true })).toBeVisible();
@@ -660,6 +680,7 @@ test('a saved selling price starts the sale, and a discount comes off the line',
   const row = page
     .getByRole('table', { name: /stock on hand/ })
     .getByRole('row', { name: new RegExp(strain) });
+  await openRow(row);
   await row.getByRole('button', { name: 'Manage product', exact: true }).click();
   const prices = page.getByRole('form', {
     name: `Selling prices of Inline Supply · ${strain}`,

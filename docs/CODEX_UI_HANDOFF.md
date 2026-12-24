@@ -197,12 +197,18 @@ Match a sibling page. `app/deferred/page.tsx` (Credit) and `app/loans/page.tsx`
 - **Tables.**
   - Every table is a `<DataTable>` with a `title` and a `caption`. On a phone
     each row is a slip, never a stack of label and value pairs: give its
-    columns `slip` roles (see "Final UI pass" in section 8).
+    columns `slip` roles (see "Final UI pass" in section 8), and mark the ones
+    that can wait for a tap `fold` (see "Actions on a phone").
   - A table that grows with a date range uses `ledger`.
   - A wide table (more than about six columns, or one with a form in a row)
     uses `cardsUntil="tablet"`.
   - Wrap a date with its age in `<span className="nowrap">`. Row links such
     as "Correct or void" already stay on one line.
+  - A table never breaks a word: cells use `overflow-wrap: break-word`, not
+    `anywhere`, which lets a full table squeeze a column to a few letters.
+    A table too wide for its card scrolls inside it. A second thing said under
+    a figure (the tax on a sale) is a `.figure-note`, on its own line.
+    `splitWords` (`tests/e2e/whole-words.ts`) finds a broken word.
 - **Forms.**
   - Client components built on `useEntryForm` (`components/use-entry-form.ts`).
     It keeps what was typed when the server refuses an entry, and says what
@@ -225,6 +231,13 @@ Match a sibling page. `app/deferred/page.tsx` (Credit) and `app/loans/page.tsx`
   - State a form keeps for itself (an amount it works something out from, a
     chosen shop) is cleared in the form's `onReset`, so it goes with the
     fields when a save is answered.
+  - A list or tick box whose choice is React state is `ControlledSelect` or
+    `ControlledCheckbox` (`components/controlled.tsx`), never a bare `<select
+value={…}>` or `<input type="checkbox" checked={…}>`. A form reset moves a
+    bare one without telling React, so the form shows and sends a choice
+    nobody made. `tests/unit/controlled-fields.test.ts` fails on one. Fields
+    shared by several forms clear their own state with `useFormReset`
+    (`components/use-form-reset.ts`).
   - A field that is shown but sent under another field's name is marked
     `data-review=""` so the review dialog reads it out. A dialog written
     inside a reviewed form submits on its own, without the review.
@@ -667,7 +680,8 @@ pages). Not yours: ask before changing them. What the interface depends on:
 - **A row's actions** end on the card's right edge at a desk. A row with
   three controls sets the main one across the top and the other two beneath.
 - **Page heads on a phone.** `.head-actions` and `.financial-heading-actions`
-  are an even row, two buttons to a line, labels on one line. Delivery checks
+  are an even row, two buttons to a line, labels on one line; with three or
+  more, see "Actions on a phone". Delivery checks
   puts its action under the description. Reports keeps "Report options"
   beside its title and a tighter gap, because `tests/e2e/reports.spec.ts`
   needs the totals and chart on the first screen.
@@ -693,6 +707,41 @@ pages). Not yours: ask before changing them. What the interface depends on:
   `capped` when `isCapped(count)` and put `<RowsMore>` after it (the audit
   log, the day's history). A spec that needs a row past the sixth at phone or
   tablet width clicks "Show all …" first.
+
+### Actions on a phone (one main button, rows that open)
+
+All of this is below 40rem. A desk still shows every button and column.
+`tests/e2e/phone-actions.spec.ts` measures it at 320px and 390px.
+
+- **One solid button to a heading.** In a page head or a panel head the action
+  it is there for is solid (`--action`). `FinancialAction` works that out: a
+  trigger that starts something new (`CREATES`) is the main one. Pass `main`
+  where another is ("Issue invoice"), or `main={false}`. A plain link or button
+  takes the class `is-main`. Every other button is soft: `--soft` behind it and
+  no outline. Never put an outlined button beside an underlined link.
+- **Three or more actions** in a heading are the main button and a chevron,
+  `<ActionSheet label title choices>` (`components/action-sheet.tsx`), last in
+  the `head-actions`. The other buttons stay in the markup for the desk and are
+  hidden on a phone. A choice's `href` is a page, or `#anchor` of a
+  `FinancialAction`, which opens its dialog. Do not write a dialog inside the
+  sheet: one inside a closed dialog cannot show.
+- **Rows that open.** A column marked `fold` shows only once its row is tapped,
+  as a line of a statement (name left, value right), with the actions across
+  the foot. Leave the name, the figure and what tells two rows apart unfolded.
+  It is a checkbox and CSS (`RowFold`), named "Details of …" from the lead
+  cell; pass the row a `foldLabel` when that cell is not plain words. A row
+  reached by its `#anchor` is already open. A spec at phone width ticks the box
+  before it uses what is folded.
+- **Rows with a page of their own** are one link: mark the column that holds
+  the link `opens` and the whole row can be tapped, with a chevron at its
+  right. Never `opens` and `fold` in one table.
+- **Rows waiting for something** (a repeating bill due, pay due) keep their
+  buttons in sight. The action is what the list is for.
+- **Recorded figures** (`.recorded-figures`, `.draft-facts`) read as a receipt:
+  one to a line, with a rule above each `.sum`.
+- **The rest of a list** ("All expenses", "Credit ledger") goes in `DataTable`'s
+  `more`, a line at the card's foot at every width, not in its heading.
+- A way back that the eyebrow already gives is `desk-only`.
 
 ### Two-step sign-in
 

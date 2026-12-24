@@ -100,7 +100,7 @@ export default async function ReferencePage({
   const listHref = `/reference?kind=${kind}`;
   const resultsHref = query ? `${listHref}&q=${encodeURIComponent(query)}` : listHref;
   const columns: Column[] = [
-    { key: 'name', header: 'Name', lead: true },
+    { key: 'name', header: 'Name', lead: true, opens: true },
     ...(isPayee ? [{ key: 'paidUnder', header: 'Paid under' }] : []),
     ...(showUsage
       ? [{ key: 'used', header: 'Used by', numeric: true, slip: 'meta' as const }]

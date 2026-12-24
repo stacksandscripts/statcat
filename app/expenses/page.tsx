@@ -48,7 +48,7 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 ];
 
 const CATEGORY_COLUMNS: Column[] = [
-  { key: 'category', header: 'Category', lead: true },
+  { key: 'category', header: 'Category', lead: true, opens: true },
   { key: 'amount', header: 'Spend', numeric: true, slip: 'figure' },
   { key: 'share', header: 'Share', numeric: true, slip: 'meta' },
   { key: 'count', header: 'Entries', numeric: true, slip: 'meta' },
@@ -65,7 +65,7 @@ const ENTRY_COLUMNS: Column[] = [
   { key: 'paidTo', header: 'Paid to' },
   { key: 'amount', header: 'Amount', numeric: true },
   { key: 'notes', header: 'Notes', slip: 'note' },
-  { key: 'entry', header: '' },
+  { key: 'entry', header: '', opens: true },
 ];
 
 const PAYEE_COLUMNS: Column[] = [

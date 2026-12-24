@@ -101,7 +101,7 @@ export function CounterRevenueForm({
               </dd>
             </div>
           ))}
-          <div>
+          <div className="sum">
             <dt>{lines.length > 0 ? 'Counted total' : 'Counted'}</dt>
             <dd>{formatCents(existing.amountCents, money)}</dd>
           </div>
@@ -118,7 +118,7 @@ export function CounterRevenueForm({
             </div>
           ) : null}
           {taxCents > 0 || heldCents > 0 ? (
-            <div>
+            <div className="sum">
               <dt>{heldCents > 0 ? 'Revenue' : 'Revenue after tax'}</dt>
               <dd>{formatCents(existing.amountCents - taxCents - heldCents, money)}</dd>
             </div>

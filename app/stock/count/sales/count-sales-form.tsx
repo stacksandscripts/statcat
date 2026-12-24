@@ -1,5 +1,6 @@
 'use client';
 
+import { ControlledCheckbox } from '@/components/controlled';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useKeptForm } from '@/components/use-kept-form';
@@ -254,9 +255,8 @@ export function CountSalesForm({
           />
         </div>
         <label className="small" htmlFor="count-sales-in-stock">
-          <input
+          <ControlledCheckbox
             id="count-sales-in-stock"
-            type="checkbox"
             checked={inStockOnly}
             onChange={(event) => setInStockOnly(event.target.checked)}
           />{' '}

@@ -30,11 +30,11 @@ export const metadata = { title: 'Bank' };
 
 const COLUMNS: Column[] = [
   { key: 'account', header: 'Account', lead: true },
-  { key: 'shop', header: 'Shop', slip: 'actions', className: 'bank-shop-cell' },
+  { key: 'shop', header: 'Shop', slip: 'actions', className: 'bank-shop-cell', fold: true },
   { key: 'balance', header: 'Balance', numeric: true, slip: 'figure' },
-  { key: 'available', header: 'Available', numeric: true, slip: 'meta' },
-  { key: 'asOf', header: 'As of', slip: 'meta' },
-  { key: 'hide', header: '', slip: 'actions' },
+  { key: 'available', header: 'Available', numeric: true, slip: 'meta', fold: true },
+  { key: 'asOf', header: 'As of', slip: 'meta', fold: true },
+  { key: 'hide', header: '', slip: 'actions', fold: true },
 ];
 
 const SHOP_COLUMNS: Column[] = [
@@ -119,6 +119,7 @@ export default async function BankPage() {
   const rows = (list: readonly BankAccount[]): Row[] =>
     list.map((each) => ({
       key: String(each.id),
+      foldLabel: each.name,
       cells: {
         // The bank sits on a quiet line under the account, not in a column
         // of its own, so neither wraps to two words a line.

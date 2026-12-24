@@ -44,7 +44,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Bills' };
 
 const COLUMNS: Column[] = [
-  { key: 'supplier', header: 'Supplier', lead: true },
+  { key: 'supplier', header: 'Supplier', lead: true, opens: true },
   { key: 'reference', header: 'Bill number' },
   { key: 'category', header: 'For', slip: 'eyebrow' },
   { key: 'date', header: 'Dated' },

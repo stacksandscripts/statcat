@@ -1,5 +1,6 @@
 'use client';
 
+import { ControlledSelect } from '@/components/controlled';
 import { useBusinessFormat } from '@/components/business-format';
 import { useActionState, useEffect, useRef, useState } from 'react';
 import { ShopField, useShopLabel } from '@/components/shop-field';
@@ -368,13 +369,13 @@ function Field({
     <div className={field.wide ? 'field wide' : 'field'}>
       <label htmlFor={id}>{field.label}</label>
       {field.type === 'select' ? (
-        <select {...common} onChange={(event) => onChange(event.target.value)}>
+        <ControlledSelect {...common} onChange={(event) => onChange(event.target.value)}>
           {field.options?.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
           ))}
-        </select>
+        </ControlledSelect>
       ) : (
         <input
           {...common}

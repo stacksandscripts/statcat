@@ -280,6 +280,21 @@ describe('GET /api/reports/export', () => {
     expect(csv).toContain('1234.00');
     expect(caller.activity[0]![2]).toMatchObject({ shopId, grouping: 'month' });
   });
+
+  it.each([
+    ['v9.8.7', 'v9.8.7'],
+    ['dev', 'development build'],
+    [undefined, 'development build'],
+  ])('names the release the app was built as (%s)', async (built, shown) => {
+    vi.stubEnv('STATCAT_VERSION', built);
+    try {
+      as('member');
+      const csv = await (await reportCsv.GET(get(PATH))).text();
+      expect(csv).toContain(`# Application version,${shown}\r\n`);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });
 
 describe('GET /api/pay/[id]/summary', () => {

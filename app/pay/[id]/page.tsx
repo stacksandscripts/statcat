@@ -44,12 +44,12 @@ export async function generateMetadata({
 
 const PAYMENT_COLUMNS: Column[] = [
   { key: 'date', header: 'Date', lead: true },
-  { key: 'shop', header: 'Shop' },
+  { key: 'shop', header: 'Shop', fold: true },
   { key: 'kind', header: 'Kind', slip: 'plain' },
   { key: 'period', header: 'For' },
   { key: 'amount', header: 'Amount', numeric: true },
-  { key: 'notes', header: 'Notes', slip: 'note' },
-  { key: 'entry', header: '' },
+  { key: 'notes', header: 'Notes', slip: 'note', fold: true },
+  { key: 'entry', header: '', fold: true },
 ];
 
 const SHOP_COLUMNS: Column[] = [
@@ -111,7 +111,9 @@ export default async function PayPersonPage({
       <main className="page">
         <div className="page-head">
           <div>
-            <p className="page-eyebrow">Pay</p>
+            <p className="page-eyebrow">
+              <Link href={`/pay?${rangeQuery}`}>Pay</Link>
+            </p>
             <h1>{person.name}</h1>
             <p>
               {formatSpan(range.from, range.to)} · every shop
@@ -146,7 +148,8 @@ export default async function PayPersonPage({
             >
               Pay summary (PDF)
             </a>
-            <Link href={`/pay?${rangeQuery}`} className="button secondary">
+            {/* On a phone the word above the name is the way back. */}
+            <Link href={`/pay?${rangeQuery}`} className="button secondary desk-only">
               Back to everyone
             </Link>
           </div>

@@ -26,7 +26,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Accounts' };
 
 const COLUMNS: Column[] = [
-  { key: 'person', header: 'Account', lead: true },
+  { key: 'person', header: 'Account', lead: true, opens: true },
   { key: 'role', header: 'Role', slip: 'eyebrow' },
   { key: 'shops', header: 'Shops' },
   { key: 'state', header: 'State', slip: 'state' },

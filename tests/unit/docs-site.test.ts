@@ -183,6 +183,61 @@ describe('links and pictures', () => {
     expect(used.size).toBeGreaterThan(15);
   });
 
+  // Which picture shows each page of the app. A page added to the app fails here
+  // until the docs show it; redrawing a page still means retaking its picture.
+  it('every page of the app has a screenshot', () => {
+    const shown: Record<string, string> = {
+      '/': 'days',
+      '/account/password': 'password',
+      '/account/security': 'security',
+      '/ai': 'ai-access',
+      '/backups': 'backups',
+      '/bank': 'bank',
+      '/bills': 'bills',
+      '/bills/[id]': 'bill',
+      '/corrections': 'corrections',
+      '/corrections/[kind]/[id]': 'correction',
+      '/days/[date]': 'day',
+      '/deferred': 'credit',
+      '/deliveries': 'deliveries',
+      '/drafts/[id]': 'ai-draft',
+      '/expenses': 'expenses',
+      '/import': 'import',
+      '/invoices': 'invoices',
+      '/invoices/[id]': 'invoice',
+      '/loans': 'loans',
+      '/login': 'sign-in',
+      '/login/forgot': 'forgot',
+      '/login/shop': 'choose-shop',
+      '/login/two-step': 'two-step',
+      '/money-in': 'money-in',
+      '/pay': 'pay',
+      '/pay/[id]': 'pay-person',
+      '/periods': 'periods',
+      '/profit': 'profit',
+      '/reference': 'lists',
+      '/reports': 'reports',
+      '/search': 'search',
+      '/settings': 'settings',
+      '/setup/[token]': 'setup-link',
+      '/shop': 'change-shop',
+      '/shops': 'shops',
+      '/stock': 'stock',
+      '/stock/count': 'stock-count',
+      '/stock/count/[id]': 'stock-count-saved',
+      '/stock/count/sales': 'stock-count-sales',
+      '/users': 'accounts',
+      '/welcome': 'welcome',
+    };
+    const routes = readdirSync('app', { recursive: true, encoding: 'utf8' })
+      .filter((file) => /(^|\/)page\.tsx$/.test(file))
+      .map((file) => `/${file.replace(/\/?page\.tsx$/, '')}`);
+    expect(Object.keys(shown).sort()).toEqual(routes.sort());
+    for (const [route, shot] of Object.entries(shown)) {
+      expect(existsSync(`docs/site/shots/${shot}.png`), `${route}: ${shot}.png`).toBe(true);
+    }
+  });
+
   it('opens on the Statcat logo', () => {
     expect(html.get('index.html')).toContain('<img src="assets/statcat-logo.png" alt="Statcat"');
   });

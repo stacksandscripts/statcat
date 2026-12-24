@@ -46,6 +46,12 @@ describe('sideways-scrolling tables', () => {
   });
 });
 
+describe('table cells', () => {
+  it('keep words whole, so a full table scrolls rather than squeezing its columns', () => {
+    expect(rule('.cell-value')).toMatch(/overflow-wrap:\s*break-word/);
+  });
+});
+
 describe('the sign-in page', () => {
   it('sets the business name in a display face served by the app itself', () => {
     // The CSP allows fonts from this origin only; a CDN font would silently

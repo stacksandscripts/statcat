@@ -1,5 +1,6 @@
 'use client';
 
+import { ControlledSelect } from '@/components/controlled';
 import { useBusinessFormat } from '@/components/business-format';
 import { amountText, type ProductVariant } from '@/lib/products';
 import type { ProductChoice } from './product-picker';
@@ -50,7 +51,7 @@ export function VariantField({
   return (
     <div className="field">
       <label htmlFor={id}>Variant</label>
-      <select
+      <ControlledSelect
         id={id}
         name={name}
         value={value}
@@ -66,7 +67,7 @@ export function VariantField({
             {variant.label} · {amountText(variant.onHand, product, money)}
           </option>
         ))}
-      </select>
+      </ControlledSelect>
       <FieldError message={error} />
     </div>
   );

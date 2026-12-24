@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ActionSheet, type SheetChoice } from '@/components/action-sheet';
 import { AppShell } from '@/components/app-shell';
 import { DataTable, type Column } from '@/components/data-table';
 import { FinancialAction } from '@/components/financial-action';
@@ -107,18 +108,18 @@ export async function generateMetadata({
 const LINE_COLUMNS: Column[] = [
   { key: 'goods', header: 'Item', lead: true },
   { key: 'quantity', header: 'Qty', numeric: true },
-  { key: 'price', header: 'Price', numeric: true },
+  { key: 'price', header: 'Price', numeric: true, fold: true },
   { key: 'amount', header: 'Amount', numeric: true },
-  { key: 'actions', header: '' },
+  { key: 'actions', header: '', fold: true },
 ];
 
 const RETURN_COLUMNS: Column[] = [
   { key: 'date', header: 'Came back', lead: true },
   { key: 'goods', header: 'Item' },
-  { key: 'quantity', header: 'Qty', numeric: true },
+  { key: 'quantity', header: 'Qty', numeric: true, fold: true },
   { key: 'refund', header: 'Refund', numeric: true },
-  { key: 'reason', header: 'Why' },
-  { key: 'actions', header: '' },
+  { key: 'reason', header: 'Why', fold: true },
+  { key: 'actions', header: '', fold: true },
 ];
 
 const PAYMENT_COLUMNS: Column[] = [
@@ -187,6 +188,42 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
     ? [...activeBuyers, { ...retiredBuyer, name: `${retiredBuyer.name} (retired)` }]
     : activeBuyers;
 
+  // On a phone the one thing the invoice is waiting for keeps its button, and
+  // the rest are in a sheet beside it.
+  const pdf = `/api/invoices/${invoice.id}/pdf`;
+  const others: SheetChoice[] = [
+    ...(paying || editingDraft
+      ? [
+          {
+            label: invoice.draft ? 'Download draft PDF' : 'Download PDF',
+            hint: invoice.draft ? 'To check before it is issued' : 'To send to the buyer or print',
+            href: pdf,
+            download: true,
+          },
+        ]
+      : []),
+    ...(marking
+      ? [
+          {
+            label: invoice.sentOn ? 'Change date sent' : 'Mark as sent',
+            hint: 'Record the day it went to the buyer',
+            href: '#mark-sent',
+          },
+        ]
+      : []),
+    ...(voiding
+      ? [
+          {
+            label: invoice.draft ? 'Discard draft' : 'Void invoice',
+            hint: invoice.draft
+              ? 'Kept in the history, marked void'
+              : 'For an invoice recorded in error',
+            href: '#void-invoice',
+          },
+        ]
+      : []),
+  ];
+
   return (
     <AppShell user={user}>
       <main className="page financial-workspace">
@@ -209,12 +246,17 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             </p>
           </div>
           <div className="financial-heading-actions">
-            <a className="button secondary" href={`/api/invoices/${invoice.id}/pdf`} download>
+            <a
+              className={paying || editingDraft ? 'button secondary' : 'button secondary is-main'}
+              href={pdf}
+              download
+            >
               {invoice.draft ? 'Download draft PDF' : 'Download PDF'}
             </a>
             {editingDraft ? (
               <FinancialAction
                 trigger="Issue invoice"
+                main
                 title="Issue this invoice"
                 description="Check the draft first. Issuing gives it the next number, takes its lines from stock and locks it."
               >
@@ -224,6 +266,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             {marking ? (
               <FinancialAction
                 trigger={invoice.sentOn ? 'Change date sent' : 'Mark as sent'}
+                anchor="mark-sent"
                 title={`Mark ${label} as sent`}
                 description="Once you have sent the PDF to the buyer, record the day it went."
               >
@@ -252,6 +295,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             {voiding ? (
               <FinancialAction
                 trigger={invoice.draft ? 'Discard draft' : 'Void invoice'}
+                anchor="void-invoice"
                 title={invoice.draft ? 'Discard this draft' : `Void invoice ${label}`}
                 description={
                   invoice.draft
@@ -266,6 +310,9 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                   number={label}
                 />
               </FinancialAction>
+            ) : null}
+            {others.length > 1 ? (
+              <ActionSheet label="More to do with this invoice" title={label} choices={others} />
             ) : null}
           </div>
         </header>
@@ -434,6 +481,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
               columns={RETURN_COLUMNS}
               rows={returns.map((back) => ({
                 key: String(back.id),
+                foldLabel: `${back.goods}, ${formatDay(back.businessDate)}`,
                 cells: {
                   date: (
                     <Link href={`/days/${back.businessDate}`}>{formatDay(back.businessDate)}</Link>

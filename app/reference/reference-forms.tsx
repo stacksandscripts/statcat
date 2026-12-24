@@ -1,5 +1,6 @@
 'use client';
 
+import { ControlledSelect } from '@/components/controlled';
 import { useActionState, useId, useState } from 'react';
 import {
   categoryPayAction,
@@ -362,7 +363,7 @@ export function MergeForm({
         <input type="hidden" name="sourceId" value={row.id} />
         <input type="hidden" name="sourceVersion" value={row.version} />
         <label htmlFor={`merge-${kind}-${row.id}`}>Merge into</label>
-        <select
+        <ControlledSelect
           id={`merge-${kind}-${row.id}`}
           name="targetId"
           value={targetId}
@@ -379,7 +380,7 @@ export function MergeForm({
               {other.usageCount === undefined ? '' : ` (${other.usageCount})`}
             </option>
           ))}
-        </select>
+        </ControlledSelect>
         {/* A merge cannot be taken back, so it is the one that most needs asking. */}
         <ConfirmAction
           trigger="Merge"

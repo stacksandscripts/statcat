@@ -1,5 +1,6 @@
 'use client';
 
+import { ControlledSelect } from '@/components/controlled';
 import { useBusinessFormat } from '@/components/business-format';
 import {
   BY_WEIGHT,
@@ -86,7 +87,7 @@ export function SizeField({
       ) : (
         <>
           <label htmlFor={id}>{label}</label>
-          <select
+          <ControlledSelect
             id={id}
             name={name}
             value={value}
@@ -102,7 +103,7 @@ export function SizeField({
                 {option.text}
               </option>
             ))}
-          </select>
+          </ControlledSelect>
           {type && choices.length === 0 ? (
             <p className="muted small">
               {type.name} has no sizes yet. Add one under Stock → Product types.

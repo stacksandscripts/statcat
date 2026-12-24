@@ -1,5 +1,6 @@
 'use client';
 
+import { ControlledSelect } from '@/components/controlled';
 import { useBusinessFormat } from '@/components/business-format';
 import { useActionState, useEffect, useRef, useState, type RefObject } from 'react';
 import { useKeptForm } from '@/components/use-kept-form';
@@ -468,7 +469,7 @@ export function TransferStockForm({
         />
         <div className="field">
           <label htmlFor="transfer-to">To shop</label>
-          <select
+          <ControlledSelect
             id="transfer-to"
             name="toShopId"
             value={toShopId}
@@ -484,7 +485,7 @@ export function TransferStockForm({
                 {each.name}
               </option>
             ))}
-          </select>
+          </ControlledSelect>
           <FieldError message={state.fieldErrors?.toShopId} />
         </div>
         <DayField
