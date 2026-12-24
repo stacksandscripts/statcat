@@ -60,6 +60,8 @@ has been checked.
   period first. Reopening is recorded, with who did it.
 - Periods are closed per shop.
 
+![The Periods page: closing a period, and the periods closed so far](shots/periods.png 'The Periods page.')
+
 Two things still pass a closed period, because neither changes a figure in
 it: merging two list entries into one, and writing off a debt.
 

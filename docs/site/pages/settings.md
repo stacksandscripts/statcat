@@ -101,6 +101,8 @@ For an existing account, the page offers:
 The **Lists** page holds the names the forms choose from: buyers, brands,
 product names, expense categories, staff and payees.
 
+![The Lists page, open on buyers](shots/lists.png 'The Lists page.')
+
 - **Add** and **rename** entries. Entries already recorded keep the name they
   were written with.
 - **Retire** an entry so it is no longer offered. It can be restored.
@@ -130,6 +132,8 @@ spreadsheet saved as CSV.
    row number.
 4. Fix the file and check again until it is clean, then import.
 
+![A checked file, with each problem and its row number](shots/import.png 'A file checked before anything is saved.')
+
 **The file is saved whole or not at all.** Categories, payees and staff must
 already be on the Lists page, spelled the same; a file never adds one.
 Imported rows are ordinary entries and are corrected or voided like any other.
@@ -138,6 +142,8 @@ Imported rows are ordinary entries and are corrected or voided like any other.
 
 **Backups** shows whether the install's backups are running: how fresh each
 copy is, and every recent attempt.
+
+![The Backups page: both copies current, and when each last ran](shots/backups.png 'The Backups page.')
 
 Under **Storage** it shows how much space the books take and how fast they
 grow, how much room the install machine's disk has left (and roughly how long
@@ -161,6 +167,8 @@ pays for itself.
    steps there. A setup token is pasted once.
 3. On the Bank page, hide accounts that are not the business's, or give an
    account to one shop.
+
+![The Bank page: the total, the balance by shop and each account](shots/bank.png 'The Bank page. Only the owner sees it.')
 
 Statcat reads balances only, never transactions, and asks at most once an
 hour. Only the owner sees them, and nothing in the books depends on them. The

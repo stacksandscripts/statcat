@@ -110,6 +110,8 @@ day is compared with the stock at the end of that day.
 - A saved count is fixed. If a line was counted wrongly, correct or void its
   adjustment.
 
+![A saved count: what differed from the books, and what matched](shots/stock-count-saved.png 'A saved count.')
+
 ## Sales from a count
 
 For a shop that does not write each sale down while it trades, such as a bar
