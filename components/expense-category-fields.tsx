@@ -1,5 +1,6 @@
 'use client';
 
+import { ControlledSelect } from '@/components/controlled';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
@@ -71,7 +72,7 @@ export function ExpenseCategoryFields({
     <>
       <div className="field">
         <label htmlFor={`${idPrefix}-category`}>Category</label>
-        <select
+        <ControlledSelect
           ref={ref}
           id={`${idPrefix}-category`}
           name="categoryId"
@@ -91,7 +92,7 @@ export function ExpenseCategoryFields({
               {category.name}
             </option>
           ))}
-        </select>
+        </ControlledSelect>
       </div>
       {paysStaff ? (
         <div className="field expense-payee">

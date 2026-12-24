@@ -1,5 +1,6 @@
 'use client';
 
+import { ControlledSelect } from '@/components/controlled';
 import { useActionState, useState } from 'react';
 import { useKeptForm } from '@/components/use-kept-form';
 import { ShopField } from '@/components/shop-field';
@@ -62,7 +63,7 @@ export function AddProductTypeForm() {
         </div>
         <div className="field">
           <label htmlFor="type-unit">Sold</label>
-          <select
+          <ControlledSelect
             id="type-unit"
             name="unitKind"
             value={unitKind}
@@ -79,7 +80,7 @@ export function AddProductTypeForm() {
                 {kind.label}
               </option>
             ))}
-          </select>
+          </ControlledSelect>
           <p id="type-unit-help" className="muted small">
             Fixed once a product uses the type. A type sold by count is sold each, and in any packs
             of several you add to it, such as a case of 12.
@@ -90,7 +91,7 @@ export function AddProductTypeForm() {
           <>
             <div className="field">
               <label htmlFor="type-measure-unit">Amounts in</label>
-              <select
+              <ControlledSelect
                 id="type-measure-unit"
                 name="measureUnit"
                 value={units.measure}
@@ -103,14 +104,14 @@ export function AddProductTypeForm() {
                     {unit.plural} ({unit.symbol})
                   </option>
                 ))}
-              </select>
+              </ControlledSelect>
               <p id="type-measure-help" className="muted small">
                 Stock, sizes and deliveries are shown and typed in this.
               </p>
             </div>
             <div className="field">
               <label htmlFor="type-cost-unit">Cost per</label>
-              <select
+              <ControlledSelect
                 id="type-cost-unit"
                 name="costUnit"
                 value={units.cost}
@@ -123,7 +124,7 @@ export function AddProductTypeForm() {
                     {unit.singular[0]!.toUpperCase() + unit.singular.slice(1)} ({unit.symbol})
                   </option>
                 ))}
-              </select>
+              </ControlledSelect>
               <p id="type-cost-help" className="muted small">
                 What a product&apos;s cost is entered per, often how the supplier prices it. Both
                 are fixed once a product uses the type.

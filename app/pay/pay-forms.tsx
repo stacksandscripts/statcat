@@ -1,5 +1,6 @@
 'use client';
 
+import { ControlledSelect } from '@/components/controlled';
 import { useRef, useState } from 'react';
 import { formatCents, centsToDecimal } from '@/lib/money';
 import { useBusinessFormat } from '@/components/business-format';
@@ -103,7 +104,7 @@ export function PayProfileForm({
         <div className="fields">
           <div className="field">
             <label htmlFor="pay-basis">Worked out as</label>
-            <select
+            <ControlledSelect
               id="pay-basis"
               name="basis"
               value={basis}
@@ -116,7 +117,7 @@ export function PayProfileForm({
                   {PAY_BASIS_LABELS[each]}
                 </option>
               ))}
-            </select>
+            </ControlledSelect>
             {problem('basis')}
           </div>
           <div className="field">
@@ -362,7 +363,7 @@ export function RecordPayForm({
           </div>
           <div className="field">
             <label htmlFor="rp-kind">Kind of pay</label>
-            <select
+            <ControlledSelect
               id="rp-kind"
               name="payKind"
               value={kind}
@@ -374,7 +375,7 @@ export function RecordPayForm({
                   {PAY_KIND_LABELS[each]}
                 </option>
               ))}
-            </select>
+            </ControlledSelect>
             {problem('payKind')}
           </div>
           {categories.length > 1 ? (

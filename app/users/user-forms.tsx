@@ -1,5 +1,6 @@
 'use client';
 
+import { ControlledCheckbox, ControlledSelect } from '@/components/controlled';
 import {
   startTransition,
   useActionState,
@@ -8,6 +9,7 @@ import {
   useState,
   type FormEvent,
 } from 'react';
+import { useFormReset } from '@/components/use-form-reset';
 import { useKeptForm } from '@/components/use-kept-form';
 import { ConfirmAction } from '@/components/confirm-action';
 import { countOf } from '@/lib/count';
@@ -59,14 +61,20 @@ export function ShopChoice({
   help?: string;
 }) {
   const [every, setEvery] = useState(allShops);
+  const fieldset = useRef<HTMLFieldSetElement>(null);
+  // Goes with the shops' own boxes when the form is cleared after a save.
+  useFormReset(fieldset, () => setEvery(allShops));
   return (
-    <fieldset className="entry-fieldset account-shops" aria-describedby={`${idPrefix}-shops-help`}>
+    <fieldset
+      ref={fieldset}
+      className="entry-fieldset account-shops"
+      aria-describedby={`${idPrefix}-shops-help`}
+    >
       <legend className={quietLegend ? 'visually-hidden' : undefined}>Shops</legend>
       <ul className="feature-choices" role="list">
         <li className="feature-choice">
-          <input
+          <ControlledCheckbox
             id={`${idPrefix}-all-shops`}
-            type="checkbox"
             name="allShops"
             checked={every}
             onChange={(event) => setEvery(event.currentTarget.checked)}
@@ -184,7 +192,7 @@ export function InviteForm({ shops }: { shops: readonly ShopOption[] }) {
 
         <div className="field">
           <label htmlFor="invite-role">Role</label>
-          <select
+          <ControlledSelect
             id="invite-role"
             name="role"
             value={role}
@@ -195,7 +203,7 @@ export function InviteForm({ shops }: { shops: readonly ShopOption[] }) {
             <option value="member">Member</option>
             <option value="admin">Administrator</option>
             <option value="owner">Owner</option>
-          </select>
+          </ControlledSelect>
         </div>
 
         {role === 'owner' ? (

@@ -1,5 +1,6 @@
 'use client';
 
+import { ControlledSelect } from '@/components/controlled';
 import { useEffect, useRef, useState } from 'react';
 import { useBusinessFormat } from '@/components/business-format';
 import {
@@ -119,7 +120,7 @@ export function MoneyInForm({
           </div>
           <div className="field">
             <label htmlFor="money-in-kind">Kind</label>
-            <select
+            <ControlledSelect
               ref={ref}
               id="money-in-kind"
               name="kind"
@@ -139,7 +140,7 @@ export function MoneyInForm({
                   {label}
                 </option>
               ))}
-            </select>
+            </ControlledSelect>
             <p id="money-in-kind-hint" className="muted small">
               {chosen ? chosen[2] : 'Only other income counts as revenue.'}
             </p>

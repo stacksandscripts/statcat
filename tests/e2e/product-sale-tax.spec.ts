@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { farFutureDate } from './dates';
 import { OWNER_EMAIL } from './seed-users';
 import { signIn as signInAs } from './sign-in';
+import { splitWords } from './whole-words';
 
 /**
  * Sales tax on product sales (migration 0050): the owner says which tax a
@@ -95,4 +96,13 @@ test('a product type charges a sales tax, and its sales carry it on top', async 
   const sold = page.getByRole('row', { name: new RegExp(name) });
   await expect(sold).toContainText('$25.00');
   await expect(sold).toContainText(`+ $2.00 ${tax}`);
+
+  // The tax once widened its column until the others split words ("Candle / s"),
+  // the owner's cost and profit columns showing beside it.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  expect(await splitWords(page)).toEqual([]);
+  const table = page.getByRole('table', { name: /^Product sales recorded/ });
+  expect(
+    await table.evaluate((el) => el.parentElement!.scrollWidth - el.parentElement!.clientWidth),
+  ).toBeLessThanOrEqual(1);
 });

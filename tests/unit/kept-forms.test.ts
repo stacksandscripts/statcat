@@ -31,6 +31,19 @@ const CLEARED_ON_PURPOSE: Record<string, string> = {
   'app/login/two-step/two-step-form.tsx': 'one-time code',
 };
 
+/**
+ * Whether a form's own `onSubmit` sends it, in place of React's action. One
+ * that only stops the event on its way (the add-product dialog's did) leaves
+ * the form to React, which clears it.
+ */
+function submitsItself(source: string, tag: string): boolean {
+  if (!/\bonSubmit=/.test(tag)) return false;
+  const named = /\bonSubmit=\{(\w+)\}/.exec(tag)?.[1];
+  if (!named) return tag.includes('preventDefault');
+  const at = source.indexOf(`function ${named}(`);
+  return at === -1 || source.slice(at, at + 1500).includes('preventDefault');
+}
+
 /** Forms in a file that pass `action` alone and hold a field that is typed into. */
 function forgetfulForms(source: string): number[] {
   const lines = [];
@@ -38,7 +51,7 @@ function forgetfulForms(source: string): number[] {
     const tag = openingTag(source, match.index);
     // A search or filter form goes to an address; nothing is saved or refused.
     if (/\bmethod="get"/.test(tag)) continue;
-    if (!/\baction=\{/.test(tag) || /\{\.\.\./.test(tag) || /\bonSubmit=/.test(tag)) continue;
+    if (!/\baction=\{/.test(tag) || /\{\.\.\./.test(tag) || submitsItself(source, tag)) continue;
     const end = source.indexOf('</form>', match.index);
     const body = source.slice(match.index + tag.length, end === -1 ? undefined : end);
     const typed = Array.from(body.matchAll(/<(input|textarea|select)\b/g)).some((field) => {
@@ -75,7 +88,8 @@ describe('a form with something typed in it', () => {
       <form action={save}><input name="a" value={a} onChange={(e) => set(e.target.value)} /></form>
       <form {...form}><input name="reason" /></form>
       <form action={save} onSubmit={onSubmit}><input name="email" /></form>
+      <form action={save} onSubmit={(e) => e.stopPropagation()}><input name="brand" /></form>
       <form method="get" action={address}><input name="q" /></form>`;
-    expect(forgetfulForms(source)).toEqual([3]);
+    expect(forgetfulForms(source)).toEqual([3, 7]);
   });
 });
