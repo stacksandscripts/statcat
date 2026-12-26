@@ -137,12 +137,8 @@
           "name": "activity_log_actor_id_app_users_id_fk",
           "tableFrom": "activity_log",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -442,12 +438,8 @@
           "name": "auth_events_user_id_app_users_id_fk",
           "tableFrom": "auth_events",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -726,12 +718,8 @@
           "name": "bank_accounts_link_id_bank_links_id_fk",
           "tableFrom": "bank_accounts",
           "tableTo": "bank_links",
-          "columnsFrom": [
-            "link_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["link_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -739,12 +727,8 @@
           "name": "bank_accounts_shop_id_shops_id_fk",
           "tableFrom": "bank_accounts",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -752,12 +736,8 @@
           "name": "bank_accounts_updated_by_app_users_id_fk",
           "tableFrom": "bank_accounts",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -862,12 +842,8 @@
           "name": "bank_balances_account_id_bank_accounts_id_fk",
           "tableFrom": "bank_balances",
           "tableTo": "bank_accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -987,12 +963,8 @@
           "name": "bank_links_connected_by_app_users_id_fk",
           "tableFrom": "bank_links",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "connected_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["connected_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1000,12 +972,8 @@
           "name": "bank_links_ended_by_app_users_id_fk",
           "tableFrom": "bank_links",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "ended_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ended_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1125,12 +1093,8 @@
           "name": "bill_schedule_skips_schedule_id_bill_schedules_id_fk",
           "tableFrom": "bill_schedule_skips",
           "tableTo": "bill_schedules",
-          "columnsFrom": [
-            "schedule_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["schedule_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1138,12 +1102,8 @@
           "name": "bill_schedule_skips_created_by_app_users_id_fk",
           "tableFrom": "bill_schedule_skips",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1151,12 +1111,8 @@
           "name": "bill_schedule_skips_voided_by_app_users_id_fk",
           "tableFrom": "bill_schedule_skips",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "voided_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["voided_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1373,12 +1329,8 @@
           "name": "bill_schedules_shop_id_shops_id_fk",
           "tableFrom": "bill_schedules",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1386,12 +1338,8 @@
           "name": "bill_schedules_payee_id_payees_id_fk",
           "tableFrom": "bill_schedules",
           "tableTo": "payees",
-          "columnsFrom": [
-            "payee_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["payee_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1399,12 +1347,8 @@
           "name": "bill_schedules_category_id_expense_categories_id_fk",
           "tableFrom": "bill_schedules",
           "tableTo": "expense_categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1412,12 +1356,8 @@
           "name": "bill_schedules_created_by_app_users_id_fk",
           "tableFrom": "bill_schedules",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1425,12 +1365,8 @@
           "name": "bill_schedules_updated_by_app_users_id_fk",
           "tableFrom": "bill_schedules",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1560,12 +1496,8 @@
           "name": "brands_merged_into_brands_id_fk",
           "tableFrom": "brands",
           "tableTo": "brands",
-          "columnsFrom": [
-            "merged_into"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["merged_into"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1971,12 +1903,8 @@
           "name": "bulk_sales_shop_id_shops_id_fk",
           "tableFrom": "bulk_sales",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1984,12 +1912,8 @@
           "name": "bulk_sales_product_id_products_id_fk",
           "tableFrom": "bulk_sales",
           "tableTo": "products",
-          "columnsFrom": [
-            "product_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["product_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1997,12 +1921,8 @@
           "name": "bulk_sales_brand_id_brands_id_fk",
           "tableFrom": "bulk_sales",
           "tableTo": "brands",
-          "columnsFrom": [
-            "brand_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["brand_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2010,12 +1930,8 @@
           "name": "bulk_sales_variety_id_varieties_id_fk",
           "tableFrom": "bulk_sales",
           "tableTo": "varieties",
-          "columnsFrom": [
-            "variety_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["variety_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2023,12 +1939,8 @@
           "name": "bulk_sales_size_id_product_sizes_id_fk",
           "tableFrom": "bulk_sales",
           "tableTo": "product_sizes",
-          "columnsFrom": [
-            "size_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["size_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2036,12 +1948,8 @@
           "name": "bulk_sales_invoice_id_invoices_id_fk",
           "tableFrom": "bulk_sales",
           "tableTo": "invoices",
-          "columnsFrom": [
-            "invoice_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["invoice_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2049,12 +1957,8 @@
           "name": "bulk_sales_stocktake_id_stocktakes_id_fk",
           "tableFrom": "bulk_sales",
           "tableTo": "stocktakes",
-          "columnsFrom": [
-            "stocktake_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["stocktake_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2062,12 +1966,8 @@
           "name": "bulk_sales_tax_rate_id_tax_rates_id_fk",
           "tableFrom": "bulk_sales",
           "tableTo": "tax_rates",
-          "columnsFrom": [
-            "tax_rate_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tax_rate_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2075,12 +1975,8 @@
           "name": "bulk_sales_created_by_app_users_id_fk",
           "tableFrom": "bulk_sales",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2088,12 +1984,8 @@
           "name": "bulk_sales_updated_by_app_users_id_fk",
           "tableFrom": "bulk_sales",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2101,12 +1993,8 @@
           "name": "bulk_sales_voided_by_app_users_id_fk",
           "tableFrom": "bulk_sales",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "voided_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["voided_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2114,14 +2002,8 @@
           "name": "bulk_sales_variant_fk",
           "tableFrom": "bulk_sales",
           "tableTo": "product_variants",
-          "columnsFrom": [
-            "variant_id",
-            "product_id"
-          ],
-          "columnsTo": [
-            "id",
-            "product_id"
-          ],
+          "columnsFrom": ["variant_id", "product_id"],
+          "columnsTo": ["id", "product_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2240,12 +2122,8 @@
           "name": "business_logos_created_by_app_users_id_fk",
           "tableFrom": "business_logos",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2480,12 +2358,8 @@
           "name": "business_settings_logo_id_business_logos_id_fk",
           "tableFrom": "business_settings",
           "tableTo": "business_logos",
-          "columnsFrom": [
-            "logo_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["logo_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2493,12 +2367,8 @@
           "name": "business_settings_default_tax_rate_id_tax_rates_id_fk",
           "tableFrom": "business_settings",
           "tableTo": "tax_rates",
-          "columnsFrom": [
-            "default_tax_rate_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["default_tax_rate_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2506,12 +2376,8 @@
           "name": "business_settings_created_by_app_users_id_fk",
           "tableFrom": "business_settings",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2519,12 +2385,8 @@
           "name": "business_settings_updated_by_app_users_id_fk",
           "tableFrom": "business_settings",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2769,12 +2631,8 @@
           "name": "buyers_shop_id_shops_id_fk",
           "tableFrom": "buyers",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2782,12 +2640,8 @@
           "name": "buyers_merged_into_buyers_id_fk",
           "tableFrom": "buyers",
           "tableTo": "buyers",
-          "columnsFrom": [
-            "merged_into"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["merged_into"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3038,12 +2892,8 @@
           "name": "cash_loans_shop_id_shops_id_fk",
           "tableFrom": "cash_loans",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3051,12 +2901,8 @@
           "name": "cash_loans_buyer_id_buyers_id_fk",
           "tableFrom": "cash_loans",
           "tableTo": "buyers",
-          "columnsFrom": [
-            "buyer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["buyer_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3064,12 +2910,8 @@
           "name": "cash_loans_created_by_app_users_id_fk",
           "tableFrom": "cash_loans",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3077,12 +2919,8 @@
           "name": "cash_loans_updated_by_app_users_id_fk",
           "tableFrom": "cash_loans",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3090,12 +2928,8 @@
           "name": "cash_loans_voided_by_app_users_id_fk",
           "tableFrom": "cash_loans",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "voided_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["voided_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3103,14 +2937,8 @@
           "name": "cash_loans_buyer_same_shop_fk",
           "tableFrom": "cash_loans",
           "tableTo": "buyers",
-          "columnsFrom": [
-            "shop_id",
-            "buyer_id"
-          ],
-          "columnsTo": [
-            "shop_id",
-            "id"
-          ],
+          "columnsFrom": ["shop_id", "buyer_id"],
+          "columnsTo": ["shop_id", "id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3328,12 +3156,8 @@
           "name": "claude_drafts_key_id_claude_keys_id_fk",
           "tableFrom": "claude_drafts",
           "tableTo": "claude_keys",
-          "columnsFrom": [
-            "key_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["key_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3341,12 +3165,8 @@
           "name": "claude_drafts_made_by_app_users_id_fk",
           "tableFrom": "claude_drafts",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "made_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["made_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3354,12 +3174,8 @@
           "name": "claude_drafts_shop_id_shops_id_fk",
           "tableFrom": "claude_drafts",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3367,12 +3183,8 @@
           "name": "claude_drafts_closed_by_app_users_id_fk",
           "tableFrom": "claude_drafts",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "closed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["closed_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3488,12 +3300,8 @@
           "name": "claude_key_shops_key_id_claude_keys_id_fk",
           "tableFrom": "claude_key_shops",
           "tableTo": "claude_keys",
-          "columnsFrom": [
-            "key_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["key_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3501,12 +3309,8 @@
           "name": "claude_key_shops_shop_id_shops_id_fk",
           "tableFrom": "claude_key_shops",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3658,12 +3462,8 @@
           "name": "claude_keys_made_by_app_users_id_fk",
           "tableFrom": "claude_keys",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "made_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["made_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3671,12 +3471,8 @@
           "name": "claude_keys_revoked_by_app_users_id_fk",
           "tableFrom": "claude_keys",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "revoked_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["revoked_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3817,12 +3613,8 @@
           "name": "closed_periods_shop_id_shops_id_fk",
           "tableFrom": "closed_periods",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3830,12 +3622,8 @@
           "name": "closed_periods_closed_by_app_users_id_fk",
           "tableFrom": "closed_periods",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "closed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["closed_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3843,12 +3631,8 @@
           "name": "closed_periods_reopened_by_app_users_id_fk",
           "tableFrom": "closed_periods",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "reopened_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["reopened_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4046,12 +3830,8 @@
           "name": "counter_revenue_lines_shop_id_shops_id_fk",
           "tableFrom": "counter_revenue_lines",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4059,12 +3839,8 @@
           "name": "counter_revenue_lines_created_by_app_users_id_fk",
           "tableFrom": "counter_revenue_lines",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4072,12 +3848,8 @@
           "name": "counter_revenue_lines_updated_by_app_users_id_fk",
           "tableFrom": "counter_revenue_lines",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4085,16 +3857,8 @@
           "name": "counter_revenue_lines_day_fk",
           "tableFrom": "counter_revenue_lines",
           "tableTo": "daily_revenue",
-          "columnsFrom": [
-            "daily_revenue_id",
-            "shop_id",
-            "business_date"
-          ],
-          "columnsTo": [
-            "id",
-            "shop_id",
-            "business_date"
-          ],
+          "columnsFrom": ["daily_revenue_id", "shop_id", "business_date"],
+          "columnsTo": ["id", "shop_id", "business_date"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4102,14 +3866,8 @@
           "name": "counter_revenue_lines_line_fk",
           "tableFrom": "counter_revenue_lines",
           "tableTo": "revenue_lines",
-          "columnsFrom": [
-            "shop_id",
-            "line_id"
-          ],
-          "columnsTo": [
-            "shop_id",
-            "id"
-          ],
+          "columnsFrom": ["shop_id", "line_id"],
+          "columnsTo": ["shop_id", "id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4323,12 +4081,8 @@
           "name": "daily_revenue_shop_id_shops_id_fk",
           "tableFrom": "daily_revenue",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4336,12 +4090,8 @@
           "name": "daily_revenue_created_by_app_users_id_fk",
           "tableFrom": "daily_revenue",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4349,12 +4099,8 @@
           "name": "daily_revenue_updated_by_app_users_id_fk",
           "tableFrom": "daily_revenue",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4362,12 +4108,8 @@
           "name": "daily_revenue_voided_by_app_users_id_fk",
           "tableFrom": "daily_revenue",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "voided_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["voided_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4553,12 +4295,8 @@
           "name": "deferred_payments_shop_id_shops_id_fk",
           "tableFrom": "deferred_payments",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4566,12 +4304,8 @@
           "name": "deferred_payments_deferred_sale_id_deferred_sales_id_fk",
           "tableFrom": "deferred_payments",
           "tableTo": "deferred_sales",
-          "columnsFrom": [
-            "deferred_sale_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["deferred_sale_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4579,12 +4313,8 @@
           "name": "deferred_payments_created_by_app_users_id_fk",
           "tableFrom": "deferred_payments",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4592,12 +4322,8 @@
           "name": "deferred_payments_updated_by_app_users_id_fk",
           "tableFrom": "deferred_payments",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4605,12 +4331,8 @@
           "name": "deferred_payments_voided_by_app_users_id_fk",
           "tableFrom": "deferred_payments",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "voided_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["voided_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5016,12 +4738,8 @@
           "name": "deferred_sales_shop_id_shops_id_fk",
           "tableFrom": "deferred_sales",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5029,12 +4747,8 @@
           "name": "deferred_sales_buyer_id_buyers_id_fk",
           "tableFrom": "deferred_sales",
           "tableTo": "buyers",
-          "columnsFrom": [
-            "buyer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["buyer_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5042,12 +4756,8 @@
           "name": "deferred_sales_brand_id_brands_id_fk",
           "tableFrom": "deferred_sales",
           "tableTo": "brands",
-          "columnsFrom": [
-            "brand_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["brand_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5055,12 +4765,8 @@
           "name": "deferred_sales_variety_id_varieties_id_fk",
           "tableFrom": "deferred_sales",
           "tableTo": "varieties",
-          "columnsFrom": [
-            "variety_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["variety_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5068,12 +4774,8 @@
           "name": "deferred_sales_product_id_products_id_fk",
           "tableFrom": "deferred_sales",
           "tableTo": "products",
-          "columnsFrom": [
-            "product_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["product_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5081,12 +4783,8 @@
           "name": "deferred_sales_size_id_product_sizes_id_fk",
           "tableFrom": "deferred_sales",
           "tableTo": "product_sizes",
-          "columnsFrom": [
-            "size_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["size_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5094,12 +4792,8 @@
           "name": "deferred_sales_invoice_id_invoices_id_fk",
           "tableFrom": "deferred_sales",
           "tableTo": "invoices",
-          "columnsFrom": [
-            "invoice_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["invoice_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5107,12 +4801,8 @@
           "name": "deferred_sales_created_by_app_users_id_fk",
           "tableFrom": "deferred_sales",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5120,12 +4810,8 @@
           "name": "deferred_sales_updated_by_app_users_id_fk",
           "tableFrom": "deferred_sales",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5133,12 +4819,8 @@
           "name": "deferred_sales_voided_by_app_users_id_fk",
           "tableFrom": "deferred_sales",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "voided_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["voided_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5146,14 +4828,8 @@
           "name": "deferred_sales_variant_fk",
           "tableFrom": "deferred_sales",
           "tableTo": "product_variants",
-          "columnsFrom": [
-            "variant_id",
-            "product_id"
-          ],
-          "columnsTo": [
-            "id",
-            "product_id"
-          ],
+          "columnsFrom": ["variant_id", "product_id"],
+          "columnsTo": ["id", "product_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5161,14 +4837,8 @@
           "name": "deferred_sales_buyer_same_shop_fk",
           "tableFrom": "deferred_sales",
           "tableTo": "buyers",
-          "columnsFrom": [
-            "shop_id",
-            "buyer_id"
-          ],
-          "columnsTo": [
-            "shop_id",
-            "id"
-          ],
+          "columnsFrom": ["shop_id", "buyer_id"],
+          "columnsTo": ["shop_id", "id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5363,12 +5033,8 @@
           "name": "expense_categories_merged_into_expense_categories_id_fk",
           "tableFrom": "expense_categories",
           "tableTo": "expense_categories",
-          "columnsFrom": [
-            "merged_into"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["merged_into"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5689,12 +5355,8 @@
           "name": "expenses_shop_id_shops_id_fk",
           "tableFrom": "expenses",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5702,12 +5364,8 @@
           "name": "expenses_category_id_expense_categories_id_fk",
           "tableFrom": "expenses",
           "tableTo": "expense_categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5715,12 +5373,8 @@
           "name": "expenses_cash_loan_id_cash_loans_id_fk",
           "tableFrom": "expenses",
           "tableTo": "cash_loans",
-          "columnsFrom": [
-            "cash_loan_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["cash_loan_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5728,12 +5382,8 @@
           "name": "expenses_staff_id_staff_id_fk",
           "tableFrom": "expenses",
           "tableTo": "staff",
-          "columnsFrom": [
-            "staff_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["staff_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5741,12 +5391,8 @@
           "name": "expenses_payee_id_payees_id_fk",
           "tableFrom": "expenses",
           "tableTo": "payees",
-          "columnsFrom": [
-            "payee_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["payee_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5754,12 +5400,8 @@
           "name": "expenses_bill_id_supplier_bills_id_fk",
           "tableFrom": "expenses",
           "tableTo": "supplier_bills",
-          "columnsFrom": [
-            "bill_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["bill_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5767,12 +5409,8 @@
           "name": "expenses_created_by_app_users_id_fk",
           "tableFrom": "expenses",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5780,12 +5418,8 @@
           "name": "expenses_updated_by_app_users_id_fk",
           "tableFrom": "expenses",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5793,12 +5427,8 @@
           "name": "expenses_voided_by_app_users_id_fk",
           "tableFrom": "expenses",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "voided_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["voided_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -6125,12 +5755,8 @@
           "name": "invoices_shop_id_shops_id_fk",
           "tableFrom": "invoices",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6138,12 +5764,8 @@
           "name": "invoices_buyer_id_buyers_id_fk",
           "tableFrom": "invoices",
           "tableTo": "buyers",
-          "columnsFrom": [
-            "buyer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["buyer_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6151,12 +5773,8 @@
           "name": "invoices_tax_rate_id_tax_rates_id_fk",
           "tableFrom": "invoices",
           "tableTo": "tax_rates",
-          "columnsFrom": [
-            "tax_rate_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tax_rate_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6164,12 +5782,8 @@
           "name": "invoices_created_by_app_users_id_fk",
           "tableFrom": "invoices",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6177,12 +5791,8 @@
           "name": "invoices_updated_by_app_users_id_fk",
           "tableFrom": "invoices",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6190,12 +5800,8 @@
           "name": "invoices_voided_by_app_users_id_fk",
           "tableFrom": "invoices",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "voided_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["voided_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6203,14 +5809,8 @@
           "name": "invoices_buyer_same_shop_fk",
           "tableFrom": "invoices",
           "tableTo": "buyers",
-          "columnsFrom": [
-            "shop_id",
-            "buyer_id"
-          ],
-          "columnsTo": [
-            "shop_id",
-            "id"
-          ],
+          "columnsFrom": ["shop_id", "buyer_id"],
+          "columnsTo": ["shop_id", "id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -6440,12 +6040,8 @@
           "name": "loan_repayments_shop_id_shops_id_fk",
           "tableFrom": "loan_repayments",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6453,12 +6049,8 @@
           "name": "loan_repayments_cash_loan_id_cash_loans_id_fk",
           "tableFrom": "loan_repayments",
           "tableTo": "cash_loans",
-          "columnsFrom": [
-            "cash_loan_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["cash_loan_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6466,12 +6058,8 @@
           "name": "loan_repayments_created_by_app_users_id_fk",
           "tableFrom": "loan_repayments",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6479,12 +6067,8 @@
           "name": "loan_repayments_updated_by_app_users_id_fk",
           "tableFrom": "loan_repayments",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6492,12 +6076,8 @@
           "name": "loan_repayments_voided_by_app_users_id_fk",
           "tableFrom": "loan_repayments",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "voided_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["voided_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -6716,12 +6296,8 @@
           "name": "money_in_shop_id_shops_id_fk",
           "tableFrom": "money_in",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6729,12 +6305,8 @@
           "name": "money_in_payee_id_payees_id_fk",
           "tableFrom": "money_in",
           "tableTo": "payees",
-          "columnsFrom": [
-            "payee_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["payee_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6742,12 +6314,8 @@
           "name": "money_in_category_id_expense_categories_id_fk",
           "tableFrom": "money_in",
           "tableTo": "expense_categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6755,12 +6323,8 @@
           "name": "money_in_created_by_app_users_id_fk",
           "tableFrom": "money_in",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6768,12 +6332,8 @@
           "name": "money_in_updated_by_app_users_id_fk",
           "tableFrom": "money_in",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6781,12 +6341,8 @@
           "name": "money_in_voided_by_app_users_id_fk",
           "tableFrom": "money_in",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "voided_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["voided_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -7048,12 +6604,8 @@
           "name": "pack_receipts_shop_id_shops_id_fk",
           "tableFrom": "pack_receipts",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7061,12 +6613,8 @@
           "name": "pack_receipts_brand_id_brands_id_fk",
           "tableFrom": "pack_receipts",
           "tableTo": "brands",
-          "columnsFrom": [
-            "brand_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["brand_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7074,12 +6622,8 @@
           "name": "pack_receipts_variety_id_varieties_id_fk",
           "tableFrom": "pack_receipts",
           "tableTo": "varieties",
-          "columnsFrom": [
-            "variety_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["variety_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7087,12 +6631,8 @@
           "name": "pack_receipts_product_id_products_id_fk",
           "tableFrom": "pack_receipts",
           "tableTo": "products",
-          "columnsFrom": [
-            "product_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["product_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7100,12 +6640,8 @@
           "name": "pack_receipts_size_id_product_sizes_id_fk",
           "tableFrom": "pack_receipts",
           "tableTo": "product_sizes",
-          "columnsFrom": [
-            "size_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["size_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7113,12 +6649,8 @@
           "name": "pack_receipts_created_by_app_users_id_fk",
           "tableFrom": "pack_receipts",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7126,12 +6658,8 @@
           "name": "pack_receipts_updated_by_app_users_id_fk",
           "tableFrom": "pack_receipts",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7139,12 +6667,8 @@
           "name": "pack_receipts_voided_by_app_users_id_fk",
           "tableFrom": "pack_receipts",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "voided_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["voided_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -7277,12 +6801,8 @@
           "name": "payee_categories_payee_id_payees_id_fk",
           "tableFrom": "payee_categories",
           "tableTo": "payees",
-          "columnsFrom": [
-            "payee_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["payee_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7290,12 +6810,8 @@
           "name": "payee_categories_category_id_expense_categories_id_fk",
           "tableFrom": "payee_categories",
           "tableTo": "expense_categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -7396,12 +6912,8 @@
           "name": "payees_merged_into_payees_id_fk",
           "tableFrom": "payees",
           "tableTo": "payees",
-          "columnsFrom": [
-            "merged_into"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["merged_into"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -7496,12 +7008,8 @@
           "name": "product_costs_product_id_products_id_fk",
           "tableFrom": "product_costs",
           "tableTo": "products",
-          "columnsFrom": [
-            "product_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["product_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7635,12 +7143,8 @@
           "name": "product_prices_product_id_products_id_fk",
           "tableFrom": "product_prices",
           "tableTo": "products",
-          "columnsFrom": [
-            "product_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["product_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7648,12 +7152,8 @@
           "name": "product_prices_size_id_product_sizes_id_fk",
           "tableFrom": "product_prices",
           "tableTo": "product_sizes",
-          "columnsFrom": [
-            "size_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["size_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7661,12 +7161,8 @@
           "name": "product_prices_created_by_app_users_id_fk",
           "tableFrom": "product_prices",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7674,12 +7170,8 @@
           "name": "product_prices_updated_by_app_users_id_fk",
           "tableFrom": "product_prices",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -7820,12 +7312,8 @@
           "name": "product_sizes_product_type_id_product_types_id_fk",
           "tableFrom": "product_sizes",
           "tableTo": "product_types",
-          "columnsFrom": [
-            "product_type_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["product_type_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7833,12 +7321,8 @@
           "name": "product_sizes_created_by_app_users_id_fk",
           "tableFrom": "product_sizes",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7846,12 +7330,8 @@
           "name": "product_sizes_updated_by_app_users_id_fk",
           "tableFrom": "product_sizes",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -7991,12 +7471,8 @@
           "name": "product_types_created_by_app_users_id_fk",
           "tableFrom": "product_types",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -8004,12 +7480,8 @@
           "name": "product_types_updated_by_app_users_id_fk",
           "tableFrom": "product_types",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -8017,12 +7489,8 @@
           "name": "product_types_tax_rate_id_tax_rates_id_fk",
           "tableFrom": "product_types",
           "tableTo": "tax_rates",
-          "columnsFrom": [
-            "tax_rate_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tax_rate_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -8182,12 +7650,8 @@
           "name": "product_variants_product_id_products_id_fk",
           "tableFrom": "product_variants",
           "tableTo": "products",
-          "columnsFrom": [
-            "product_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["product_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -8195,12 +7659,8 @@
           "name": "product_variants_created_by_app_users_id_fk",
           "tableFrom": "product_variants",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -8208,12 +7668,8 @@
           "name": "product_variants_updated_by_app_users_id_fk",
           "tableFrom": "product_variants",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -8379,12 +7835,8 @@
           "name": "products_product_type_id_product_types_id_fk",
           "tableFrom": "products",
           "tableTo": "product_types",
-          "columnsFrom": [
-            "product_type_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["product_type_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -8392,12 +7844,8 @@
           "name": "products_brand_id_brands_id_fk",
           "tableFrom": "products",
           "tableTo": "brands",
-          "columnsFrom": [
-            "brand_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["brand_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -8405,12 +7853,8 @@
           "name": "products_variety_id_varieties_id_fk",
           "tableFrom": "products",
           "tableTo": "varieties",
-          "columnsFrom": [
-            "variety_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["variety_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -8418,12 +7862,8 @@
           "name": "products_created_by_app_users_id_fk",
           "tableFrom": "products",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -8431,12 +7871,8 @@
           "name": "products_updated_by_app_users_id_fk",
           "tableFrom": "products",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -8560,12 +7996,8 @@
           "name": "recovery_codes_user_id_app_users_id_fk",
           "tableFrom": "recovery_codes",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -8573,12 +8005,8 @@
           "name": "recovery_codes_secret_id_two_step_secrets_id_fk",
           "tableFrom": "recovery_codes",
           "tableTo": "two_step_secrets",
-          "columnsFrom": [
-            "secret_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["secret_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -8945,12 +8373,8 @@
           "name": "revenue_lines_shop_id_shops_id_fk",
           "tableFrom": "revenue_lines",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -8958,12 +8382,8 @@
           "name": "revenue_lines_tax_rate_id_tax_rates_id_fk",
           "tableFrom": "revenue_lines",
           "tableTo": "tax_rates",
-          "columnsFrom": [
-            "tax_rate_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tax_rate_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -9204,12 +8624,8 @@
           "name": "sale_returns_shop_id_shops_id_fk",
           "tableFrom": "sale_returns",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -9217,12 +8633,8 @@
           "name": "sale_returns_bulk_sale_id_bulk_sales_id_fk",
           "tableFrom": "sale_returns",
           "tableTo": "bulk_sales",
-          "columnsFrom": [
-            "bulk_sale_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["bulk_sale_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -9230,12 +8642,8 @@
           "name": "sale_returns_deferred_sale_id_deferred_sales_id_fk",
           "tableFrom": "sale_returns",
           "tableTo": "deferred_sales",
-          "columnsFrom": [
-            "deferred_sale_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["deferred_sale_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -9243,12 +8651,8 @@
           "name": "sale_returns_created_by_app_users_id_fk",
           "tableFrom": "sale_returns",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -9256,12 +8660,8 @@
           "name": "sale_returns_updated_by_app_users_id_fk",
           "tableFrom": "sale_returns",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -9269,12 +8669,8 @@
           "name": "sale_returns_voided_by_app_users_id_fk",
           "tableFrom": "sale_returns",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "voided_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["voided_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -9466,12 +8862,8 @@
           "name": "sessions_user_id_app_users_id_fk",
           "tableFrom": "sessions",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -9479,12 +8871,8 @@
           "name": "sessions_shop_id_shops_id_fk",
           "tableFrom": "sessions",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -9663,12 +9051,8 @@
           "name": "shops_retired_by_app_users_id_fk",
           "tableFrom": "shops",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "retired_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["retired_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -9794,12 +9178,8 @@
           "name": "sign_in_challenges_user_id_app_users_id_fk",
           "tableFrom": "sign_in_challenges",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -9807,12 +9187,8 @@
           "name": "sign_in_challenges_shop_id_shops_id_fk",
           "tableFrom": "sign_in_challenges",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -9977,12 +9353,8 @@
           "name": "staff_merged_into_staff_id_fk",
           "tableFrom": "staff",
           "tableTo": "staff",
-          "columnsFrom": [
-            "merged_into"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["merged_into"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -9990,12 +9362,8 @@
           "name": "staff_user_id_app_users_id_fk",
           "tableFrom": "staff",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -10140,12 +9508,8 @@
           "name": "staff_shops_staff_id_staff_id_fk",
           "tableFrom": "staff_shops",
           "tableTo": "staff",
-          "columnsFrom": [
-            "staff_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["staff_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -10153,12 +9517,8 @@
           "name": "staff_shops_shop_id_shops_id_fk",
           "tableFrom": "staff_shops",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -10253,12 +9613,8 @@
           "name": "stock_balances_shop_id_shops_id_fk",
           "tableFrom": "stock_balances",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -10266,12 +9622,8 @@
           "name": "stock_balances_product_id_products_id_fk",
           "tableFrom": "stock_balances",
           "tableTo": "products",
-          "columnsFrom": [
-            "product_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["product_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -10279,12 +9631,8 @@
           "name": "stock_balances_variant_id_product_variants_id_fk",
           "tableFrom": "stock_balances",
           "tableTo": "product_variants",
-          "columnsFrom": [
-            "variant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["variant_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -10294,11 +9642,7 @@
         "stock_balances_key_uq": {
           "name": "stock_balances_key_uq",
           "nullsNotDistinct": true,
-          "columns": [
-            "shop_id",
-            "product_id",
-            "variant_id"
-          ]
+          "columns": ["shop_id", "product_id", "variant_id"]
         }
       },
       "policies": {},
@@ -10554,12 +9898,8 @@
           "name": "stock_movements_shop_id_shops_id_fk",
           "tableFrom": "stock_movements",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -10567,12 +9907,8 @@
           "name": "stock_movements_product_id_products_id_fk",
           "tableFrom": "stock_movements",
           "tableTo": "products",
-          "columnsFrom": [
-            "product_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["product_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -10580,12 +9916,8 @@
           "name": "stock_movements_to_shop_id_shops_id_fk",
           "tableFrom": "stock_movements",
           "tableTo": "shops",
-          "columnsFrom": [
-            "to_shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["to_shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -10593,12 +9925,8 @@
           "name": "stock_movements_sale_return_id_sale_returns_id_fk",
           "tableFrom": "stock_movements",
           "tableTo": "sale_returns",
-          "columnsFrom": [
-            "sale_return_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["sale_return_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -10606,12 +9934,8 @@
           "name": "stock_movements_stocktake_id_stocktakes_id_fk",
           "tableFrom": "stock_movements",
           "tableTo": "stocktakes",
-          "columnsFrom": [
-            "stocktake_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["stocktake_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -10619,12 +9943,8 @@
           "name": "stock_movements_created_by_app_users_id_fk",
           "tableFrom": "stock_movements",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -10632,12 +9952,8 @@
           "name": "stock_movements_updated_by_app_users_id_fk",
           "tableFrom": "stock_movements",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -10645,12 +9961,8 @@
           "name": "stock_movements_voided_by_app_users_id_fk",
           "tableFrom": "stock_movements",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "voided_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["voided_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -10658,14 +9970,8 @@
           "name": "stock_movements_variant_fk",
           "tableFrom": "stock_movements",
           "tableTo": "product_variants",
-          "columnsFrom": [
-            "variant_id",
-            "product_id"
-          ],
-          "columnsTo": [
-            "id",
-            "product_id"
-          ],
+          "columnsFrom": ["variant_id", "product_id"],
+          "columnsTo": ["id", "product_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -10871,12 +10177,8 @@
           "name": "stocktake_lines_stocktake_id_stocktakes_id_fk",
           "tableFrom": "stocktake_lines",
           "tableTo": "stocktakes",
-          "columnsFrom": [
-            "stocktake_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["stocktake_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -10884,12 +10186,8 @@
           "name": "stocktake_lines_product_id_products_id_fk",
           "tableFrom": "stocktake_lines",
           "tableTo": "products",
-          "columnsFrom": [
-            "product_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["product_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -10897,12 +10195,8 @@
           "name": "stocktake_lines_movement_id_stock_movements_id_fk",
           "tableFrom": "stocktake_lines",
           "tableTo": "stock_movements",
-          "columnsFrom": [
-            "movement_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movement_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -10910,12 +10204,8 @@
           "name": "stocktake_lines_created_by_app_users_id_fk",
           "tableFrom": "stocktake_lines",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -10923,12 +10213,8 @@
           "name": "stocktake_lines_updated_by_app_users_id_fk",
           "tableFrom": "stocktake_lines",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -10936,14 +10222,8 @@
           "name": "stocktake_lines_variant_fk",
           "tableFrom": "stocktake_lines",
           "tableTo": "product_variants",
-          "columnsFrom": [
-            "variant_id",
-            "product_id"
-          ],
-          "columnsTo": [
-            "id",
-            "product_id"
-          ],
+          "columnsFrom": ["variant_id", "product_id"],
+          "columnsTo": ["id", "product_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -11093,12 +10373,8 @@
           "name": "stocktakes_shop_id_shops_id_fk",
           "tableFrom": "stocktakes",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -11106,12 +10382,8 @@
           "name": "stocktakes_created_by_app_users_id_fk",
           "tableFrom": "stocktakes",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -11119,12 +10391,8 @@
           "name": "stocktakes_updated_by_app_users_id_fk",
           "tableFrom": "stocktakes",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -11475,12 +10743,8 @@
           "name": "supplier_bills_shop_id_shops_id_fk",
           "tableFrom": "supplier_bills",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -11488,12 +10752,8 @@
           "name": "supplier_bills_payee_id_payees_id_fk",
           "tableFrom": "supplier_bills",
           "tableTo": "payees",
-          "columnsFrom": [
-            "payee_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["payee_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -11501,12 +10761,8 @@
           "name": "supplier_bills_category_id_expense_categories_id_fk",
           "tableFrom": "supplier_bills",
           "tableTo": "expense_categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -11514,12 +10770,8 @@
           "name": "supplier_bills_schedule_id_bill_schedules_id_fk",
           "tableFrom": "supplier_bills",
           "tableTo": "bill_schedules",
-          "columnsFrom": [
-            "schedule_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["schedule_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -11527,12 +10779,8 @@
           "name": "supplier_bills_created_by_app_users_id_fk",
           "tableFrom": "supplier_bills",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -11540,12 +10788,8 @@
           "name": "supplier_bills_updated_by_app_users_id_fk",
           "tableFrom": "supplier_bills",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -11553,12 +10797,8 @@
           "name": "supplier_bills_voided_by_app_users_id_fk",
           "tableFrom": "supplier_bills",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "voided_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["voided_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -11690,12 +10930,8 @@
           "name": "tax_rates_created_by_app_users_id_fk",
           "tableFrom": "tax_rates",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -11703,12 +10939,8 @@
           "name": "tax_rates_updated_by_app_users_id_fk",
           "tableFrom": "tax_rates",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -11937,12 +11169,8 @@
           "name": "till_checks_shop_id_shops_id_fk",
           "tableFrom": "till_checks",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -11950,12 +11178,8 @@
           "name": "till_checks_created_by_app_users_id_fk",
           "tableFrom": "till_checks",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -11963,12 +11187,8 @@
           "name": "till_checks_updated_by_app_users_id_fk",
           "tableFrom": "till_checks",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -11976,12 +11196,8 @@
           "name": "till_checks_voided_by_app_users_id_fk",
           "tableFrom": "till_checks",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "voided_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["voided_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -12103,12 +11319,8 @@
           "name": "two_step_secrets_user_id_app_users_id_fk",
           "tableFrom": "two_step_secrets",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -12225,12 +11437,8 @@
           "name": "update_requests_requested_by_app_users_id_fk",
           "tableFrom": "update_requests",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "requested_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["requested_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -12386,12 +11594,8 @@
           "name": "user_shops_user_id_app_users_id_fk",
           "tableFrom": "user_shops",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -12399,12 +11603,8 @@
           "name": "user_shops_shop_id_shops_id_fk",
           "tableFrom": "user_shops",
           "tableTo": "shops",
-          "columnsFrom": [
-            "shop_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["shop_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -12412,12 +11612,8 @@
           "name": "user_shops_granted_by_app_users_id_fk",
           "tableFrom": "user_shops",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "granted_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["granted_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -12425,12 +11621,8 @@
           "name": "user_shops_ended_by_app_users_id_fk",
           "tableFrom": "user_shops",
           "tableTo": "app_users",
-          "columnsFrom": [
-            "ended_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ended_by"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -12536,12 +11728,8 @@
           "name": "varieties_merged_into_varieties_id_fk",
           "tableFrom": "varieties",
           "tableTo": "varieties",
-          "columnsFrom": [
-            "merged_into"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["merged_into"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -12566,28 +11754,17 @@
     "public.app_role": {
       "name": "app_role",
       "schema": "public",
-      "values": [
-        "member",
-        "admin",
-        "owner"
-      ]
+      "values": ["member", "admin", "owner"]
     },
     "public.app_user_status": {
       "name": "app_user_status",
       "schema": "public",
-      "values": [
-        "active",
-        "inactive"
-      ]
+      "values": ["active", "inactive"]
     },
     "public.audit_operation": {
       "name": "audit_operation",
       "schema": "public",
-      "values": [
-        "INSERT",
-        "UPDATE",
-        "DELETE"
-      ]
+      "values": ["INSERT", "UPDATE", "DELETE"]
     },
     "public.auth_event": {
       "name": "auth_event",
