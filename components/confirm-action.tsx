@@ -17,6 +17,7 @@ const BUSY: Record<string, string> = {
   Discard: 'Discarding…',
   Remove: 'Removing…',
   End: 'Ending…',
+  Update: 'Starting…',
 };
 
 export function busyLabel(confirm: string): string {
@@ -44,6 +45,7 @@ export function ConfirmAction({
   formLabel,
   triggerClassName = 'secondary danger',
   formId,
+  tone = 'danger',
 }: {
   /** The button on the page. */
   trigger: string;
@@ -70,6 +72,8 @@ export function ConfirmAction({
    * button that goes ahead submits it.
    */
   formId?: string;
+  /** "plain" for a step worth asking about that takes nothing away. */
+  tone?: 'danger' | 'plain';
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -93,7 +97,12 @@ export function ConfirmAction({
       >
         {cancel}
       </button>
-      <button type="submit" form={formId} className="confirm-dialog-go" disabled={pending}>
+      <button
+        type="submit"
+        form={formId}
+        className={tone === 'danger' ? 'confirm-dialog-go' : undefined}
+        disabled={pending}
+      >
         {pending ? busyLabel(confirm) : confirm}
       </button>
     </>

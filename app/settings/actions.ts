@@ -35,6 +35,7 @@ import {
   TaxRateRefusedError,
   updateTaxRate,
 } from '@/lib/settings/tax-rates';
+import { requestUpdate, UpdateRefusedError } from '@/lib/release/request';
 import { fieldErrorsFrom as fieldsOf } from '@/lib/form-errors';
 
 /**
@@ -406,4 +407,23 @@ export async function removeLogoAction(
   }
   refresh();
   return { notice: 'Logo removed. The name is shown in its place.' };
+}
+
+/** Asks the install machine to install the release the page offered. */
+export async function requestUpdateAction(
+  _prev: SettingsFormState,
+  formData: FormData,
+): Promise<SettingsFormState> {
+  await assertSameOrigin();
+  const auth = await authorize('settings:edit');
+  if (!auth.ok) return { error: 'Only the owner can update Statcat.' };
+  const target = formData.get('target');
+  try {
+    await requestUpdate(auth.principal, typeof target === 'string' ? target : '');
+  } catch (error) {
+    if (error instanceof UpdateRefusedError) return { error: error.message };
+    throw error;
+  }
+  revalidatePath('/settings');
+  return {};
 }

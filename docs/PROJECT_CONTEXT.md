@@ -400,6 +400,15 @@ build` into the untracked .bridge folder as statcat-bridge.mjs and the
   restart, then check health and that the migration count in the database
   matches the release. It rolls back on its own only when no migration was
   applied.
+- **Updating from Settings:** the owner's Update button adds a row to
+  `update_requests` (`drizzle/0055_update_requests.sql`,
+  `lib/release/request.ts`), the owner only and in their own name (SC095), and
+  only for the newest release the check found (SC096). The app has no Docker
+  socket; `ops/updater` (`ops/systemd/statcat-updater.service`, root on the
+  host) picks the row up, runs the deploy order above and records how it went.
+  Settings shows the button only where the check saw that service running
+  (`release_checks.can_update`). A release that needs a hand step must be
+  listed in `ops/manual-steps`, or the button installs it without the step.
 - **Access** is over Tailscale only: Tailscale Serve to `127.0.0.1:3000`, the
   machine tagged `tag:statcat`, and an ACL. Never Funnel, never a public port.
 - **Backups:** pgBackRest to the customer's own off-site storage plus a

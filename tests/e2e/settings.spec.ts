@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { Pool } from 'pg';
 import { openAdminMenu } from './menu';
 import { ADMIN_EMAIL, MEMBER_EMAIL, OWNER_EMAIL } from './seed-users';
 import { signIn } from './sign-in';
@@ -51,15 +52,84 @@ test('only the owner may open the settings', async ({ browser }) => {
   }
 });
 
+/** Stands in for the install machine, which writes how an update is going. */
+async function machine(work: (db: Pool) => Promise<unknown>): Promise<void> {
+  const db = new Pool({
+    connectionString: process.env.MIGRATION_DATABASE_URL ?? process.env.DATABASE_URL,
+  });
+  try {
+    await work(db);
+  } finally {
+    await db.end();
+  }
+}
+
+async function sweepUpdates(db: Pool): Promise<void> {
+  await db.query('ALTER TABLE update_requests DISABLE TRIGGER update_requests_no_delete');
+  await db.query('DELETE FROM update_requests');
+  await db.query('ALTER TABLE update_requests ENABLE TRIGGER update_requests_no_delete');
+  await db.query('DELETE FROM release_checks');
+}
+
 test('the owner sees which Statcat version runs', async ({ page }) => {
+  await machine(sweepUpdates);
   await signIn(page, OWNER_EMAIL);
   await page.goto('/settings');
   const panel = page.getByRole('region', { name: 'Statcat version' });
-  // The suite runs a local build, never a published release, and nothing has
-  // recorded a release check, so there is no update to announce.
-  await expect(panel.getByText('Development build', { exact: true })).toBeVisible();
-  await expect(panel.getByText('A development build, not a published release.')).toBeVisible();
-  await expect(page.getByText(/is available\./)).toHaveCount(0);
+  // Nothing has recorded a release check, so there is no update to announce.
+  await expect(panel.getByText('v0.0.1', { exact: true })).toBeVisible();
+  await expect(panel.getByText('No release check has succeeded yet.')).toBeVisible();
+  await expect(page.getByText(/is available/)).toHaveCount(0);
+});
+
+test('the owner updates Statcat from Settings, and sees how it goes', async ({ page }) => {
+  const found = (canUpdate: boolean) =>
+    machine((db) =>
+      db.query(
+        `INSERT INTO release_checks (current_version, latest_version, status, can_update)
+         VALUES ('v0.0.1', 'v0.0.2', 'ok', $1)`,
+        [canUpdate],
+      ),
+    );
+  const going = (set: string) => machine((db) => db.query(`UPDATE update_requests SET ${set}`));
+
+  await machine(sweepUpdates);
+  try {
+    // A machine that would not answer the button does not show it.
+    await found(false);
+    await signIn(page, OWNER_EMAIL);
+    await page.goto('/settings');
+    await expect(page.getByText('Statcat v0.0.2 is available.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Update now' })).toHaveCount(0);
+
+    await found(true);
+    await page.reload();
+    await page.getByRole('button', { name: 'Update now' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Update to Statcat v0.0.2?' });
+    await expect(dialog.getByRole('button', { name: 'Not now' })).toBeFocused();
+    await dialog.getByRole('button', { name: 'Update to v0.0.2' }).click();
+
+    const card = page.getByRole('region', { name: 'Updating to Statcat v0.0.2' });
+    await expect(card.getByRole('status')).toHaveText(/Waiting for the install machine/);
+
+    // The page follows along without being touched.
+    await going(`status = 'running', stage = 'backing_up', started_at = now()`);
+    await expect(card.getByRole('listitem').filter({ hasText: 'Back up' })).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+    await going(`stage = 'installing'`);
+    await expect(card.getByRole('status')).toHaveText(/closes for a minute or two now/);
+    await page.route('**/api/update', (route) => route.abort());
+    await expect(card.getByRole('status')).toHaveText(/Statcat is restarting/);
+    await page.unroute('**/api/update');
+
+    await going(`status = 'failed', outcome = 'rolled_back', finished_at = now()`);
+    await expect(page.getByText(/the version before was put back/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  } finally {
+    await machine(sweepUpdates);
+  }
 });
 
 test('the owner renames the business, and every page and file follows', async ({ page }) => {

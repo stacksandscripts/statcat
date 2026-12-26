@@ -2893,7 +2893,8 @@ export const backupRuns = pgTable(
  *
  * Written by ops/update-check on the install machine (as the owner role, like
  * backup_runs), read by Settings to tell the owner a release is waiting. It
- * never updates anything: the installer runs ops/update.
+ * never updates anything: the installer runs ops/update, or the owner asks for
+ * it (updateRequests).
  */
 export const releaseChecks = pgTable(
   'release_checks',
@@ -2907,6 +2908,12 @@ export const releaseChecks = pgTable(
     /** 'ok' or 'failed'. */
     status: text('status').notNull(),
     detail: text('detail'),
+    /**
+     * Whether the install machine was running statcat-updater.service when it
+     * checked, so Settings offers its Update button only where something will
+     * answer it (migration 0055).
+     */
+    canUpdate: boolean('can_update').notNull().default(false),
   },
   (table) => [
     index('release_checks_checked_idx').on(table.checkedAt),
@@ -2918,6 +2925,63 @@ export const releaseChecks = pgTable(
     check(
       'release_checks_latest_when_ok',
       sql`(${table.status} = 'ok') = (${table.latestVersion} is not null)`,
+    ),
+  ],
+);
+
+/**
+ * Updates the owner asked for in Settings (migration 0055).
+ *
+ * The app adds a row and can change nothing after that. ops/updater, on the
+ * install machine, picks it up as the owner role, runs the update and writes
+ * how it went. The database takes a request only from the owner, only while
+ * the machine can carry it out, and only for the release the machine itself
+ * last found (SC095, SC096), so the app can never choose what is installed.
+ */
+export const updateRequests = pgTable(
+  'update_requests',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    requestedAt: timestamp('requested_at', { withTimezone: true }).notNull().defaultNow(),
+    requestedBy: uuid('requested_by')
+      .notNull()
+      .references(() => appUsers.id),
+    /** The release the app ran when it asked. */
+    fromVersion: text('from_version').notNull(),
+    targetVersion: text('target_version').notNull(),
+    /** 'requested', 'running', 'done', 'failed', or 'expired' (never started). */
+    status: text('status').notNull().default('requested'),
+    /** While it runs, and where it stopped: 'downloading', 'backing_up', 'installing'. */
+    stage: text('stage'),
+    /** Why it failed; the words are in lib/release/update-view.ts. */
+    outcome: text('outcome'),
+    startedAt: timestamp('started_at', { withTimezone: true }),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+  },
+  (table) => [
+    // One update at a time.
+    uniqueIndex('update_requests_open_uq')
+      .on(sql`(true)`)
+      .where(sql`${table.status} in ('requested', 'running')`),
+    check(
+      'update_requests_status_valid',
+      sql`${table.status} in ('requested', 'running', 'done', 'failed', 'expired')`,
+    ),
+    check(
+      'update_requests_versions_valid',
+      sql`${table.fromVersion} ~ '^v[0-9]+\\.[0-9]+\\.[0-9]+$' and ${table.targetVersion} ~ '^v[0-9]+\\.[0-9]+\\.[0-9]+$'`,
+    ),
+    check(
+      'update_requests_stage_valid',
+      sql`(${table.stage} is null or ${table.stage} in ('downloading', 'backing_up', 'installing')) and (${table.stage} is null) = (${table.startedAt} is null) and (${table.status} not in ('running', 'done', 'failed') or ${table.startedAt} is not null)`,
+    ),
+    check(
+      'update_requests_outcome_valid',
+      sql`(${table.status} = 'failed') = (${table.outcome} is not null) and (${table.outcome} is null or ${table.outcome} in ('download', 'manual_step', 'backup', 'unchanged', 'rolled_back', 'needs_attention', 'interrupted'))`,
+    ),
+    check(
+      'update_requests_finished_when_over',
+      sql`(${table.status} in ('done', 'failed', 'expired')) = (${table.finishedAt} is not null)`,
     ),
   ],
 );

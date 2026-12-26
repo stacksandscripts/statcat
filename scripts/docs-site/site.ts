@@ -107,7 +107,7 @@ export const GROUPS: readonly Group[] = [
       runbook(
         'update',
         'Deploy a release',
-        'One command updates an install. What it does, and what to do when an update fails.',
+        'The owner updates from Settings with one button. What it does, and what to do when an update fails.',
         'Update to a new release',
       ),
       runbook(

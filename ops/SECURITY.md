@@ -167,6 +167,29 @@ explicit `Origin` check in addition to `SameSite=Lax`. Server action bodies are
 capped at 25MB, and the upload action rejects anything larger with an
 explanation rather than a failure.
 
+## Updating from Settings
+
+The app can ask for an update and nothing more. It holds no Docker socket and
+no way to run a command on the host. The Update button adds one row to
+`update_requests`, and the app role can neither change nor delete it.
+
+`ops/updater`, a root service on the host, reads that row. What limits it:
+
+- The database takes a request only from an active owner in their own name
+  (SC095), and only for the newest release the machine itself found, newer than
+  the one running (SC096). Someone who took over the app could at worst start
+  the update the owner is being offered anyway: not an older release, nor
+  one of their own.
+- The tag is checked against `v1.2.3` before it is used anywhere, and the
+  release must pass `ops/verify-release`, the same signature check as an update
+  by hand.
+- Root is used to start the backup. The download, the checks and the install
+  run as the user who owns `/opt/statcat`.
+- It listens on nothing. Every request, and how it ended, is in the audit log.
+
+An install that should not have this leaves `statcat-updater.service` off, and
+Settings then shows no button.
+
 ## Auditing
 
 | Action                                                                                                                                                                                                                                                 | Recorded in     | How                    |
