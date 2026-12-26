@@ -902,7 +902,8 @@ Backups and restores need nothing new: keys are rows in the database.
 The owner publishes; CI builds. First pin the migrations the release ships
 (`npm run migrations:pin -- v1.2.3` on `development`, through its own pull
 request, as "Cutting a release" in `docs/PROJECT_CONTEXT.md` describes), so
-none of them can change afterwards. Then open a pull request from
+none of them can change afterwards. The same pull request adds the release's
+notes, `docs/releases/v1.2.3.md`. Then open a pull request from
 `development` into `main` and wait for every check to pass. Pull requests into `development` run
 only the light checks; this one is the first to run the heavy ones (end-to-end
 tests, the ARM64 build, the install, update and backup-drill jobs, and the
@@ -914,14 +915,16 @@ git tag -a v1.2.3 -m "Statcat v1.2.3"
 git push origin v1.2.3
 ```
 
-The Release workflow refuses a tag that is not `v<major>.<minor>.<patch>` or
-whose commit is not on `main`. It runs every CI check again on that commit,
+The Release workflow refuses a tag that is not `v<major>.<minor>.<patch>`,
+whose commit is not on `main`, or that has no notes in `docs/releases/`. It runs every CI check again on that commit,
 then builds the app, tool and database images for amd64 and arm64, pushes them
 to `ghcr.io/stacksandscripts/statcat-{app,tool,postgres}`, signs them, and
 publishes `ghcr.io/stacksandscripts/statcat-bundle:<tag>`:
 `compose.prod.yaml` pinned to those images by digest, `ops/` and this runbook.
-Its last job verifies the bundle with [`ops/verify-release`](../ops/verify-release),
-the check an install runs. The run's summary lists every image digest.
+It then verifies the bundle with [`ops/verify-release`](../ops/verify-release),
+the check an install runs, and last adds the release to GitHub's
+[Releases page](https://github.com/stacksandscripts/statcat/releases) with its
+notes. An entry already there is left alone. The run's summary lists every image digest.
 
 The workflow publishes with the run's own GitHub token, so there are no
 stored registry keys and nothing to set up beforehand. Every release is for
