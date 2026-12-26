@@ -13,6 +13,8 @@ What is here now:
 | [verify-release](verify-release)         | Checks a release's signatures before anything on the machine uses it.   |
 | [update](update)                         | Updates the install to a release: verify, back up, migrate, restart.    |
 | [update-check](update-check)             | The daily look for a newer release. It records; it never updates.       |
+| [updater](updater)                       | Carries out an update the owner asked for in Settings.                  |
+| [manual-steps](manual-steps)             | Releases the button must not install, because they need a hand step.    |
 | [../docs/RUNBOOK.md](../docs/RUNBOOK.md) | New install, deploying a release, a new machine, backups.               |
 | `backup/`                                | `backup.sh`, `restore-test.sh`, and the alert hook systemd calls.       |
 | `pgbackrest/`                            | Repository configuration, and examples for the two secret files.        |

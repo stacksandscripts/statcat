@@ -71,8 +71,11 @@ See [Invoices](invoices.html).
 ## Statcat version
 
 Settings shows which release the install runs and whether a newer one is out.
-The install checks once a day and never updates itself. To update, see
-[Update to a new release](update.html).
+The install checks once a day and never updates unless you ask.
+
+When a newer release is out, the top of Settings says so and shows **Update
+now**. It backs up first and takes a few minutes. The steps, and what each
+message means, are in [Update to a new release](update.html).
 
 ## Accounts
 
