@@ -95,6 +95,31 @@ describe('ops/update', () => {
     expect(readFileSync('docs/RUNBOOK.md', 'utf8')).toMatch(/When it could not tell/);
   });
 
+  it('can stop with the release ready and nothing changed, before the backup', () => {
+    const stop = at('if [ "$download_only" -eq 1 ]; then');
+    expect(at('docker pull -q')).toBeLessThan(stop);
+    expect(stop).toBeLessThan(at('sudo systemctl start statcat-backup.service'));
+  });
+
+  it('refuses to run beside another update', () => {
+    expect(at('flock -n 9 || fail')).toBeLessThan(at('rm -rf "$new"'));
+  });
+
+  it('tells its caller a rollback from a failure someone has to look at', () => {
+    // ops/updater turns these into what the owner reads in Settings. The trap
+    // is set before anything is put in place, so no way out after that says
+    // "nothing changed" (1).
+    const trap = text.slice(at("trap 'status=$?"), at('if apply; then'));
+    expect(trap).toContain('0 | 10) ;; *) exit 11 ;;');
+    const run = (body: string) =>
+      spawnSync('bash', ['-c', `set -euo pipefail\n${trap}\n${body}`]).status;
+    expect(run('exit 0')).toBe(0);
+    expect(run('exit 10')).toBe(10);
+    expect(run('exit 1')).toBe(11);
+    expect(run('cp /no/such/file /tmp')).toBe(11);
+    expect(text.slice(at('rolled back. This install runs'))).toMatch(/^[^\n]*\n\s*exit 10\n/);
+  });
+
   it('never touches the files no release holds', () => {
     // put_release only removes or copies what a SHA256SUMS lists.
     expect(text).toMatch(/listed\(\) \{ awk '\{ print \$2 \}' "\$1\/SHA256SUMS" \| sort; \}/);

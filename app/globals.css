@@ -11842,3 +11842,98 @@ a.range-step:hover {
     flex-wrap: wrap;
   }
 }
+
+/* --- Updating Statcat (Settings) -------------------------------------------- */
+
+.settings-page > .update-card {
+  border-left: 3px solid var(--accent);
+}
+
+.update-card .update-last {
+  margin: 0.5rem 0 0;
+  color: var(--ink-secondary);
+}
+
+.update-card .update-last strong {
+  color: var(--ink);
+}
+
+.update-form {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: end;
+}
+
+/* Three steps along one line on a desk, down one on a phone. The bar of the
+   step under way moves; the ones behind it are full. */
+.update-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+}
+
+.update-steps li {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.update-steps li::before {
+  content: '';
+  height: 4px;
+  border-radius: 2px;
+  background: var(--sunken);
+}
+
+.update-steps li[data-state='done'] {
+  color: var(--ink-secondary);
+}
+
+.update-steps li[data-state='done']::before {
+  background: var(--good);
+}
+
+.update-steps li[data-state='now'] {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.update-steps li[data-state='now']::before {
+  background: linear-gradient(90deg, var(--accent) 50%, var(--sunken) 50%) 100% 0 / 200% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .update-steps li[data-state='now']::before {
+    animation: update-step 1.8s var(--ease-settle) infinite;
+  }
+
+  @keyframes update-step {
+    to {
+      background-position: 0 0;
+    }
+  }
+}
+
+@media (max-width: 39.99rem) {
+  .update-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .update-card .panel-head:has(.update-form) {
+    display: grid;
+    gap: 0.875rem;
+  }
+
+  .update-form {
+    justify-items: stretch;
+  }
+
+  .update-form > button {
+    min-height: 44px;
+  }
+}

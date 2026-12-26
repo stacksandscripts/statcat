@@ -322,8 +322,9 @@ assistant/           the Claude Code plugin and skill for AI access
 Each customer install runs an unpacked release bundle from `/opt/statcat`:
 the bundle's `compose.prod.yaml`, with every image pinned by digest. The
 install downloads a release from GitHub's container registry, checks its
-signatures with `ops/verify-release`, and updates with
-`ops/update <release tag>`. It never builds an image. Its `.env` needs one line development does not,
+signatures with `ops/verify-release`, and updates when the owner chooses
+**Update now** in Settings or with `ops/update <release tag>`. It never builds
+an image. Its `.env` needs one line development does not,
 `COMPOSE_FILE=compose.prod.yaml`, so every `docker compose` command there
 targets production rather than the development `compose.yaml`.
 

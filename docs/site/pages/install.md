@@ -49,7 +49,7 @@ out, and each page says what you should see when a step has worked.
 4. **[Open the books.](first-run.html)** The owner types a one-time code and
    sets up the business, their account and the shops. A few minutes.
 
-After that, [updating](update.html) is one command, and
+After that, [updating](update.html) is a button in Settings, and
 [Backups and restoring](backups.html) covers the weekly routine.
 
 ## How to read the commands

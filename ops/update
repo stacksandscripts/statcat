@@ -25,12 +25,18 @@
 #
 # Options:
 #   --yes               do not ask before changing anything
+#   --download-only     stop after step 3, with nothing changed. ops/updater
+#                       uses it to have the release ready before the backup
 #   --no-backup         skip step 4. Only for a release with no migration, or CI
 #   --allow-downgrade   allow a release older than the one installed
 #   --from-dir <dir>    use a bundle already unpacked and checked by
 #                       ops/verify-release (for example one carried in by hand),
 #                       instead of downloading one. CI uses it with bundles it
 #                       builds itself.
+#
+# Exits 0 when updated, 1 when it stopped with nothing changed, 10 when it
+# failed and put the previous release back, and 11 when it failed and someone
+# has to look at it.
 
 # The whole script is one block, so bash has read all of it before it runs any
 # of it: step 5 replaces this very file with the new release's copy.
@@ -58,6 +64,7 @@ usage() {
 
 assume_yes=0
 no_backup=0
+download_only=0
 allow_downgrade=0
 from_dir=''
 target=''
@@ -69,6 +76,10 @@ while [ "$#" -gt 0 ]; do
       ;;
     --no-backup)
       no_backup=1
+      shift
+      ;;
+    --download-only)
+      download_only=1
       shift
       ;;
     --allow-downgrade)
@@ -135,6 +146,11 @@ curl -fsS -o /dev/null "$HEALTH_URL" ||
 
 mkdir -p releases
 
+# One at a time: this may be run by hand while an update asked for in Settings
+# is under way. The lock goes when this process does.
+exec 9>releases/.lock
+flock -n 9 || fail 'another update is running on this machine. Nothing has changed.'
+
 if [ -n "$from_dir" ]; then
   # Work on a copy, so a source inside releases/ (such as releases/.previous,
   # which step 5 rewrites) cannot change under the update.
@@ -167,7 +183,7 @@ if grep -qE '^\s*build:' "$new/$COMPOSE_FILE_NAME"; then
 fi
 
 say "Updating from $current to $version"
-if [ "$assume_yes" -ne 1 ]; then
+if [ "$assume_yes" -ne 1 ] && [ "$download_only" -ne 1 ]; then
   [ -t 0 ] || fail 'no terminal to ask on. Pass --yes to go ahead.'
   echo "Before going on, read the release notes for migrations in $new/$RUNBOOK."
   read -r -p "Update to $version now? [y/N] " answer
@@ -184,6 +200,11 @@ for key in STATCAT_APP_IMAGE STATCAT_TOOL_IMAGE STATCAT_POSTGRES_IMAGE; do
   docker pull -q "$(value "$new/release.env" "$key")" >/dev/null ||
     fail "could not pull $key. Nothing has changed. If the registry asks for a login, run 'docker login ghcr.io' first."
 done
+
+if [ "$download_only" -eq 1 ]; then
+  say "$version is downloaded and checked. Nothing on this machine has changed."
+  exit 0
+fi
 
 # --- 4. Backup ------------------------------------------------------------------
 
@@ -272,6 +293,12 @@ apply() {
   fi
 }
 
+# From here on something has changed, so any way out but the two below that set
+# their own status means someone has to look: 11, also when a command fails
+# where nothing expected it to.
+# shellcheck disable=SC2154  # status is set by the trap itself
+trap 'status=$?; case $status in 0 | 10) ;; *) exit 11 ;; esac' EXIT
+
 if apply; then
   log ok
   notify "Statcat updated to $version" "$(hostname) now runs Statcat $version (was $current)."
@@ -313,7 +340,8 @@ if compose up -d --wait --wait-timeout 300 && healthy; then
   log "failed, rolled back to $current"
   notify "Statcat update to $version failed" \
     "The update on $(hostname) failed and was rolled back. It still runs $current."
-  fail "the update to $version failed and was rolled back. This install runs $current again. The app's last log lines are above."
+  echo "ops/update: the update to $version failed and was rolled back. This install runs $current again. The app's last log lines are above." >&2
+  exit 10
 fi
 log "failed, and the rollback to $current did not come up healthy"
 notify "Statcat update to $version failed" \

@@ -1067,6 +1067,17 @@ className="bank-off-page">` ("N accounts not shown"), each with its Show
   (optional)", "Save settings", "Upload a logo", "Logo image", "Upload logo",
   "Remove logo" and the "Settings" nav link; `tests/e2e/settings.spec.ts` uses
   them.
+- Updating is at the top of the page (`UpdateCard` in
+  `app/settings/version-panel.tsx`; `UpdateForm` and `UpdateProgress` in
+  `app/settings/update-forms.tsx`; `.update-card`, `.update-form`,
+  `.update-steps`). What it says comes from `updateView()` in
+  `lib/release/update-view.ts`, failure wording included: change the words
+  there, and keep the runbook's table in "When an update fails" the same.
+  While an update runs, `UpdateProgress` asks `/api/update` every few seconds,
+  and a failed request is expected as the app restarts: never show it as an
+  error. Keep the names "Update now", "Try again", "Update to <release>" and "Not now". The go-ahead
+  uses `ConfirmAction` with `tone="plain"`, since nothing is being destroyed;
+  every other dialog keeps the default, `danger`.
 
 ### First-run setup (Phase 3)
 

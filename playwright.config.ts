@@ -71,6 +71,10 @@ export default defineConfig({
         // account of its own; the requirement itself is proved by the unit
         // and integration suites.
         TWO_STEP_REQUIRED_ROLES: '',
+        // The suite's build is no release; it says it is one, so the page can
+        // offer an update to a newer one (settings.spec.ts). Nothing on this
+        // machine carries one out.
+        STATCAT_VERSION: 'v0.0.1',
         // Bank balances need a key to be set up; one is made for each run.
         BANK_LINK_KEY: process.env.BANK_LINK_KEY ?? randomBytes(32).toString('hex'),
       },

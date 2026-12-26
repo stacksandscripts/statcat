@@ -4,7 +4,8 @@
 #   ops/update-check
 #
 # Run daily by statcat-update-check.timer, or by hand. It only looks: it never
-# updates anything. The installer applies an update with ops/update.
+# updates anything. The owner starts an update from Settings where
+# statcat-updater.service runs, or the installer applies it with ops/update.
 #
 # It asks the registry for the newest release tag, from inside the release's
 # tool image on Docker's default network. Published releases are public, so
@@ -62,6 +63,11 @@ db() {
     sed -n 1p | tr -d '[:space:]'
 }
 
+# Whether an update asked for in Settings would be picked up. The Update button
+# shows only where this was recorded as true.
+can_update=false
+if systemctl is-active --quiet statcat-updater.service 2>/dev/null; then can_update=true; fi
+
 config=${DOCKER_CONFIG:-$HOME/.docker}/config.json
 latest=''
 detail=''
@@ -82,7 +88,7 @@ fi
 
 if [[ $latest =~ $VERSION_RE ]]; then
   previous=$(echo "SELECT latest_version FROM release_checks WHERE status = 'ok' ORDER BY checked_at DESC, id DESC LIMIT 1" | db)
-  echo "INSERT INTO release_checks (current_version, latest_version, status) VALUES ('$current', '$latest', 'ok')" | db >/dev/null
+  echo "INSERT INTO release_checks (current_version, latest_version, status, can_update) VALUES ('$current', '$latest', 'ok', $can_update)" | db >/dev/null
   newest=$(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -n 1)
   if [ "$newest" = "$current" ]; then
     say "Statcat $current is the newest release."
@@ -90,9 +96,14 @@ if [[ $latest =~ $VERSION_RE ]]; then
   fi
   say "Statcat $latest is available; this install runs $current."
   if [ "$latest" != "$previous" ]; then
-    printf 'Statcat %s is available. %s runs %s.\n\nThe installer applies it with: cd %s && ops/update %s\n' \
-      "$latest" "$(hostname)" "$current" "$PROD_DIR" "$latest" |
-      ops/backup/notify.sh "Statcat $latest is available" || true
+    {
+      printf 'Statcat %s is available. %s runs %s.\n\n' "$latest" "$(hostname)" "$current"
+      if [ "$can_update" = true ]; then
+        printf 'To install it, sign in as the owner, open Settings and choose Update.\n'
+      else
+        printf 'The installer applies it with: cd %s && ops/update %s\n' "$PROD_DIR" "$latest"
+      fi
+    } | ops/backup/notify.sh "Statcat $latest is available" || true
   fi
   exit 0
 fi
@@ -104,6 +115,6 @@ case "$detail" in
   *'refused the login'*) reason='the registry refused the login' ;;
   *) reason='could not reach the registry' ;;
 esac
-echo "INSERT INTO release_checks (current_version, status, detail) VALUES ('$current', 'failed', '$reason')" | db >/dev/null
+echo "INSERT INTO release_checks (current_version, status, detail, can_update) VALUES ('$current', 'failed', '$reason', $can_update)" | db >/dev/null
 fail "the check failed: ${detail:-$reason}"
 }

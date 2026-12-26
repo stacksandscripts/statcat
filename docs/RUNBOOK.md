@@ -621,6 +621,7 @@ returns when the job ends:
 sudo cp ops/systemd/*.service ops/systemd/*.timer ops/systemd/*.mount /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now statcat-backup.timer statcat-restore-test.timer statcat-drive-reminder.timer statcat-storage.timer statcat-update-check.timer
+sudo systemctl enable --now statcat-updater.service
 sudo systemctl enable mnt-statcat.mount statcat-snapshot.service
 sudo systemctl start statcat-backup.service
 journalctl -u statcat-backup.service -n 20 --no-pager        # ends "succeeded: <label>"
@@ -641,7 +642,16 @@ The same units include the daily check for a newer release
 the newest release tag, sends nothing about the install, and records what it
 finds, which the owner sees in Settings under "Statcat version". It emails
 the owner the first time a newer release appears, and never updates anything.
-Run it once now, and it should end with `is the newest release.`:
+
+`statcat-updater.service` is what lets the owner update from Settings, with no
+terminal. It looks in the database every 20 seconds for an update the owner
+asked for, and carries it out ("Deploy a release"). It listens on nothing and
+starts nothing by itself. The check records whether it is running, and Settings
+shows the **Update now** button only when it is, so start it before the check.
+To keep updates in your own hands instead, leave it out: the owner is then told
+to ask you.
+
+Run the check once now, and it should end with `is the newest release.`:
 
 ```sh
 sudo systemctl start statcat-update-check.service
@@ -668,6 +678,8 @@ Before you leave the site, check each of these:
       typically after 180 days.
 - [ ] `systemctl list-timers 'statcat-*'` lists the backup, restore-test,
       drive-reminder, storage and update-check timers, each with a next run.
+- [ ] `systemctl is-active statcat-updater.service` says `active`, unless you
+      are keeping updates to yourself.
 - [ ] The first backup ended `succeeded`, the restore test `PASS`, the
       drive snapshot email said it was safe to unplug, and the Backups page
       shows both copies.
@@ -683,6 +695,9 @@ Tell the owner what is theirs to do:
   email, and keep the drive away from the shop. A daily email says when it is
   overdue.
 - **Any alert email** about a failed backup: forward it to you.
+- **When an email says a newer release is out:** open Settings and choose
+  **Update now**, at a quiet moment. If Settings says to ask whoever looks
+  after the machine, that is you.
 - **Leave the machine on and plugged in**, on its UPS if there is one.
 
 ## AI access (optional)
@@ -914,12 +929,35 @@ every install, security fixes included: there is one line of releases, and a
 fix ships as the next patch version. Pull-request dry runs (Release dry run)
 publish under `statcat-ci-*`, which no install accepts.
 
+**A release that needs a hand on the machine** (a systemd unit to copy, a value
+to add to `.env`, a command to run) goes in
+[`ops/manual-steps`](../ops/manual-steps), one tag a line, in the pull request
+that brings the step, with the step itself under "Release notes for
+migrations". An update started from Settings stops at such a release with
+nothing changed and tells the owner to ask you. Leave it out and the button
+installs the release without the step.
+
 A published tag is never moved or reused. To fix a bad release, publish the
 next patch version.
 
 ## Deploy a release
 
-[`ops/update`](../ops/update) does the deploy. On the install machine:
+There are two ways to start one, and both do the same work.
+
+**From Settings**, by the owner, with no terminal. When the daily check has
+found a newer release, the top of Settings says so. **Update now** says what
+will happen and asks once, and the page then shows each step. Nobody can save
+anything for a minute or two while Statcat restarts. The app cannot touch the
+machine: the button only records the request, which the database takes from the
+owner alone and only for the newest release this machine found. The machine's
+own service, [`ops/updater`](../ops/updater), picks it up within 20 seconds. A
+request it does not reach within ten minutes is dropped, so an update never
+starts by surprise after the machine comes back on.
+
+The button needs `statcat-updater.service` ("New install", step 7). To follow
+one from the machine: `journalctl -u statcat-updater.service -f`.
+
+**By hand**, with [`ops/update`](../ops/update), on the install machine:
 
 ```sh
 cd /opt/statcat
@@ -927,22 +965,24 @@ ops/update <release tag>
 ```
 
 It asks once before changing anything, and for your password when it starts
-the backup. In order, it:
+the backup. Only one update runs at a time, so it refuses while one started
+from Settings is under way. In order, either way:
 
-1. checks the app is healthy now;
-2. downloads the release into `releases/<release tag>` and checks it with
+1. it checks the app is healthy now;
+2. it downloads the release into `releases/<release tag>` and checks it with
    [`ops/verify-release`](../ops/verify-release): the bundle and every image
    must be signed by the release workflow for that tag. Then it pulls the
    images. Until here nothing on the machine has changed, so a failure only
-   means trying again later;
-3. runs a backup (`statcat-backup.service`) and stops if it fails;
-4. keeps the current release's files in `releases/.previous`, then puts the
+   means trying again later. From Settings, it also stops here if the release
+   is listed in `ops/manual-steps`;
+3. it runs a backup (`statcat-backup.service`) and stops if it fails;
+4. it keeps the current release's files in `releases/.previous`, then puts the
    new release's files in place. `.env`, `ops/secrets/` and `ops/mail/` are
    never touched;
-5. runs `ops/statcat-tool npx drizzle-kit migrate` with the new release's tool
+5. it runs `ops/statcat-tool npx drizzle-kit migrate` with the new release's tool
    image, restarts the stack on the new images, and checks `/api/health` and
    that the database has every migration in the release;
-6. logs the result in `releases/update.log` and emails the install's owner.
+6. it logs the result in `releases/update.log` and emails the install's owner.
 
 Read the release's notes under "Release notes for migrations" (in
 `releases/<release tag>/docs/RUNBOOK.md`) when it asks. Afterwards, sign in,
@@ -952,6 +992,26 @@ If the release changed a systemd unit, copy the units again as in "New
 install", step 7.
 
 ### When an update fails
+
+Started from Settings, the page says what happened, and the owner is emailed
+unless the update never started.
+What each message means for you:
+
+| Settings says                                          | What to do                                                                                                                                 |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| It could not be downloaded, or did not pass its checks | Nothing changed. Check the internet connection and try again. If it keeps failing, `journalctl -u statcat-updater.service -n 50` says why. |
+| It needs a step done on the install machine itself     | Nothing changed. Follow the release's note below, and update by hand.                                                                      |
+| The backup that runs first failed                      | Nothing changed. Fix the backup ([ops/BACKUP.md](../ops/BACKUP.md)), then try again.                                                       |
+| It stopped before anything changed                     | Try again. The journal says why it stopped.                                                                                                |
+| The install machine did not pick it up in time         | Nothing changed. Check `systemctl status statcat-updater.service`, then try again.                                                         |
+| The version before was put back                        | See "Before any migration ran" below.                                                                                                      |
+| It stopped part of the way through                     | See "After a migration ran" and "When it could not tell" below.                                                                            |
+| It was cut off while it was being installed            | See "When the machine went down part of the way through" below.                                                                            |
+
+After the last two, and after a step on the machine itself, Settings offers no button until the machine runs that
+release, or a newer one comes out. By hand, `ops/update` prints the same, and
+exits 0 when it updated, 1 when nothing changed, 10 when it put the previous
+release back, and 11 when someone has to look.
 
 - **Before any migration ran** (the new app never came up healthy, say),
   `ops/update` puts the previous release back, restarts it and checks it. It
@@ -976,6 +1036,20 @@ install", step 7.
   with the `--from-dir` command above. A higher number means one did: follow
   "After a migration ran".
 
+- **When the machine went down part of the way through** (a power cut while
+  the release was going in), the files may be a mix of both releases. Finish
+  the update by putting all of the new release's files in place and running the
+  steps that were left. Each is safe to run twice:
+
+  ```sh
+  cd /opt/statcat
+  cp -a releases/<release tag>/. .
+  ops/bank-key
+  ops/statcat-tool npx drizzle-kit migrate
+  docker compose -f compose.prod.yaml up -d --wait
+  curl -fsS http://127.0.0.1:3000/api/health
+  ```
+
 To look at the stack yourself:
 
 ```sh
@@ -992,6 +1066,24 @@ no migration; `--from-dir` takes a release already checked with
 ## Release notes for migrations
 
 Extra checks for releases that carry a migration go here, newest first.
+
+### 0055 update requests
+
+Adds the **Update now** button to Settings, so the owner can install a release
+without a terminal ("Deploy a release"). New table `update_requests`: only the
+owner may ask, in their own name (SC095), and only for the newest release this
+machine found, one at a time (SC096). The migration changes no business record.
+
+An install made before this release needs one step, once, after updating to it.
+Until then Settings shows no button and says to ask you:
+
+```sh
+cd /opt/statcat
+sudo cp ops/systemd/*.service ops/systemd/*.timer ops/systemd/*.mount /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now statcat-updater.service
+sudo systemctl start statcat-update-check.service
+```
 
 ### 0054 other income
 

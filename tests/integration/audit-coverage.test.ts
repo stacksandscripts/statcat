@@ -299,6 +299,8 @@ describe('audit trail shape', () => {
       'till_checks',
       // Migration 0020: each authenticator app set up (the secret redacted).
       'two_step_secrets',
+      // Migration 0055: updates the owner asked for in Settings.
+      'update_requests',
       // Migration 0018: who works in which shop.
       'user_shops',
       'varieties',

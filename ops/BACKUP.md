@@ -135,9 +135,14 @@ Install on the install machine, with the repository checked out at `/opt/statcat
 sudo cp ops/systemd/*.service ops/systemd/*.timer ops/systemd/*.mount /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now statcat-backup.timer statcat-restore-test.timer statcat-drive-reminder.timer statcat-storage.timer statcat-update-check.timer
+sudo systemctl enable --now statcat-updater.service
 sudo systemctl enable mnt-statcat.mount statcat-snapshot.service
 systemctl list-timers 'statcat-*'
 ```
+
+`statcat-updater.service` has no schedule: it carries out an update the owner
+asks for in Settings, and starts `statcat-backup.service` before it does
+([docs/RUNBOOK.md](../docs/RUNBOOK.md), "Deploy a release").
 
 `mnt-statcat.mount` is enabled but not started: enabling it ties it to the
 drive, so it starts when the drive appears. The timers are `Persistent=true`,

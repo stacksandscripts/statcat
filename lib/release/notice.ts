@@ -3,8 +3,8 @@
  *
  * The install machine checks daily (ops/update-check) and records each check
  * in release_checks. This reads the latest one and compares it with the
- * version this app was built as. It only informs: the installer applies
- * updates with ops/update.
+ * version this app was built as. It only informs; asking for an update is
+ * lib/release/request.ts.
  */
 import { getPool } from '@/lib/db/client';
 import { compareVersions, isReleaseVersion } from './version';
@@ -20,6 +20,8 @@ export interface ReleaseCheckRow {
   checkedAt: Date;
   latestVersion: string | null;
   status: string;
+  /** Whether the machine ran the updater when it checked (ops/updater). */
+  canUpdate: boolean;
 }
 
 export interface UpdateNotice {
@@ -29,6 +31,8 @@ export interface UpdateNotice {
   latest: string | null;
   /** True when that release is newer than the one running. */
   available: boolean;
+  /** Whether the owner can install it from Settings. */
+  canUpdate: boolean;
   /** When the last check ran, successful or not. */
   lastCheckedAt: Date | null;
   /** When the last successful check ran. */
@@ -62,6 +66,7 @@ export function noticeFrom(
     running,
     latest,
     available,
+    canUpdate: lastSuccess?.canUpdate ?? false,
     lastCheckedAt: lastCheck?.checkedAt ?? null,
     lastSucceededAt: lastSuccess?.checkedAt ?? null,
     checks,
@@ -74,18 +79,24 @@ export async function getUpdateNotice(now: Date = new Date()): Promise<UpdateNot
     checked_at: Date;
     latest_version: string | null;
     status: string;
+    can_update: boolean;
     kind: 'last' | 'success';
   }>(
-    `(SELECT checked_at, latest_version, status, 'last' AS kind
+    `(SELECT checked_at, latest_version, status, can_update, 'last' AS kind
         FROM release_checks ORDER BY checked_at DESC, id DESC LIMIT 1)
      UNION ALL
-     (SELECT checked_at, latest_version, status, 'success' AS kind
+     (SELECT checked_at, latest_version, status, can_update, 'success' AS kind
         FROM release_checks WHERE status = 'ok' ORDER BY checked_at DESC, id DESC LIMIT 1)`,
   );
   const pick = (kind: 'last' | 'success') => {
     const row = rows.find((r) => r.kind === kind);
     return row
-      ? { checkedAt: row.checked_at, latestVersion: row.latest_version, status: row.status }
+      ? {
+          checkedAt: row.checked_at,
+          latestVersion: row.latest_version,
+          status: row.status,
+          canUpdate: row.can_update,
+        }
       : null;
   };
   return noticeFrom(runningVersion(), pick('last'), pick('success'), now);

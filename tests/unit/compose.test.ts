@@ -145,6 +145,7 @@ describe('the ops units', () => {
     'ops/systemd/statcat-snapshot.service',
     'ops/systemd/statcat-drive-reminder.service',
     'ops/systemd/statcat-storage.service',
+    'ops/systemd/statcat-updater.service',
   ])('%s targets the production stack', (unit) => {
     // Without it, `docker compose` in /opt/statcat reads the development file.
     expect(readFileSync(unit, 'utf8')).toMatch(/^Environment=COMPOSE_FILE=compose\.prod\.yaml$/m);

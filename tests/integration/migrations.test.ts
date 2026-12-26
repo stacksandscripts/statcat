@@ -108,6 +108,8 @@ const EXPECTED_TABLES = [
   'till_checks',
   // Migration 0020: the authenticator app each account set up.
   'two_step_secrets',
+  // Migration 0055: updates the owner asked for in Settings.
+  'update_requests',
   // Migration 0018: the shops each account works in.
   'user_shops',
   'varieties',
@@ -167,6 +169,15 @@ describe('schema objects', () => {
        ORDER BY privilege_type`,
     );
     expect(rows.map((r) => r.privilege_type)).toEqual(['SELECT']);
+  });
+
+  it('lets the application ask for an update but never say how it went', async () => {
+    const { rows } = await pool.query<{ privilege_type: string }>(
+      `SELECT privilege_type FROM information_schema.role_table_grants
+       WHERE grantee='statcat_app' AND table_name='update_requests'
+       ORDER BY privilege_type`,
+    );
+    expect(rows.map((r) => r.privilege_type)).toEqual(['INSERT', 'SELECT']);
   });
 
   it('installs the audit, versioning, and guard triggers on all three business tables', async () => {
@@ -665,6 +676,9 @@ describe('schema objects', () => {
         'enforce_entry_date',
         // Migration 0040: the one rule for a nearly full disk.
         'storage_low',
+        // Migration 0055: updates asked for in Settings.
+        'prepare_update_request',
+        'enforce_update_request',
       ].sort(),
     );
   });
