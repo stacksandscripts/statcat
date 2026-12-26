@@ -56,5 +56,8 @@
     "0053_tips_held.sql": "266475679168e644c7d345e355a251510801db82201cf76b12b324a4d7805a78",
     "0054_other_income.sql": "f003c287ee60cb0db542e8205e72ab7e974f4d17aff606f6e1f4098a5084955a"
   },
-  "v0.1.1": {}
+  "v0.1.1": {},
+  "v0.2.0": {
+    "0055_update_requests.sql": "d8500590f8ecf5d6352df863b23747058c136a39905b6203ed5f9183fb39f2b8"
+  }
 }
