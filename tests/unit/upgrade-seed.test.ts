@@ -23,6 +23,7 @@ const NOT_BOOKS = new Set([
   'backup_runs',
   'release_checks',
   'storage_samples',
+  'update_requests',
   'business_logos',
   // AI access: keys and the drafts they propose, none of them an entry.
   'claude_keys',

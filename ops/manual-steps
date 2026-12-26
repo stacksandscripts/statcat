@@ -1,0 +1,10 @@
+# Releases that need a step done on the install machine itself, one tag a line,
+# such as v1.2.3. Anything after the tag is a note.
+#
+# ops/updater reads the new release's copy of this file. When it lists a
+# release after the one installed, up to the one asked for, an update started
+# from Settings stops before anything changes and says to ask the installer,
+# who follows "Release notes for migrations" in docs/RUNBOOK.md.
+#
+# List a release here when it cannot be finished by ops/update alone: a systemd
+# unit to copy, a value to add to .env, a command to run before or after.

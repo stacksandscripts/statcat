@@ -1,0 +1,23 @@
+# Carries out an update the owner asked for in Settings. It only looks for a
+# request in the database, every twenty seconds; it listens on nothing, and
+# where it is not running Settings shows no Update button.
+
+[Unit]
+Description=Statcat updates asked for in Settings
+Documentation=file:/opt/statcat/docs/RUNBOOK.md
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/statcat
+Environment=COMPOSE_FILE=compose.prod.yaml
+# Root, to start statcat-backup.service. The rest runs as the owner of
+# /opt/statcat.
+ExecStart=/opt/statcat/ops/updater
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

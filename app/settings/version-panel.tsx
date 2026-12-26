@@ -1,5 +1,7 @@
 import { shopTime } from '@/lib/reporting/today';
 import type { UpdateNotice } from '@/lib/release/notice';
+import type { UpdateView } from '@/lib/release/update-view';
+import { UpdateForm, UpdateProgress } from './update-forms';
 
 const CHECK_BADGE: Record<UpdateNotice['checks'], string> = {
   ok: 'badge is-good',
@@ -19,15 +21,68 @@ function stamp(at: Date | null, timeZone: string): string {
   return at === null ? 'never' : shopTime(at, timeZone);
 }
 
-/** The line at the top of Settings when a newer release is waiting. */
-export function UpdateAvailable({ notice }: { notice: UpdateNotice }) {
-  if (!notice.available) return null;
-  return (
-    <p className="notice" role="status">
-      <strong>Statcat {notice.latest} is available.</strong> This install runs {notice.running}.
-      Your installer applies updates; nothing changes until they do.
-    </p>
-  );
+/**
+ * Updating, at the top of Settings: a newer release and the button that
+ * installs it, how an update is going, or how the last one went.
+ */
+export function UpdateCard({ view, timeZone }: { view: UpdateView; timeZone: string }) {
+  switch (view.kind) {
+    case 'none':
+      return null;
+    case 'done':
+      return (
+        <p className="notice" role="status">
+          <strong>Statcat was updated to {view.target}</strong> on {shopTime(view.at, timeZone)}.
+        </p>
+      );
+    case 'tell_installer':
+      return (
+        <p className="notice" role="status">
+          <strong>Statcat {view.target} is available.</strong> This install runs {view.running}.
+          Whoever looks after the install machine applies updates, and can switch on updating from
+          this page.
+        </p>
+      );
+    case 'stuck':
+      return (
+        <section className="panel update-card" aria-labelledby="settings-update">
+          <header className="panel-head">
+            <div>
+              <h2 id="settings-update">The update to Statcat {view.target} did not go through</h2>
+              <p className="muted small">{view.why}</p>
+            </div>
+          </header>
+        </section>
+      );
+    case 'under_way':
+      return (
+        <UpdateProgress
+          target={view.request.targetVersion}
+          status={view.request.status}
+          stage={view.request.stage}
+          requestedAt={view.request.requestedAt.getTime()}
+        />
+      );
+    case 'offer':
+      return (
+        <section className="panel update-card" aria-labelledby="settings-update">
+          <header className="panel-head">
+            <div>
+              <h2 id="settings-update">Statcat {view.target} is available</h2>
+              <p className="muted small">
+                This install runs {view.running}. Updating takes a few minutes and backs up first.
+              </p>
+              {view.last ? (
+                <p className="update-last small">
+                  <strong>The last try did not go through.</strong> {view.last}
+                </p>
+              ) : null}
+            </div>
+            <UpdateForm target={view.target} running={view.running} again={view.last !== null} />
+          </header>
+        </section>
+      );
+  }
 }
 
 /** Which release this is, and what the daily check last found. */
@@ -44,7 +99,7 @@ export function VersionPanel({ notice, timeZone }: { notice: UpdateNotice; timeZ
         <div>
           <h2 id="settings-version">Statcat version</h2>
           <p className="muted small">
-            The install checks for a newer release once a day. It never updates itself.
+            The install checks for a newer release once a day. It never updates unless you ask.
           </p>
         </div>
       </header>

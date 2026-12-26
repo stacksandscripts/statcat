@@ -6,6 +6,8 @@ import { BrandMark } from '@/components/brand-mark';
 import { getBusinessSettings, readCurrentLogo, readSettingsLocks } from '@/lib/settings/business';
 import { formatCents } from '@/lib/money';
 import { getUpdateNotice } from '@/lib/release/notice';
+import { getUpdateRequest } from '@/lib/release/request';
+import { updateView } from '@/lib/release/update-view';
 import {
   FeaturesForm,
   InvoiceDetailsForm,
@@ -16,7 +18,7 @@ import {
 } from './settings-forms';
 import { listTaxRates } from '@/lib/settings/tax-rates';
 import { nextInvoiceNumber } from '@/lib/revenue/invoices';
-import { UpdateAvailable, VersionPanel } from './version-panel';
+import { UpdateCard, VersionPanel } from './version-panel';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,15 +36,17 @@ function timezones(current: string): string[] {
  */
 export default async function SettingsPage() {
   const user = await requireCapability('settings:edit', '/settings');
-  const [business, locks, notice, nextNumber, taxRates, logo, bankLink] = await Promise.all([
-    getBusinessSettings(),
-    readSettingsLocks(),
-    getUpdateNotice(),
-    nextInvoiceNumber(),
-    listTaxRates(),
-    readCurrentLogo(),
-    getBankLink(),
-  ]);
+  const [business, locks, notice, updating, nextNumber, taxRates, logo, bankLink] =
+    await Promise.all([
+      getBusinessSettings(),
+      readSettingsLocks(),
+      getUpdateNotice(),
+      getUpdateRequest(),
+      nextInvoiceNumber(),
+      listTaxRates(),
+      readCurrentLogo(),
+      getBankLink(),
+    ]);
   const saved = business.version > 0;
 
   return (
@@ -59,7 +63,7 @@ export default async function SettingsPage() {
           </div>
         </div>
 
-        <UpdateAvailable notice={notice} />
+        <UpdateCard view={updateView(notice, updating)} timeZone={business.timezone} />
 
         {!saved ? (
           <p className="notice" role="status">

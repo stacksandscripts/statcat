@@ -64,7 +64,7 @@ jobs:
       - name: Check shell scripts
         run: |
           command -v shellcheck > /dev/null || sudo apt-get install -y shellcheck
-          git ls-files -z '*.sh' ops/statcat-tool ops/install ops/verify-release ops/update ops/update-check ops/bank-key tests/fixtures/ops-shims/docker tests/fixtures/ops-shims/df tests/fixtures/ops-shims/msmtp | xargs -0 shellcheck -x
+          git ls-files -z '*.sh' ops/statcat-tool ops/install ops/verify-release ops/update ops/updater ops/update-check ops/bank-key tests/fixtures/ops-shims/docker tests/fixtures/ops-shims/df tests/fixtures/ops-shims/msmtp | xargs -0 shellcheck -x
 
       - name: Type check
         run: npm run typecheck
@@ -505,6 +505,7 @@ jobs:
           bundle v0.0.1 "$APP_REF"
           bundle v0.0.2 "$TOOL_REF"
           bundle v0.0.3 "$APP_REF"
+          bundle v0.0.4 "$APP_REF"
 
       - name: Install the first
         run: |
@@ -520,10 +521,14 @@ jobs:
         working-directory: /opt/statcat
         run: |
           set -uo pipefail
-          if ops/update --from-dir "$RUNNER_TEMP/v0.0.2" --yes --no-backup > out.txt 2>&1; then
+          status=0
+          ops/update --from-dir "$RUNNER_TEMP/v0.0.2" --yes --no-backup > out.txt 2>&1 || status=$?
+          if [ "$status" -eq 0 ]; then
             cat out.txt; echo "::error::ops/update accepted a release that never became healthy"; exit 1
           fi
           cat out.txt
+          # ops/updater tells the owner "put back" from this status alone.
+          [ "$status" -eq 10 ]
           grep -q 'was rolled back' out.txt
           grep -qx 'STATCAT_VERSION=v0.0.1' release.env
           curl -fsS http://127.0.0.1:3000/api/health
@@ -540,6 +545,36 @@ jobs:
           shops=$(docker compose exec -T db psql -U statcat_owner -d statcat -tAc \
             "select count(*) from shops where name = 'Update Drill Shop'" | tr -d '[:space:]')
           [ "$shops" = 1 ]
+
+      # The same, asked for as the Update button asks: a row in the database,
+      # picked up by ops/updater as root. Only two things are stood in for:
+      # the download, since this bundle is not in the public registry, and the
+      # backup, since this install has nowhere to keep one.
+      - name: The owner updates from Settings
+        working-directory: /opt/statcat
+        run: |
+          set -euxo pipefail
+          cp -a "$RUNNER_TEMP/v0.0.4" releases/v0.0.4
+          mv ops/update ops/update.real
+          cat > ops/update <<'SH'
+          #!/bin/sh
+          case "$*" in *--download-only*) exit 0 ;; esac
+          exec ops/update.real "$@"
+          SH
+          chmod +x ops/update
+          printf '[Service]\nType=oneshot\nExecStart=/bin/true\n' |
+            sudo tee /etc/systemd/system/statcat-backup.service > /dev/null
+          sudo systemctl daemon-reload
+          sql() { docker compose exec -T db psql -U statcat_owner -d statcat -v ON_ERROR_STOP=1 -tAqc "$1"; }
+          sql "INSERT INTO release_checks (current_version, latest_version, status, can_update) VALUES ('v0.0.3', 'v0.0.4', 'ok', true)"
+          sql "INSERT INTO app_users (email, role, status) VALUES ('update-drill@example.test', 'owner', 'active')"
+          sql "INSERT INTO update_requests (requested_by, from_version, target_version) SELECT id, 'v0.0.3', 'v0.0.4' FROM app_users WHERE email = 'update-drill@example.test'"
+          sudo ops/updater --once
+          [ "$(sql 'SELECT status FROM update_requests')" = done ]
+          grep -qx 'STATCAT_VERSION=v0.0.4' release.env
+          curl -fsS http://127.0.0.1:3000/api/health
+          # Still the installer's files, not root's.
+          [ "$(stat -c %U release.env ops/updater | sort -u)" = "$(id -un)" ]
 
       - name: Show the stack's logs
         if: failure()

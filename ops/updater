@@ -1,0 +1,188 @@
+#!/usr/bin/env bash
+# Carry out an update the owner asked for in Settings.
+#
+#   ops/updater          keep looking for one (statcat-updater.service)
+#   ops/updater --once   look once, then stop
+#
+# The app cannot update itself: it holds no Docker socket and cannot run
+# anything on this machine. Its Update button only adds a row to
+# update_requests, which the database takes from the owner alone, and only for
+# the newest release this machine found. This script finds the row and does
+# what the installer would do by hand:
+#
+#   1. downloads the release and checks its signatures (ops/update
+#      --download-only). An unsigned release stops here;
+#   2. stops if ops/manual-steps in the new release lists a step that needs a
+#      person, with nothing changed;
+#   3. runs a backup (statcat-backup.service), and stops if it fails;
+#   4. installs the release with ops/update, which goes back to the previous
+#      one if it fails before any migration ran;
+#   5. writes how it went to the row, which Settings shows, and emails the
+#      owner when an update did not go through.
+#
+# A request nobody picked up within ten minutes is never run: the machine was
+# off, or this service was, and an update must not start by surprise later.
+#
+# It runs as root to start the backup, and hands everything else to the user
+# who owns /opt/statcat, as ops/update expects.
+
+# One block, so bash has read all of it before running any: the update replaces
+# this very file. After each look it starts itself again from the file on disk,
+# so a new release's copy takes over without restarting the service.
+{
+set -uo pipefail
+
+# Overridable only so the tests can stand in for the install.
+PROD_DIR=${STATCAT_UPDATER_DIR:-/opt/statcat}
+readonly PROD_DIR
+readonly LOOK_EVERY=20
+readonly VERSION_RE='^v[0-9]+\.[0-9]+\.[0-9]+$'
+export COMPOSE_FILE=compose.prod.yaml
+
+say() { printf '==> %s\n' "$*"; }
+
+once=0
+case "${1:-}" in
+  '') ;;
+  --once) once=1 ;;
+  -h | --help)
+    sed -n '2,/^$/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'
+    exit 0
+    ;;
+  *)
+    echo 'ops/updater: takes only --once. See --help.' >&2
+    exit 64
+    ;;
+esac
+
+cd "$PROD_DIR" || exit 1
+owner=$(stat -c %U .)
+
+as_owner() {
+  if [ "$(id -u)" -eq 0 ] && [ "$owner" != root ]; then
+    runuser -u "$owner" -- "$@"
+  else
+    "$@"
+  fi
+}
+
+# As the owner role: the app role may only ask. Only the first line, because
+# psql prints a command tag after any RETURNING row.
+sql() {
+  local out
+  out=$(docker compose exec -T db psql -U "${POSTGRES_USER:-statcat_owner}" \
+    -d "${POSTGRES_DB:-statcat}" -tAq -v ON_ERROR_STOP=1 -c "$1" </dev/null) || return 1
+  sed -n 1p <<<"$out"
+}
+
+# A write that must land, tried for five minutes: the database may be coming
+# back up.
+write() {
+  local _
+  for _ in $(seq 1 30); do
+    sql "$1" >/dev/null && return 0
+    [ "$once" -eq 1 ] && return 1
+    sleep 10
+  done
+  echo "ops/updater: could not record how the update went: $1" >&2
+  return 1
+}
+
+email() { printf '%s\n' "$2" | as_owner ops/backup/notify.sh "$1" || true; }
+
+stage() { write "UPDATE update_requests SET stage = '$1' WHERE id = $id"; }
+
+# Records a failure: $1 is the outcome Settings puts into words. $2, when
+# given, is emailed; ops/update has already emailed about the rest.
+failed() {
+  say "The update to $target failed: $1"
+  write "UPDATE update_requests SET status = 'failed', outcome = '$1', finished_at = now() WHERE id = $id"
+  if [ -n "${2:-}" ]; then
+    email "Statcat update to $target did not go through" "$2"
+  fi
+}
+
+# The first release in the new release's ops/manual-steps that is newer than
+# the installed one and no newer than the one asked for.
+manual_step() {
+  local current=$1 listed tag
+  while read -r tag _; do
+    [[ $tag =~ $VERSION_RE ]] || continue
+    [ "$tag" != "$current" ] || continue
+    listed=$(printf '%s\n%s\n%s\n' "$current" "$tag" "$target" | sort -V | sed -n 2p)
+    if [ "$listed" = "$tag" ]; then
+      printf '%s' "$tag"
+      return 0
+    fi
+  done <"releases/$target/ops/manual-steps"
+  return 1
+}
+
+run() {
+  local current step
+  current=$(sed -n 's/^STATCAT_VERSION=//p' release.env | head -n 1)
+  say "The owner asked to update from $current to $target"
+
+  if ! as_owner ops/update "$target" --download-only; then
+    failed download "Statcat $target could not be downloaded or did not pass its checks. Nothing changed, and Statcat runs $current as before. Try again from Settings later."
+    return
+  fi
+
+  if [ ! -f "releases/$target/ops/manual-steps" ] || step=$(manual_step "$current"); then
+    failed manual_step "Statcat ${step:-$target} needs a step done on the machine itself, so it was not installed. Nothing changed, and Statcat runs $current as before. Whoever looks after the machine can install it with: cd $PROD_DIR && ops/update $target"
+    return
+  fi
+
+  stage backing_up
+  if ! systemctl start statcat-backup.service; then
+    failed backup "The backup that runs before every update failed, so Statcat $target was not installed. Nothing changed, and Statcat runs $current as before. A second email says what went wrong with the backup."
+    return
+  fi
+
+  stage installing
+  as_owner ops/update "$target" --from-dir "releases/$target" --yes --no-backup
+  case $? in
+    0)
+      say "Updated to $target"
+      write "UPDATE update_requests SET status = 'done', finished_at = now() WHERE id = $id"
+      ;;
+    1) failed unchanged "Statcat $target could not be installed. Nothing changed, and Statcat runs $current as before. Try again from Settings later." ;;
+    10) failed rolled_back ;;
+    *) failed needs_attention ;;
+  esac
+}
+
+look() {
+  local row status late at
+  # Nothing to do while the database is down or has no such table yet.
+  row=$(sql "SELECT id, target_version, status, requested_at < now() - interval '10 minutes', coalesce(stage, '-') FROM update_requests WHERE status IN ('requested', 'running')" 2>/dev/null) || return 0
+  [ -n "$row" ] || return 0
+  IFS='|' read -r id target status late at <<<"$row"
+  [[ $id =~ ^[0-9]+$ && $target =~ $VERSION_RE ]] || return 0
+
+  if [ "$status" = running ]; then
+    # Only this script runs updates, and it is not running one: it was cut off.
+    if [ "$at" = installing ]; then
+      failed interrupted "The update to Statcat $target was cut off while it was being installed, most likely because the machine restarted. Whoever looks after the machine needs to check it: docs/RUNBOOK.md, 'When an update fails'."
+    else
+      failed unchanged "The update to Statcat $target was cut off before anything changed, most likely because the machine restarted. Start it again from Settings."
+    fi
+    return 0
+  fi
+  if [ "$late" = t ]; then
+    say "The request for $target is more than ten minutes old, so it is not run"
+    write "UPDATE update_requests SET status = 'expired', finished_at = now() WHERE id = $id"
+    return 0
+  fi
+
+  [ -n "$(sql "UPDATE update_requests SET status = 'running', stage = 'downloading', started_at = now() WHERE id = $id AND status = 'requested' RETURNING id")" ] || return 0
+  run
+}
+
+id=''
+target=''
+look
+[ "$once" -eq 1 ] && exit 0
+sleep "$LOOK_EVERY"
+exec "$PROD_DIR/ops/updater"
+}

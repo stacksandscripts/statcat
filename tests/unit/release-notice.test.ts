@@ -37,6 +37,7 @@ describe('the notice', () => {
     checkedAt: new Date(now.getTime() - days * 86_400_000),
     latestVersion: latest,
     status,
+    canUpdate: true,
   });
 
   it('says an update is available only when the newest release is newer', () => {
@@ -59,6 +60,14 @@ describe('the notice', () => {
     expect(noticeFrom('v1.2.0', check(4, 'v1.2.0'), check(4, 'v1.2.0'), now).checks).toBe('stale');
     expect(noticeFrom('v1.2.0', check(2, 'v1.2.0'), check(2, 'v1.2.0'), now).checks).toBe('ok');
     expect(noticeFrom('v1.2.0', null, null, now).checks).toBe('never');
+  });
+
+  it('offers the Update button only where the last good check saw the updater running', () => {
+    const good = check(1, 'v1.3.0');
+    expect(noticeFrom('v1.2.0', good, good, now).canUpdate).toBe(true);
+    const without = { ...good, canUpdate: false };
+    expect(noticeFrom('v1.2.0', without, without, now).canUpdate).toBe(false);
+    expect(noticeFrom('v1.2.0', null, null, now).canUpdate).toBe(false);
   });
 
   it('reads the running version from the image, treating anything else as development', () => {
@@ -154,6 +163,12 @@ describe('ops/update-check and its timer', () => {
     );
     expect(inserts[1]).toContain("'$reason'");
     expect(inserts[1]).not.toContain('$detail');
+  });
+
+  it('records whether the updater runs, and tells the owner to use Settings only then', () => {
+    expect(script).toMatch(/if systemctl is-active --quiet statcat-updater\.service/);
+    expect(script.match(/\$can_update\)"/g)).toHaveLength(2);
+    expect(script).toMatch(/open Settings and choose Update/);
   });
 
   it('runs daily once the install enables it', () => {
