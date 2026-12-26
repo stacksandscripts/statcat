@@ -470,7 +470,12 @@ On the development machine, on `development`, before merging it into `main`:
    just pinned, and should hold a little of whatever the release added.
 
 2. Add the release's notes under "Release notes for migrations" in
-   `docs/RUNBOOK.md` if it carries a migration, commit both, and open the PR into `development` as usual.
+   `docs/RUNBOOK.md` if it carries a migration, and write
+   `docs/releases/v0.2.0.md`, what is new in plain words for the people who
+   use and install Statcat. The Release workflow puts it on GitHub's Releases
+   page, so its links are full addresses. `tests/unit/release-page.test.ts`
+   fails while a pinned release has no notes. Commit it all, and open the PR
+   into `development` as usual.
 3. Open a pull request from `development` into `main`. That runs the heavy
    checks for the first time on this code (see CI above). Once every check
    has passed, merge it and tag the merge (`git tag -a v0.2.0`, then

@@ -7,6 +7,8 @@ name: Release
 #   3. The images and the bundle are built, pushed to GHCR
 #      (ghcr.io/<owner>/statcat-*), signed and then verified the way an
 #      install verifies them (release-images.yml).
+#   4. The release gets its entry on GitHub's Releases page, with the notes in
+#      docs/releases/<tag>.md. A tag with no notes stops at step 1.
 #
 # Customers' machines update to the bundle this publishes, never to a branch.
 
@@ -45,6 +47,14 @@ jobs:
             echo "::error::$TAG points at a commit that is not on main."
             exit 1
           fi
+      - name: The release has notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! [ -s "docs/releases/$TAG.md" ]; then
+            echo "::error::docs/releases/$TAG.md is missing. It becomes the entry on the Releases page."
+            exit 1
+          fi
 
   ci:
     name: CI
@@ -63,3 +73,25 @@ jobs:
       version: ${{ github.ref_name }}
       # The names ops/update and ops/update-check look for (statcat-bundle).
       image-prefix: ghcr.io/stacksandscripts/statcat
+
+  page:
+    name: Releases page
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      # An entry already there is left as it is, so the run can be repeated and
+      # notes edited on GitHub are kept.
+      - name: Add the release's entry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG"; then
+            echo "$TAG already has an entry."
+          else
+            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "docs/releases/$TAG.md"
+          fi
